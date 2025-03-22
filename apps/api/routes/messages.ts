@@ -41,22 +41,25 @@ router.get('/', tryCatchWrapper(async (req, res) => {
   // Return descending up to 10 messages
   return res.json(rows);
 }));
-
+ 
 
 //Creates a new message for the video and generates a response
 
-router.post('/', tryCatchWrapper(async (req, res) => {
-  // Get authenticated user ID
-  const { userId } = getAuth(req) as { userId: string };
-  
-  // Get folderId and videoId from parent router
-  const { folderId, videoId } = req.params;
-  
-  // Validate request body
-  const { message, isUserMessage } = newMessageSchema.parse(req.body);
-  
-  // Process the message and generate response
-  await handleNewMessage({ userId, folderId, videoId, message, isUserMessage }, res);
-}));
+router.post('/', async (req, res) => {
+  try {
+      const { userId } = getAuth(req) as { userId: string };
+      const { folderId, videoId } = req.params as { folderId: string, videoId: string };
+      const { message, isUserMessage } = newMessageSchema.parse(req.body);
+      
+      await handleNewMessage({ userId, folderId, videoId, message, isUserMessage }, res);
+      // Don't send another response here - handleNewMessage handles the response
+  } catch (error) {
+      // Only send error response if headers haven't been sent
+      if (!res.headersSent) {
+          res.status(500).json({ error: 'An error occurred' });
+      }
+      console.error('Error in message route:', error);
+  }
+});
 
 export default router;
