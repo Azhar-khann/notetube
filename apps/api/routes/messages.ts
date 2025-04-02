@@ -14,11 +14,8 @@ const messagesQuerySchema = z.object({
   lastId: z.coerce.number().int().nonnegative().default(0),
 });
 
-const newMessageSchema = z.object({
-  message: z.string().min(1),
-  isUserMessage: z.boolean()
-});
 
+ 
 /**
  * GET /messages?lastId=0
  * 
@@ -38,12 +35,22 @@ router.get('/', tryCatchWrapper(async (req, res) => {
   
   const { rows } = await getMessages(userId, folderId, videoId, lastId);
   
+  
   // Return descending up to 10 messages
   return res.json(rows);
 }));
 
 
 //Creates a new message for the video and generates a response
+const newMessageSchema = z.object({
+  message: z.string().min(1),
+  isUserMessage: z.boolean(),
+  timeFrame: z.object({
+    startTime: z.number(),
+    endTime: z.number()
+  }).optional()
+});
+
 
 router.post('/', tryCatchWrapper(async (req, res) => {
   // Get authenticated user ID
@@ -53,10 +60,10 @@ router.post('/', tryCatchWrapper(async (req, res) => {
   const { folderId, videoId } = req.params;
   
   // Validate request body
-  const { message, isUserMessage } = newMessageSchema.parse(req.body);
+  const { message, isUserMessage, timeFrame } = newMessageSchema.parse(req.body);
   
   // Process the message and generate response
-  await handleNewMessage({ userId, folderId, videoId, message, isUserMessage }, res);
+  await handleNewMessage({ userId, folderId, videoId, message, isUserMessage,timeFrame }, res);
 }));
 
 export default router;

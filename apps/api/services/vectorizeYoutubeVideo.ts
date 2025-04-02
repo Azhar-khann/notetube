@@ -1,25 +1,70 @@
 import { PineconeStore } from '@langchain/pinecone';
-import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import { OpenAIEmbeddings } from '@langchain/openai';
-import { fetchTranscriptAsString } from '../lib/utils';
 import { Pinecone } from "@pinecone-database/pinecone";
+import { YoutubeTranscript } from 'youtube-transcript';
+import { Document } from 'langchain/document';
 
 const CHUNK_SIZE = 2000;
-const CHUNK_OVERLAP = 200;
-
-
 
 export async function vectorizeYoutubeVideo(youtubeVideoId: string, videoId: number): Promise<void> {
   try {
-    // Fetch transcript as a single string
-    const fullText = await fetchTranscriptAsString(youtubeVideoId);
-
-    // Split transcript into chunks
-    const textSplitter = new RecursiveCharacterTextSplitter({
-      chunkSize: CHUNK_SIZE,
-      chunkOverlap: CHUNK_OVERLAP,
-    });
-    const docs = await textSplitter.createDocuments([fullText], [{ youtubeVideoId, videoId }]);
+    // Fetch transcript segments directly
+    const transcript = await YoutubeTranscript.fetchTranscript(youtubeVideoId);
+    
+    
+    // Group transcript segments into chunks with accurate timestamps
+    const chunks: {
+      text: string,
+      startTime: number,
+      endTime: number,
+    }[] = [];
+    
+    let currentText = '';
+    let currentSegments: typeof transcript = [];
+    let segmentIndex = 0;
+    
+    while (segmentIndex < transcript.length) {
+      // Start a new chunk
+      currentText = '';
+      currentSegments = [];
+      
+      // Build chunk until it reaches the target size
+      while (currentText.length < CHUNK_SIZE && segmentIndex < transcript.length) {
+        const segment = transcript[segmentIndex];
+        currentSegments.push(segment);
+        currentText += segment.text + ' ';
+        segmentIndex++;
+      }
+      
+      // If we have segments in this chunk
+      if (currentSegments.length > 0) {
+        // Calculate accurate start and end times - using actual timestamps from the video
+        const startTime = currentSegments[0].offset;
+        const lastSegment = currentSegments[currentSegments.length - 1];
+        const endTime = lastSegment.offset + lastSegment.duration;
+        
+        // Add current chunk
+        chunks.push({
+          text: currentText.trim(),
+          startTime,
+          endTime,
+        });
+      } else {
+        // Safety check to prevent infinite loop
+        segmentIndex++;
+      }
+    }
+    
+    // Create documents with accurate metadata
+    const docs = chunks.map(chunk => new Document({
+      pageContent: chunk.text,
+      metadata: {
+        youtubeVideoId,
+        videoId: videoId.toString(),
+        startTime: chunk.startTime,
+        endTime: chunk.endTime,
+      }
+    }));
 
     // Create embeddings and store them in Pinecone
     const embeddings = new OpenAIEmbeddings({
@@ -34,6 +79,7 @@ export async function vectorizeYoutubeVideo(youtubeVideoId: string, videoId: num
       namespace: videoId.toString(), 
     });
   } catch (error) {
+    console.error("Error vectorizing video:", error);
     throw error;
   }
 }
