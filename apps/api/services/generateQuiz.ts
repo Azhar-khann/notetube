@@ -181,8 +181,7 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
     ${summary}
     `;
     const llmConcepts = new ChatOpenAI({
-        modelName: "gpt-4o-mini",
-        temperature: 0.5
+        modelName: "gpt-4.1-mini"
     });
     const keyConceptsResponse = await llmConcepts.invoke([
         { role: "system", content: keyConceptsSystemPrompt },
@@ -312,8 +311,8 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
 
     // Call LLM with the updated prompts as before...
     const llmQuiz = new ChatOpenAI({
-      modelName: "gpt-4o-mini",
-      temperature: 0.7
+      modelName: "gpt-4.1-mini",
+      temperature:0.5
     });
 
     const quizResponse = await llmQuiz.invoke([
@@ -331,7 +330,7 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
 
     // Add validation and fixing of KaTeX math formatting
     const validatedQuestions = await validateAndFixQuizMath(questions);
-
+ 
 
     questions.forEach((q: any, idx: number) => {
       q.id = idx + 1;

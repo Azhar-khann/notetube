@@ -2,7 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 dotenv.config();
 import usersRouter from './routes/user';
-import foldersRouter from './routes/folders';
+import collectionsRouter from './routes/collections';
 import videosRouter from './routes/videos';
 import keypointsRouter from './routes/keypoints'
 import messagesRouter from './routes/messages';
@@ -11,6 +11,7 @@ import notesRouter from './routes/notes'
 import summaryRouter from './routes/summary'
 import cors from 'cors';
 import { requireAuth } from '@clerk/express'
+import goalsRouter from './routes/learningGoals';
 
  
 const app = express();
@@ -37,13 +38,14 @@ app.use(requireAuth())
 
 app.use(express.json());
 app.use('/user', usersRouter);
-app.use('/folders', foldersRouter);
-app.use('/folders/:folderId/videos', videosRouter);
-app.use('/folders/:folderId/videos/:videoId/keypoints', keypointsRouter);
-app.use('/folders/:folderId/videos/:videoId/messages', messagesRouter);
-app.use('/folders/:folderId/videos/:videoId/quiz', quizRouter);
-app.use('/folders/:folderId/videos/:videoId/notes', notesRouter);
-app.use('/folders/:folderId/videos/:videoId/summary', summaryRouter);
+app.use('/goals', goalsRouter);
+app.use('/collections', collectionsRouter);
+app.use('/collections/:collectionId/videos', videosRouter);
+app.use('/collections/:collectionId/videos/:videoId/keypoints', keypointsRouter);
+app.use('/collections/:collectionId/videos/:videoId/messages', messagesRouter);
+app.use('/collections/:collectionId/videos/:videoId/quiz', quizRouter);
+app.use('/collections/:collectionId/videos/:videoId/notes', notesRouter);
+app.use('/collections/:collectionId/videos/:videoId/summary', summaryRouter);
  
 
 

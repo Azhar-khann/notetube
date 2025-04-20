@@ -2,17 +2,18 @@
 import { ChatOpenAI } from "@langchain/openai";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { fetchTranscriptAsString } from '../lib/utils';
-import json5 from 'json5';
+import { ChatAnthropic } from "@langchain/anthropic";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { loadSummarizationChain } from "langchain/chains";
+import { z } from "zod";
 
 const CHUNK_SIZE = 5000;
-const CHUNK_OVERLAP = 100;
+const CHUNK_OVERLAP = 200;
 
 interface NotesStructure {
     title: string;
     introduction: string;
     previousSubHeadings: Record<string, string>;
-    summaryOfPreviousSubHeadings: string;
     currentSubHeading: {
         name: string;
         body: string;
@@ -26,241 +27,132 @@ interface NotesMetadata {
     conclusion: string;
 }
 
-
-
-
 const formattingGuidelines = `
     Guidelines for formatting:
     1. Use KaTeX-compatible LaTeX for all mathematical expressions:
         - Use $ for inline math
         - Use $$ for display math
 
-
-
-    2. Make use of markdown features:
-    - paragraphs
-    - **Bold** for emphasis
+    2. Make use of markdown features such as:
     - Lists with - or * for related points
-    - > Blockquotes for tips and key takeaways. Blockqoutes should not be more than 80 words.
-    - Tables for structured data or for comparing concepts
+    - Ensure Tables are used for structured data or for comparing concepts
+    - **Bold** for emphasis
+    - Blockquotes for tips and key takeaways. Blockqoutes should not be more than 50 words.
     - Code blocks with language specification
     - Use horizontal rules (---) to separate major sections
-    `
+`
 ;
 
-const mermaidCodeBlock = "```";
-const mermaidDiagramGuidelines = `
-1) Include Mermaid diagrams when they genuinely enhance understanding.
-2) Avoid diagrams for simple text or when they do not add extra insight.
-3) Be well-labeled and clearly map out the process or relationships described in the text.
-4) Include clear node names and directed arrows indicating the flow.
-5) Be integrated with a concise explanation of how the diagram ties to the written content.
 
-Basic Rules:
-   - Proper code block syntax for Mermaid diagrams
-   - Use simple node names without special characters
-   - Avoid spaces in node IDs (use underscore or camelCase)
-   - Don't use mathematical expressions in node labels
-   - Keep diagrams simple and focused
+function basePrompt(formatting: string,previousSubHeadings: string,currentSubHeading: {name:string,body:string},chunk: string): string {
+    return `
+You are an expert content writer and educator tasked with creating comprehensive, rigorous, and well-structured notes from a video transcript. 
+Your goal is to make complex concepts accessible while maintaining academic rigor. 
 
-format Mermaid diagrams using the following syntax:
-${mermaidCodeBlock}mermaid
-// Diagram type and content here
-${mermaidCodeBlock}
+You will be processing the transcript chunk by chunk to generate the MAIN BODY of the notes. This involves:
+    1. Creating clear, well-structured sub-headings
+    2. Deciding when to create new sections or continue existing ones
+    3. Writing detailed, educational content for each section
+    4. Maintaining continuity between sections as if creating a cohesive learning document
+    5. Maintaining academic rigor and clarity
 
-For example:
-- For sequence diagrams:
-${mermaidCodeBlock}mermaid
-sequenceDiagram
-    participant User
-    participant System
-    User->>System: Action
-    System-->>User: Response
-${mermaidCodeBlock}
-
-- For flowcharts:
-${mermaidCodeBlock}mermaid
-flowchart LR
-    A[Start] --> B{Decision}
-    B -->|Yes| C[Action] 
-    B -->|No| D[Other Action]
-${mermaidCodeBlock}
-
-- For state diagrams:
-${mermaidCodeBlock}mermaid
-stateDiagram-v2
-    [*] --> State1
-    State1 --> State2
-    State2 --> [*]
-${mermaidCodeBlock}
-
-`;
+IMPORTANT: Do not include a title, introduction, or conclusion. These will be generated separately later.
 
 
-function basePrompt(
-    formatting: string,
-    diagramRules: string,
-    previousSubHeadings: string,
-    summary: string,
-    currentSubHeading: string,
-    chunk: string
-): string {
-    const basePrompt = `
-You are an expert content writer and educator tasked with creating comprehensive, easy-to-understand notes from a video transcript that is being processed chunk by chunk.
-Your goal is to make complex concepts accessible while maintaining academic rigor. Your output should use rich markdown formatting to make the notes engaging and informative.
-
-CURRENT TASK FOCUS:
-You are currently working on generating the MAIN BODY of the notes. This means:
-1. Creating clear, well-structured sub-headings
-2. Writing detailed, educational content for each section
-3. Maintaining continuity between sections
-4. Building concepts progressively
-
-(Note: Title, introduction, and conclusion will be generated separately later)
-
-
-Guidelines for formatting:
+<formatting>
 ${formatting}
-(Critical: Pay close attention to the formatting guidelines to ensure your responses are correctly formatted)
+</formatting>
 
 
-Writing style:
-- Avoid phrases like "in this transcript" or "the speaker mentions"
-- Focus on the content, not its source
-- Build concepts progressively
+SUBHEADING CREATION GUIDELINES: 
+    Even if slightly related to the current topic, prefer creating a new section if the chunk introduces:
+        - A new methodology or technique
+        - A different application of the same concept
+        - A contrasting perspective or approach
+        - A new example that deserves focused attention
 
+WRITING STYLE REQUIREMENTS:
+- Write in a direct academic style that focuses on the content itself
+- Do not use phrases like "in this transcript," "in the video," or "the speaker mentions"
+- Write as if creating a formal educational document from the lecture
 
-Current structure of the notes:
+For context, here are the previous sub-headings:
 
-Title: Untitled
-Introduction: 
-
-Previous Sub-headings:
+<previous_sub_headings>
 ${previousSubHeadings}
+</previous_sub_headings>
 
+The current Sub-heading is:
 
-Current Sub-heading: ${currentSubHeading}
+<current_sub_heading>
+Current sub-heading name:
+${currentSubHeading.name}
 
-conclusion:
+Current sub-heading content:
+${currentSubHeading.body}
+</current_sub_heading>
 
-Based on the following transcript chunk, either:
-1. Generate a new sub-heading and its content if the chunk discusses a new topic, or
-2. Expand the current sub-heading if the chunk continues the same topic
-
-
-Transcript chunk:
+Now, please process the following transcript chunk:
+ 
+<transcript_chunk>
 ${chunk}
+</transcript_chunk>
+ 
 
 
 
+IMPORTANT RESPONSE GUIDELINES:
+1. If you decide to CONTINUE CURRENT Subheading:
+   - Use the exact same heading name
+   - DO NOT repeat any content that's already in the current section
+   - Only write NEW content that builds upon what's already there
+   - The system will automatically append your new content to the existing content
+   - Focus exclusively on information from the current transcript chunk
 
-Respond with only a valid JSON object containing exactly the following keys:
-{{
-    "name": The sub-heading name (either new or current),
-    "body": The detailed content for this section (using rich markdown),
-}}
+2. If you decide to CREATE NEW Subheading:
+   - Choose a clear, descriptive heading name
+   - Write comprehensive content for this new section
 
-
-IMPORTANT GUIDELINES FOR RESPONSES:
-1. When continuing a section (new Sub-Heading: false):
-   - Use exactly the same name as the current section
-   - Do NOT add suffixes like "(continued)" or "(part 2)"
-   - Do NOT repeat the heading name in the body content
-2. When creating a new section (new Sub-Heading: true):
-   - Choose a clear, concise heading name
-   - Do NOT include the heading name in the body content
 3. For all responses:
    - Start the body content directly with the relevant information
-   - Ensure formatting guidelines are strictly followed.
+   - Ensure formatting guidelines and WRITING STYLE are strictly followed
+   - Use markdown features such as tables, lists, or code blocks where appropriate to enhance clarity and structure
 
+Please provide your response in markdown format, starting with either the existing or new heading (as appropriate) as an H2 (##), followed by the content.
 
-Remember: Return only a single valid JSON object without any markdown formatting or code fences.
-`;
-return basePrompt
+`; 
 }
-
-// Add this function after the basePrompt function
-function metadataPromptTemplate(summary: string): string {
-    const metadataPrompt = `
-You are an expert content organizer tasked with creating a title, introduction, and conclusion for a set of technical notes.
-
-CURRENT TASK:
-Generate three components:
-1. A compelling, concise title that accurately reflects the content
-2. An introduction that previews the main topics
-3. A conclusion that summarizes key takeaways
-
-Content Guidelines:
-1. Title:
-   - Keep it short but descriptive, no longer than 100 words
-   - Don't use unnecessary punctuation
-
-2. Introduction:
-   - Preview the main topics
-   - Keep it concise
-   - Set the context
-   - Use a formal, academic style
-
-
-3. Use KaTeX-compatible LaTeX for mathematical expressions:
-   - Use $ for inline math
-   - Use $$ for display math
-
-4. Conclusion:
-   - Summarize key takeaways
-   - make use of markdown lists
-   - Connect main concepts
-   - Provide closure
-
-
-5. Use Markdown features:
-   - Lists with - or * for related points
-   - **Bold** for key terms
-   - Proper spacing and line breaks
-
-Writing Style:
-- Write in a direct, clear style
-- Avoid phrases like "in this transcript" or "the speaker mentions"
-- Present information as standalone facts
-- Focus on the content, not its source
-
-Content to summarize:
-${summary}
-
-Return a JSON object with exactly this structure:
-{
-    "title": "The concise, descriptive title",
-    "introduction": "The formatted introduction text",
-    "conclusion": "The formatted conclusion text"
-}
-
-Important:
-- Return only the JSON object
-- No additional text before or after
-- No markdown fences around the response
-- Ensure all math expressions are properly escaped
-`;
-
-    return metadataPrompt;
-}
-
-
-
+// This function generates the main body of notes from a YouTube video
 export async function generateMainBody(youtubeVideoId: string): Promise<NotesStructure> {
-    const llm = new ChatOpenAI({
+    // Create the base model
+   const baseModel = new ChatOpenAI({
         openAIApiKey: process.env.OPENAI_API_KEY,
-        modelName: 'gpt-4o-mini',
-        temperature: 0.6
+        modelName: 'gpt-4.1-mini'
+    });  
+
+   /*  const baseModel = new ChatGoogleGenerativeAI({
+        apiKey: process.env.GOOGLE_API_KEY, 
+        model: 'gemini-1.5-flash-8b', 
+    });  */
+    
+    // Define schema for section content
+    const sectionSchema = z.object({
+        name: z.string().describe("The sub-heading name (either new or current)"),
+        body: z.string().describe("New content for this section using markdown formatting")
+    }); 
+    
+    // Create structured output model
+    const structuredModel = baseModel.withStructuredOutput(sectionSchema, {
+        name: "section_content" 
     });
 
     const notes: NotesStructure = {
         title: '',
         introduction: '',
         previousSubHeadings: {},
-        summaryOfPreviousSubHeadings: '',
         currentSubHeading: {
             name: '',
-            body: '',
+            body: '', 
         },
         conclusion: '',
     };
@@ -278,18 +170,21 @@ export async function generateMainBody(youtubeVideoId: string): Promise<NotesStr
             .map(heading => `* ${heading}`)
             .join('\n');
 
-
         try {
-            const fullPrompt = basePrompt(formattingGuidelines, mermaidDiagramGuidelines, previousHeadings, notes.summaryOfPreviousSubHeadings, JSON.stringify(notes.currentSubHeading), chunk);
-            const response = await llm.invoke(fullPrompt);
-
-            const result = json5.parse(response.content.toString());
-
+            // Still use your basePrompt function
+            const promptText = basePrompt(
+                formattingGuidelines, 
+                previousHeadings,  
+                notes.currentSubHeading, 
+                chunk
+            );
+            
+            // Use the structured model instead of manual JSON parsing
+            const result = await structuredModel.invoke(promptText);
 
             // Validate and fix the formatting of the body content
-            result.body = await validateAndFixFormatting(result.body);            
+            //result.body = await validateAndFixFormatting(result.body);            
             
-
             if (!(result.name in notes.previousSubHeadings)) {
                 notes.previousSubHeadings[result.name] = result.body;
                 notes.currentSubHeading = {
@@ -301,28 +196,38 @@ export async function generateMainBody(youtubeVideoId: string): Promise<NotesStr
                 notes.currentSubHeading.body += '\n' + result.body;
             }
             
-            //notes.summaryOfPreviousSubHeadings = result.newSummary;
-
         } catch (error) { 
-            if (error instanceof SyntaxError) {
-                console.error('JSON parsing error:', error);
-                throw new Error('Failed to parse LLM response as JSON');
-            } else {
-                console.error('Other error:', error);
-                throw new Error('Failed to generate notes from transcript chunk');
+            console.error('Error generating section:', error);
+            /* // Instead of failing completely, add a fallback section
+            const fallbackName = "Content Section";
+            const fallbackBody = "Content could not be generated for this section.";
+            
+            if (!(fallbackName in notes.previousSubHeadings)) {
+                notes.previousSubHeadings[fallbackName] = fallbackBody;
             }
+            notes.currentSubHeading = { name: fallbackName, body: fallbackBody }; */
         }
     }
 
     return notes;
 }
 
-// Update the generateNotesMetadata function to use the new template
 async function generateNotesMetadata(youtube_video_id: string): Promise<NotesMetadata> {
-    const llm = new ChatOpenAI({
+    const baseModel = new ChatOpenAI({
         openAIApiKey: process.env.OPENAI_API_KEY,
-        modelName: 'gpt-4o-mini',
-        temperature:0.1
+        modelName: 'gpt-4o-mini', 
+    });
+    
+    // Define schema for metadata
+    const metadataSchema = z.object({
+        title: z.string().describe("A concise, descriptive title for the notes"),
+        introduction: z.string().describe("The formatted introduction text with proper markdown"),
+        conclusion: z.string().describe("The formatted conclusion text with proper markdown")
+    });
+    
+    // Create structured output model
+    const structuredModel = baseModel.withStructuredOutput(metadataSchema, {
+        name: "notes_metadata"
     });
 
     const textSplitter = new RecursiveCharacterTextSplitter({
@@ -333,20 +238,47 @@ async function generateNotesMetadata(youtube_video_id: string): Promise<NotesMet
     const docs = await textSplitter.createDocuments([transcript]);
 
     try {
-        const chain = loadSummarizationChain(llm, {type: "map_reduce", verbose: false});
+        const chain = loadSummarizationChain(baseModel, {type: "map_reduce", verbose: false});
         
         const result = await chain.invoke({input_documents: docs});
-        const summary = result.text
-        const formattedPrompt = metadataPromptTemplate(summary);
-        const response = await llm.invoke(formattedPrompt);
-        const metadata = json5.parse(response.content.toString());
+        const summary = result.text;
+        
+        // Create an updated prompt that works with structured output
+        const promptContent = `
+        You are an expert content organizer creating a title, introduction, and conclusion for technical notes.
 
-        // validate introduction and conclusion
+        Based on this summary of video content:
+        ${summary}
+
+        Create:
+        1. A compelling, concise title that accurately reflects the content
+        2. An introduction that previews the main topics
+        3. A conclusion that summarizes key takeaways
+
+        Follow these guidelines:
+        - Title: Keep it very short and descriptive,
+        - Introduction: Preview main topics, set context, use formal academic style
+        - Conclusion: Summarize key takeaways, make use of markdown lists, connect main concepts
+
+        Writing Style:
+        - Write in a direct, clear style
+        - Avoid phrases like "in this transcript" or "the speaker mentions"
+        - Focus on the content, not its source
+
+        Use KaTeX-compatible LaTeX for mathematical expressions:
+        - $ for inline math
+        - $$ for display math
+        `;
+        
+        // Get structured metadata directly
+        const metadata = await structuredModel.invoke(promptContent);
+
+        // validate content formatting if needed
         const validatedIntroduction = await validateAndFixFormatting(metadata.introduction);
         const validatedConclusion = await validateAndFixFormatting(metadata.conclusion);
 
         return {
-            title: metadata.title, // Keep original title
+            title: metadata.title,
             introduction: validatedIntroduction,
             conclusion: validatedConclusion
         };
@@ -356,18 +288,38 @@ async function generateNotesMetadata(youtube_video_id: string): Promise<NotesMet
     }
 }
 
-
-function formatValidationPromptTemplate(content: string, diagramRules: string): string {
-    const formatValidationPrompt = `
-  You are a formatting validator. Your sole responsibility is to fix formatting issues in KaTeX math expressions 
-  and related markdown formatting. Do not change the underlying content.
   
-  Your tasks:
-  1. KaTeX Math Expressions: 
-    - Ensure all math expressions are correctly formatted using KaTeX
-    - Use proper escaping of special characters
-    - Convert "\\( t_2 \\)" to "$t_2$"
-    - Some examples of fixing common issues are given below:  
+async function validateAndFixFormatting(content: string): Promise<string> {
+    const baseModel = new ChatOpenAI({
+        openAIApiKey: process.env.OPENAI_API_KEY,
+        modelName: 'gpt-4o-mini', 
+    });
+    
+    // Define schema for validation results
+    const validationSchema = z.object({
+        isValid: z.boolean().describe("Whether the content has already properly formatted kaTeX"),
+        fixedContent: z.string().describe("The content with fixed kaTeX issues")
+    });
+    
+    // Create structured output model
+    const structuredModel = baseModel.withStructuredOutput(validationSchema, {
+        name: "formatting_validation"
+    });
+
+    try {
+        // Create validation prompt
+        const promptContent = `
+        You are a formatting validator. Your only job is to Fix issues in KaTeX math expressions without changing content.
+
+        Tasks:
+        1. Fix KaTeX math expressions:
+        - Ensure proper escaping of special characters
+        - Convert "\\( t_2 \\)" to "$t_2$"
+        - Fix common issues like missing closing $, no line breaks in math, etc.
+        - Escape $ for dollar amounts (like \$5,000)
+        - Use double backslashes for LaTeX commands
+
+         - Some examples of fixing common issues are given below:  
 
         Wrong: \\[ F = ma \\] 
         Corrected: → $$F = ma$$
@@ -396,62 +348,24 @@ function formatValidationPromptTemplate(content: string, diagramRules: string): 
         Wrong: Annual budget of $5,000 to anywhere between $10,000 and $15,000
         Corrected: Annual budget of \$5,000 to anywhere between \$10,000 and \$15,000  (escape $ for dollar amounts)
 
+
+        Content to validate:
+        ${content}
+
+        If the content has proper KaTeX, set isValid to true and return the original content.
+        If you find issues, set isValid to false and return the content with fixed kaTex.
+        `;
+
+        // Get structured response
+        const result = await structuredModel.invoke(promptContent);
         
-
-  
-  
-  2. **Fix Markdown Formatting:**
-     - Validate proper syntax for bold, italics, lists, and blockquotes.
-     - Adjust line breaks and spacing for better readability.
-     - Correct any broken markdown syntax.
-  
-  **Output Requirement:**
-  Return **only** a JSON object with exactly this structure (no additional text or formatting):
-  
-    {
-      "isValid": true or false,
-      "fixedContent": "content with fixed formatting"
-    }
-  
-  Do not include any markdown fences, backticks, or extra explanation.
-  
-  Content to fix:
-  ${content}
-  
-  Important: Highly advised to take your time to ensure accuracy.
-  `;
-    return formatValidationPrompt;
-}
-  
-async function validateAndFixFormatting(content: string): Promise<string> {
-
-   
-    const llm = new ChatOpenAI({
-        openAIApiKey: process.env.OPENAI_API_KEY,
-        modelName: 'gpt-4o-mini', 
-        temperature: 0,
-    });
-
-
-    try {
-        // Format the prompt with the required parameters
-
-        const formattedPrompt = formatValidationPromptTemplate(content, mermaidDiagramGuidelines);
-
-        // Invoke LLM with the formatted prompt
-        const response = await llm.invoke(formattedPrompt);
-
-        const result = json5.parse(response.content.toString());
-
-        if (!result.isValid) {
-            return result.fixedContent;
-        }
-        return content;
+        // Return fixed content if it's not valid, otherwise return original
+        return result.isValid ? content : result.fixedContent;
     } catch (error) {
         console.error('Validation error:', error);
         return content; // Return original content if validation fails
     }
-}  
+}
 
 // Helper function to format notes into a string
 function formatNotesToString(notes: NotesStructure): string {
@@ -498,7 +412,7 @@ export async function generateCompleteNotes(youtubeVideoId: string): Promise<str
 
 
 
-
+ 
 
 
 

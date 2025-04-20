@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { Webhook } from 'svix'
-import { createUser, updateUserSubscription, createUserSubscription } from "../lib/db";
+import { createUser, updateUserSubscription, createUserSubscription, getVideoCreationDatesByUser } from "../lib/db";
 import { getUserById } from "../lib/db";
 import { Stripe } from 'stripe';
 import { tryCatchWrapper } from "../lib/utils";
@@ -26,6 +26,14 @@ router.get('/', tryCatchWrapper(async (req, res) => {
   
   return res.json(user);
 })); 
+
+
+router.get('/videoDates', tryCatchWrapper(async (req, res) => {
+  const { userId } = getAuth(req) as { userId: string };
+  const videoDates = await getVideoCreationDatesByUser(userId);
+  return res.status(200).json(videoDates.rows);
+}));
+
   
 
 // clerk webhook

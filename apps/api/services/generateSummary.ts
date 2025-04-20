@@ -8,17 +8,16 @@ import json5 from "json5";
 
 async function generateMapReduceSummary(transcript: string): Promise<string> {
     const llm = new ChatOpenAI({
-        modelName: "gpt-4o-mini",
-        temperature: 0.3
+        modelName: 'gpt-4o-mini'
     });
 
     const textSplitter = new RecursiveCharacterTextSplitter({
-        chunkSize: 7000,
+        chunkSize: 8000,
         chunkOverlap: 200
     });
     const docs = await textSplitter.createDocuments([transcript]);
 
-    // Map prompt: Generate a summary for each transcript chunk
+    // Map prompt: Generate a  summary for each transcript chunk
 
     // used doubled curly braces in latex expressions to prevent template misinterpretation
     const combineMapPrompt = new PromptTemplate({
@@ -97,7 +96,7 @@ async function generateMapReduceSummary(transcript: string): Promise<string> {
 
     const chain = loadSummarizationChain(llm, {
         type: "map_reduce",
-        verbose: false,
+        verbose: false, 
         combineMapPrompt: combineMapPrompt,
         combinePrompt: combinePrompt
     });
@@ -138,7 +137,7 @@ export async function generateSummary(youtubeVideoId: string): Promise<string> {
     }
 }
 
-
+   
 async function validateAndFixFormatting(content: string): Promise<string> {
    
     const llm = new ChatOpenAI({
@@ -146,7 +145,7 @@ async function validateAndFixFormatting(content: string): Promise<string> {
         modelName: 'gpt-4o-mini', 
         temperature: 0,
     });
-
+ 
 
     try {
         const formatValidationPrompt = `
@@ -162,13 +161,15 @@ async function validateAndFixFormatting(content: string): Promise<string> {
                - Convert "\\[ x = y \\]" to "$$x = y$$"
                - Remove extra line breaks around display math.
                - Example: Convert '$$\\n x = x_0 + v_0 t + \\frac{1}{2} g t^2$$\\n' to "$$x = x_0 + v_0 t + \\frac{1}{2} g t^2$$"
-        
-        2. **Enforce Correct Math Delimiters:**
-           - For inline math, use a single $ without line breaks.
-           - For display math, use $$ without extra line breaks before or after.
-           - Ensure proper spacing around math delimiters.
-           - Use double backslashes for LaTeX commands.
-           - Remove any unnecessary newlines around display math.
+
+            Wrong: $x_ab$
+            Corrected: $x_{ab}$ (use braces for multi-character subscripts)
+
+            Wrong: $10 * 5$
+            Corrected: $10 \\times 5$ (proper operators)
+
+            Wrong: Annual budget of $5,000 to anywhere between $10,000 and $15,000
+            Corrected: Annual budget of \$5,000 to anywhere between \$10,000 and \$15,000  (escape $ for dollar amounts)
         
         3. **Fix Markdown Formatting:**
            - Validate proper syntax for bold, italics, lists, and blockquotes.

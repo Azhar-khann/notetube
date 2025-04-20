@@ -37,8 +37,6 @@ function formatTimestamp(seconds: number): string {
 }
 
 
-
-
  
 export function getVideoDurationFromTranscript(transcript: string): number {
   // Split into lines and find last timestamp from end
@@ -53,7 +51,6 @@ export function getVideoDurationFromTranscript(transcript: string): number {
 
   // Extract hours, minutes, seconds from HH:MM:SS
   const [hours, minutes, seconds] = lastTimestamp.split(':').map(Number);
-
   // Convert to minutes (round up to nearest minute)
   return Math.ceil(hours * 60 + minutes + seconds / 60);
 }
@@ -84,21 +81,6 @@ export async function fetchTranscriptAsString(youtubeVideoId: string): Promise<s
         .map((t) => `[${formatTimestamp(t.offset)}] ${t.text}`)
         .join('\n');
 
-    // Check duration using the helper function
-    const durationMinutes = getVideoDurationFromTranscript(transcriptString);
-    if (durationMinutes > 120) { // 2 hours = 120 minutes
-        throw new Error('Video length exceeds 2 hours, which is not allowed.');
-    }
-
     return transcriptString;
 }
 
-
-/* async function rough(){
-  const transcript = await fetchTranscriptAsString('LPZh9BOjkQs');
-  console.log(transcript)
-  const duration = getVideoDurationFromTranscript(transcript);
-  console.log(duration)
-  return duration
-}
-console.log(rough()) */

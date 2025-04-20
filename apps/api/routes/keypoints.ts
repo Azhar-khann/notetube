@@ -11,12 +11,12 @@ const router = Router({ mergeParams: true });
 // GET keypoints for a video
 router.get('/', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId, videoId } = req.params; // from parent router
+  const { collectionId, videoId } = req.params; // from parent router
   
-  const result = await getKeypointsByVideo(userId, folderId, videoId);
+  const result = await getKeypointsByVideo(userId, collectionId, videoId);
 
   if (!result.rows[0]) {
-    const video = await getVideoById(videoId, folderId, userId);
+    const video = await getVideoById(videoId, collectionId, userId);
     
     if (!video?.rows[0]) {
       return res.status(404).json({ error: 'Video not found' });
@@ -33,10 +33,10 @@ router.get('/', tryCatchWrapper(async (req, res) => {
 // Generate and save keypoints for a video
 router.post('/', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId, videoId } = req.params; // from parent router
+  const { collectionId, videoId } = req.params; // from parent router
   
   // Verify video exists and belongs to user
-  const videoResult = await getVideoById(videoId, folderId, userId);
+  const videoResult = await getVideoById(videoId, collectionId, userId);
   
   if (!videoResult?.rows[0]) {
     return res.status(404).json({ error: 'Video not found or access denied' });

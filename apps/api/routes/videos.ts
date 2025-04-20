@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { getAuth } from "@clerk/express";
-import { getVideoById, getVideosByFolder, createVideo, updateVideo, deleteVideo, getUserById } from "../lib/db";
-import { tryCatchWrapper } from "../lib/utils";
+import { getVideoById, getVideosByCollection, createVideo, updateVideo, deleteVideo, getUserById,  } from "../lib/db";
+import { tryCatchWrapper, getVideoDurationFromTranscript,fetchTranscriptAsString } from "../lib/utils";
 import { vectorizeYoutubeVideo } from "../services/vectorizeYoutubeVideo";
 
 const router = Router({ mergeParams: true }); // Important: mergeParams gives access to parent router params
@@ -10,6 +10,7 @@ const router = Router({ mergeParams: true }); // Important: mergeParams gives ac
 const checkVideoLimit = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { userId } = getAuth(req) as { userId: string };
+    const { youtubeVideoId } = req.body;
     
     // Get user info to check subscription status
     const user = await getUserById(userId);
@@ -19,39 +20,60 @@ const checkVideoLimit = async (req: Request, res: Response, next: NextFunction) 
       return;
     }
     
-    const { subscription, status, videocount } = user;
+    const { subscription, status, videoCount } = user;
+
+    // check if Youtube video transcript exists
+    const transcript = await fetchTranscriptAsString(youtubeVideoId);
+    if (!transcript) {
+        res.status(400).json({ error: 'Could not fetch transcript. Please ensure the YouTube video exists and has captions enabled.' });
+        return;
+    }
     
     // Validate video creation based on subscription rules
-    if (subscription === 'free' && videocount >= 2) {
+    if (subscription === 'free' && videoCount >= 1) {
       res.status(403).json({
         error: 'Free users can only create 2 videos. Please upgrade to Pro for unlimited videos.'
       });
       return;
     }
     
-    if (subscription === 'pro' && videocount >= 2 && status === 'inactive') {
+    if (subscription === 'pro' && videoCount >= 1 && status === 'inactive') {
       res.status(403).json({
         error: 'You have reached your video limit. Please reactivate your Pro subscription.'
       });
       return;
     }
+
+    // Check video length restrictions for free users and inactive pro users
+    if (subscription === 'free' || (subscription === 'pro' && status === 'inactive' )) {
+        const videoDurationInMinutes = getVideoDurationFromTranscript(transcript);
+        // 30 minutes limit
+        if (videoDurationInMinutes > 30) {
+          res.status(403).json({
+            error: `Videos longer than 30 minutes are not allowed. Please upgrade to Pro for 2 hour video length.`
+          });
+          return
+        }
+      
+    }
     
     // If validation passes, proceed to route handler
     next();
   } catch (error) {
-    next(error);
+    res.status(500).json({ error: 'Could not process video' });
+    return
   }
 };
 
 
 
 
-// GET all videos in a folder
+// GET all videos in a collection
 router.get('/', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId } = req.params; // folderId comes from parent router
+  const { collectionId } = req.params; // collectionId comes from parent router
   
-  const videos = await getVideosByFolder(folderId, userId);
+  const videos = await getVideosByCollection(collectionId, userId);
   return res.json(videos?.rows || []);
 }));
 
@@ -60,26 +82,39 @@ router.get('/', tryCatchWrapper(async (req, res) => {
 // GET a specific video
 router.get('/:videoId', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId, videoId } = req.params;
+  const { collectionId, videoId } = req.params;
   
-  const video = await getVideoById(videoId, folderId, userId);
+  const video = await getVideoById(videoId, collectionId, userId);
   
   if (!video?.rows[0]) {
     return res.status(404).json({ error: 'Video not found' });
   }
   
-  return res.json(video.rows[0]);
+  // Get video length using the YouTube transcript
+  try {
+    const youtubeVideoId = video.rows[0].youtube_video_id;
+    const transcript = await fetchTranscriptAsString(youtubeVideoId);
+    const videoDurationInMinutes = getVideoDurationFromTranscript(transcript) ;
+    
+    // Add duration to the response
+    return res.json({...video.rows[0],videoDurationInMinutes});
+  } catch (error) {
+    console.error('Error fetching video duration:', error);
+    // Still return the video data if duration fetch fails
+    return res.json(video.rows[0]);
+  }
 }));
+
 
 
 
 // CREATE a new video
 router.post('/', checkVideoLimit, tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId } = req.params;
-  const { title, description, youtubeVideoId } = req.body;
+  const { collectionId } = req.params;
+  const { title, description, youtubeVideoId, timeStamp } = req.body;
   
-  const video = await createVideo(userId, folderId, title, description, youtubeVideoId);
+  const video = await createVideo(userId, collectionId, title, description, youtubeVideoId, timeStamp);
   const videoId = video.rows[0].id;
   
   // Start vectorization in the background
@@ -93,10 +128,10 @@ router.post('/', checkVideoLimit, tryCatchWrapper(async (req, res) => {
 // UPDATE a video
 router.put('/:videoId',  tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId, videoId } = req.params;
-  const { title, description } = req.body;
+  const { collectionId, videoId } = req.params;
+  const { title, description,pinned } = req.body;
   
-  const video = await updateVideo(videoId, folderId, userId, title, description);
+  const video = await updateVideo(videoId, collectionId, userId, title, description,pinned);
   
   if (!video?.rows[0]) {
     return res.status(404).json({ error: 'Video not found' });
@@ -108,9 +143,9 @@ router.put('/:videoId',  tryCatchWrapper(async (req, res) => {
 // DELETE a video
 router.delete('/:videoId', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId, videoId } = req.params;
+  const { collectionId, videoId } = req.params;
   
-  await deleteVideo(videoId, folderId, userId);
+  await deleteVideo(videoId, collectionId, userId);
   return res.status(204).send();
 }));
 

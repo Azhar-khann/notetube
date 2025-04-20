@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
 import { tryCatchWrapper } from "../lib/utils";
-import { getMessages } from "../lib/db";
+import { getMessages, getVideoById } from "../lib/db";
 import { z } from "zod";
 import { handleNewMessage } from "../services/handleNewMessage";
 
@@ -27,13 +27,13 @@ router.get('/', tryCatchWrapper(async (req, res) => {
   // Get authenticated user ID
   const { userId } = getAuth(req) as { userId: string };
   
-  // Get folderId and videoId from parent router
-  const { folderId, videoId } = req.params;
+  // Get collectionId and videoId from parent router
+  const { collectionId, videoId } = req.params;
   
   // Validate query params
   const { lastId } = messagesQuerySchema.parse(req.query);
   
-  const { rows } = await getMessages(userId, folderId, videoId, lastId);
+  const { rows } = await getMessages(userId, collectionId, videoId, lastId);
   
   
   // Return descending up to 10 messages
@@ -57,23 +57,31 @@ router.post('/', tryCatchWrapper(async (req, res) => {
   // Get authenticated user ID
   const { userId } = getAuth(req) as { userId: string };
   
-  // Get folderId and videoId from parent router
-  const { folderId, videoId } = req.params;
+  // Get collectionId and videoId from parent router
+  const { collectionId, videoId } = req.params;
   
   // Validate request body
   const { message, isUserMessage, timeFrame } = newMessageSchema.parse(req.body);
   
   // Process the message and generate response
-  await handleNewMessage({ userId, folderId, videoId, message, isUserMessage,timeFrame }, res);
+  await handleNewMessage({ userId, collectionId, videoId, message, isUserMessage,timeFrame }, res);
 }));
 
 router.post('/', async (req, res) => {
   try {
       const { userId } = getAuth(req) as { userId: string };
-      const { folderId, videoId } = req.params as { folderId: string, videoId: string };
+      const { collectionId, videoId } = req.params as { collectionId: string, videoId: string };
       const { message, isUserMessage } = newMessageSchema.parse(req.body);
+       
+      // Verify video ownership
+      const video = await getVideoById(videoId, collectionId, userId);
+  
+        if (!video.rows[0]) {
+            res.status(404).json({ error: 'Video not found or you do not have permission' });
+            return
+        }
       
-      await handleNewMessage({ userId, folderId, videoId, message, isUserMessage }, res);
+      await handleNewMessage({ userId, collectionId, videoId, message, isUserMessage }, res);
       // Don't send another response here - handleNewMessage handles the response
   } catch (error) {
       // Only send error response if headers haven't been sent

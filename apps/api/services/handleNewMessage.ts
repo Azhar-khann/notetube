@@ -7,7 +7,7 @@ import { Document } from 'langchain/document';
 
 export interface NewMessageArgs {
   userId: string;
-  folderId: string;
+  collectionId: string;
   videoId: string;
   message: string;
   isUserMessage: boolean;
@@ -64,8 +64,7 @@ export async function performTwoStageRAG(message: string,conversationHistory: Me
       // FIRST STAGE: Use a lightweight LLM to decide if retrieval is needed
       const decisionLLM = new ChatOpenAI({
         openAIApiKey: process.env.OPENAI_API_KEY,
-        modelName: 'gpt-4o-mini',
-        temperature: 0.1
+        modelName: 'gpt-4o-mini'
       });
       
       const retrievalDecisionPrompt = `
@@ -101,7 +100,7 @@ export async function performTwoStageRAG(message: string,conversationHistory: Me
         needsRetrieval = false;
       }
 
-      console.log(`Retrieval decision for message "${message}": ${needsRetrieval}`);
+      //console.log(`Retrieval decision for message "${message}": ${needsRetrieval}`);
     } 
     
     // SECOND STAGE: Perform retrieval if needed or if timeFrame is provided
@@ -149,10 +148,10 @@ export async function performTwoStageRAG(message: string,conversationHistory: Me
  * Handles storing the new message, verifying the video, performing 
  * similarity search, streaming the LLM response, and storing the assistant's reply.
  */
-export async function handleNewMessage({ userId, folderId, videoId, message, isUserMessage, timeFrame }: NewMessageArgs, res: any): Promise<void> {
+export async function handleNewMessage({ userId, collectionId, videoId, message, isUserMessage, timeFrame }: NewMessageArgs, res: any): Promise<void> {
   try {
     // 1. Fetch conversation history first
-    const fullMessages = await getMessages(userId, folderId, videoId, 0);
+    const fullMessages = await getMessages(userId, collectionId, videoId, 0);
     const allMessages = fullMessages.rows.flat();
     const lastSix = allMessages.slice(Math.max(0, allMessages.length - 6));  
     
@@ -213,68 +212,85 @@ export async function handleNewMessage({ userId, folderId, videoId, message, isU
         : "The user appears to be following up on your previous explanation. Respond appropriately."}
     `;
     
-    // Response generation with streaming setup
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.flushHeaders(); 
-
-    // Stream from ChatOpenAI
-    let assistantResponse = '';
-    const llm = new ChatOpenAI({
-        openAIApiKey: process.env.OPENAI_API_KEY,
-        modelName: 'gpt-4o-mini',
-        streaming: true,
-        callbacks: [{
-            handleLLMNewToken: (token: string) => {
-                assistantResponse += token; 
-                res.write(`data: ${JSON.stringify({ message: token })}\n\n`);
-            }
-        }]
-    });
-
-    // Provide instructions for the system
     const systemPrompt = `
         You are an expert educational AI assistant specializing in explaining video content. Your primary goals are:
 
-        1. CLARITY: 
-        - Always explain concepts in simple, easy-to-understand language
-
-        2. CONTEXT AWARENESS:
-        - For new questions about video content: Focus on explaining the provided transcript segments
+        1. CONTEXT AWARENESS:
+        - Focus on relevant video content among the provided transcripts that are relevant to the user's question
+        - For new questions about video content: Focus on explaining the relevant provided transcript segments
         - For follow-up questions: Focus on clarifying your previous explanations without introducing new video content
+
+        2. ACADEMIC RIGOR:
+        - Maintain a high level of academic rigor in your explanations
 
         3. CONVERSATION CONTINUITY:
         - Recognize when the user is asking for clarification vs. asking about new content
         - If no video transcript is provided, focus on answering based on the conversation history
 
 
-        Guidelines for your responses:
-        - Start with a direct answer to the user's question
-        - Use bullet points or numbered lists for multi-part explanations
-        - Provide examples that relate to the video's context
-        - If a concept is unclear, offer to explain it in a different way
-
         Guidelines for formatting:
-            1. Use KaTeX-compatible LaTeX for mathematical expressions:
+            1. Use KaTeX-compatible LaTeX for all mathematical expressions:
             - Use $ for inline math
             - Use $$ for display math
+            - Enforce Correct Math Delimiters
+
+            Examples of common issues:
+                Wrong: where ( \\Omega ) is the sample space, and ( \\Pr({\\omega}) ) is the probability of outcome ( \\omega )
+                Correct: where $\\Omega$ is the sample space, and $\\Pr({\\omega})$ is the probability of outcome $\\omega$.
+
+                Correct: $\Pr(R > i)$
+                Wrong: \( \Pr(R > i) \)
+            
 
             2. Make use of markdown features:
-            - paragraphs
-            - **Bold** for emphasis
+            - Use bullet points for lists
+            - Use bold for important terms
             - Tables for structured data or for comparing concepts
             - Code blocks with language specification
             - Use horizontal rules (---) to separate major sections
 
-        Remember: Your goal is to ensure the user gains a thorough understanding of the video content while maintaining a natural conversation flow.
-    `;
+        WRITING STYLE REQUIREMENTS:
+          - Write in a direct academic style that focuses on the content itself
+          - Do not use phrases like "in this transcript," "in the video," or "the speaker mentions"
 
-    await llm.invoke([
+        Remember: Your goal is to ensure the user gains a thorough understanding of the video content while maintaining a natural conversation flow.
+    `;   
+
+    // Response generation with streaming setup
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+
+  // Create the LLM instance
+  const llm = new ChatOpenAI({
+      openAIApiKey: process.env.OPENAI_API_KEY,
+      modelName: "gpt-4.1-mini", // Use your preferred model
+  });
+
+  // Initialize empty response
+  let assistantResponse = '';
+
+
+    // Create a messages array for the model
+    const messages = [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }
-    ]);
-
+    ];
+    
+    // Use the stream method instead of invoke with callbacks
+    const stream = await llm.stream(messages);
+    
+    // Process each chunk as it arrives
+    for await (const chunk of stream) {
+        if (chunk.content) {
+            // Append to the complete response
+            assistantResponse += chunk.content;
+            
+            // Send the chunk to the client in SSE format
+            res.write(`data: ${JSON.stringify({ message: chunk.content })}\n\n`);
+        }
+    }
 
     // 6. Store the user's new message in DB
     await storeMessage(videoId, message, isUserMessage);

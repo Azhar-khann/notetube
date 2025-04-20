@@ -10,24 +10,25 @@ const router = Router({ mergeParams: true });
 // GET route to fetch notes
 router.get("/", tryCatchWrapper(async (req, res) => {
     const { userId } = getAuth(req) as { userId: string };
-    const { folderId, videoId } = req.params;
+    const { collectionId, videoId } = req.params;
 
-    const notes = await getNotesByVideo(userId, folderId, videoId);
+    const notes = await getNotesByVideo(userId, collectionId, videoId);
+
     
     if (!notes?.rows?.[0]) {
         return res.status(404).json({ error: 'Notes not found' });
     }
 
-    return res.json(notes.rows[0].notes);
+    return res.json(notes.rows[0].text);
 }));
 
 // POST route to generate and save notes
 router.post("/", tryCatchWrapper(async (req, res) => {
     const { userId } = getAuth(req) as { userId: string };
-    const { folderId, videoId } = req.params;
+    const { collectionId, videoId } = req.params;
 
     // Verify video belongs to user
-    const videoResult = await getVideoById(videoId, folderId, userId);
+    const videoResult = await getVideoById(videoId, collectionId, userId);
     if (!videoResult?.rows?.[0]) {
         return res.status(404).json({ error: 'Video not found or access denied' });
     }
@@ -39,16 +40,16 @@ router.post("/", tryCatchWrapper(async (req, res) => {
     // Save notes to database
     const savedNotes = await saveNotes(videoId, generatedNotes);
 
-    return res.json(savedNotes.rows[0].notes);
+    return res.json(savedNotes.rows[0].text);
 }));
 
 // PUT route to regenerate notes
 router.put("/", tryCatchWrapper(async (req, res) => {
     const { userId } = getAuth(req) as { userId: string };
-    const { folderId, videoId } = req.params;
+    const { collectionId, videoId } = req.params;
 
     // Verify video belongs to user
-    const videoResult = await getVideoById(videoId, folderId, userId);
+    const videoResult = await getVideoById(videoId, collectionId, userId);
     if (!videoResult?.rows?.[0]) {
         return res.status(404).json({ error: 'Video not found or access denied' });
     }
@@ -59,7 +60,7 @@ router.put("/", tryCatchWrapper(async (req, res) => {
 
     const updatedNotes = await updateNotes(videoId, regeneratedNotes);
 
-    return res.json(updatedNotes.rows[0].notes);
+    return res.json(updatedNotes.rows[0].text);
 }));
 
 export default router;

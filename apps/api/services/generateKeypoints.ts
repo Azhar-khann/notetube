@@ -34,7 +34,7 @@ Guidelines for keypoint selection:
 - Exclude redundant or minor details
 
 For each keypoint:
-- Use the exact timestamp [HH:MM:SS] from the transcript
+- Use the exact timestamp HH:MM:SS from the transcript
 - Write a clear, concise title (2-5 words)
 - Provide a detailed description (10-25 words) that captures the core insight
 

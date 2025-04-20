@@ -10,24 +10,24 @@ const router = Router({ mergeParams: true });
 // GET route to fetch summary
 router.get("/", tryCatchWrapper(async (req, res) => {
     const { userId } = getAuth(req) as { userId: string };
-    const { folderId, videoId } = req.params;
+    const { collectionId, videoId } = req.params;
 
-    const summary = await getSummaryByVideo(userId, folderId, videoId);
+    const summary = await getSummaryByVideo(userId, collectionId, videoId);
     
     if (!summary?.rows?.[0]) {
         return res.status(404).json({ error: 'Summary not found' });
     }
 
-    return res.json(summary.rows[0].summary);  
+    return res.json(summary.rows[0].text);  
 }));
 
 // POST route to generate and save summary
 router.post("/", tryCatchWrapper(async (req, res) => {
     const { userId } = getAuth(req) as { userId: string };
-    const { folderId, videoId } = req.params;
+    const { collectionId, videoId } = req.params;
 
     // Verify video belongs to user
-    const videoResult = await getVideoById(videoId, folderId, userId);
+    const videoResult = await getVideoById(videoId, collectionId, userId);
     if (!videoResult?.rows?.[0]) {
         return res.status(404).json({ error: 'Video not found or access denied' });
     }
@@ -39,16 +39,16 @@ router.post("/", tryCatchWrapper(async (req, res) => {
     // Save summary to database
     const savedSummary = await saveSummary(videoId, generatedSummary);
 
-    return res.json(savedSummary.rows[0].summary);  
+    return res.json(savedSummary.rows[0].text);  
 }));
 
 // PUT route to regenerate summary
 router.put("/", tryCatchWrapper(async (req, res) => {
     const { userId } = getAuth(req) as { userId: string };
-    const { folderId, videoId } = req.params;
+    const { collectionId, videoId } = req.params;
 
     // Verify video belongs to user
-    const videoResult = await getVideoById(videoId, folderId, userId);
+    const videoResult = await getVideoById(videoId, collectionId, userId);
     if (!videoResult?.rows?.[0]) {
         return res.status(404).json({ error: 'Video not found or access denied' });
     }
@@ -60,7 +60,7 @@ router.put("/", tryCatchWrapper(async (req, res) => {
     // Update summary in database
     const updatedSummary = await updateSummary(videoId, regeneratedSummary);
     
-    return res.json(updatedSummary.rows[0].summary);
+    return res.json(updatedSummary.rows[0].text);
 }));
 
 export default router; 

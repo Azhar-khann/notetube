@@ -12,9 +12,9 @@ const router = Router({ mergeParams: true });
 // GET quiz for a video
 router.get('/', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId, videoId } = req.params;
+  const { collectionId, videoId } = req.params;
   
-  const quiz = await getQuizByVideo(userId, folderId, videoId);
+  const quiz = await getQuizByVideo(userId, collectionId, videoId);
   
   if (!quiz?.rows?.[0]) {
     return res.status(404).json({ error: 'Quiz not found' });
@@ -32,10 +32,10 @@ const newQuizSchema = z.object({
 // CREATE a new quiz for a video
 router.post('/', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId, videoId } = req.params;
+  const { collectionId, videoId } = req.params;
   const { difficulty } = newQuizSchema.parse(req.body);
   
-  const videoResult = await getVideoById(videoId, folderId, userId);
+  const videoResult = await getVideoById(videoId, collectionId, userId);
   if (!videoResult?.rows?.[0]) {
     return res.status(404).json({ error: 'Video not found or access denied' });
   }
@@ -59,10 +59,10 @@ const updateQuizSchema = z.object({
 // UPDATE a quiz with user answers
 router.put('/', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
-  const { folderId, videoId } = req.params;
+  const { collectionId, videoId } = req.params;
   const { questionAnswers } = updateQuizSchema.parse(req.body);
   
-  const quiz = await getQuizByVideo(userId, folderId, videoId);
+  const quiz = await getQuizByVideo(userId, collectionId, videoId);
   if (!quiz?.rows?.[0]) {
     return res.status(404).json({ error: 'Quiz not found or access denied' });
   }

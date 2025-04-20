@@ -9,7 +9,7 @@ const CHUNK_SIZE = 2000;
 export async function vectorizeYoutubeVideo(youtubeVideoId: string, videoId: number): Promise<void> {
   try {
     // Fetch transcript segments directly
-    const transcript = await YoutubeTranscript.fetchTranscript(youtubeVideoId);
+    const transcript = await YoutubeTranscript.fetchTranscript(youtubeVideoId,  {lang: "en" });
     
     
     // Group transcript segments into chunks with accurate timestamps
@@ -60,7 +60,7 @@ export async function vectorizeYoutubeVideo(youtubeVideoId: string, videoId: num
       pageContent: chunk.text,
       metadata: {
         youtubeVideoId,
-        videoId: videoId.toString(),
+        videoId: videoId,
         startTime: chunk.startTime,
         endTime: chunk.endTime,
       }
