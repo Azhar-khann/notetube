@@ -1,0 +1,793 @@
+import { Difficulty, quiz, QuestionAnswers} from "@/app/dashboard/[collectionId]/video/[videoId]/quiz/types";
+
+
+const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+
+
+//user
+export async function fetchUser(){
+
+	const response = await fetch(`${baseUrl}/user`, {credentials: 'include'}); 
+	if (!response.ok) {
+	    const errorData = await response.json();  
+		throw new Error(errorData.message ); 
+    }
+	const user = await response.json()  
+	return user
+}
+
+
+
+
+
+
+// collection API's
+export interface collectionDetail {
+	id: string;
+	title: string;
+	description: string;
+	created_at: string;
+    videocount: number;
+    quiz: {totalScore: number, totalQuestions: number, totalSubmittedQuizzes:number, totalQuestionsSubmitted:number}
+    collectionNotes: string
+    pinned: boolean
+}
+export const fetchCollection = async (collectionId:string): Promise<collectionDetail> => {
+	const response = await fetch(`${baseUrl}/collections/${collectionId}`, {credentials: 'include'});
+	if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error );
+    } 
+	return response.json();
+}
+
+
+export interface collection {
+	id: string;
+	title: string;
+	description: string;
+	created_at: string;
+    videocount: number;
+    pinned: boolean;
+}
+export const fetchCollections = async (): Promise<collection[]> => {
+	const response = await fetch(`${baseUrl}/collections`, {credentials: 'include'});
+	if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error );
+    }
+	return response.json();
+};
+  
+  
+interface UpdatecollectionInput {
+    collectionId: string;
+    title: string;
+    description: string;
+    pinned: boolean;
+}
+  
+export const updateCollection = async ({ collectionId, title, description, pinned }: UpdatecollectionInput) => {
+
+    const response = await fetch(`${baseUrl}/collections/${collectionId}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ title, description, pinned }), 
+        credentials: 'include'
+    });
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+    return response.json();
+};
+
+
+interface DeletecollectionInput {
+	collectionId: string;
+}
+export const deleteCollection = async ({ collectionId }: DeletecollectionInput) => {
+	const response = await fetch(`${baseUrl}/collections/${collectionId}`, {
+	method: 'DELETE',
+	headers: {'Content-Type': 'application/json'},
+    credentials: 'include'
+	});
+	if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error);
+    } 
+	return response.json();
+};
+
+
+interface CreatecollectionInput {
+	title: string;
+	description: string;
+}
+export const createCollection = async ({ title, description }: CreatecollectionInput) => {
+	const response = await fetch(`${baseUrl}/collections`, {
+	method: 'POST',
+	headers: {'Content-Type': 'application/json'},
+	body: JSON.stringify({ title, description }),
+    credentials: 'include'
+	});
+	if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error);
+    }
+	return response.json();
+};
+
+
+// Fetch collection notes
+export const fetchCollectionNotes = async (collectionId: string) => {
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/notes`, {
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Failed to fetch notes');
+    }
+    
+    return response.json();
+};
+  
+// Save collection notes   
+export const saveNotes = async ({ collectionId, notes }: { collectionId: string, notes: string }) => {
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/notes`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+        'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ notes })
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to save notes');
+    }
+
+    return response.json();
+};
+  
+
+
+
+
+
+// Learning Goals types
+export interface Step {
+    id: string;
+    text: string;
+    completed: boolean;
+}
+  
+export interface Goal {
+id?: string;
+title: string;
+description: string;
+steps: Step[];
+targetDate?: string;
+createdAt?: string;
+updatedAt?: string;
+}
+  
+// Fetch all goals for the current user
+export const fetchGoals = async (): Promise<Goal[]> => {
+    const response = await fetch(`${baseUrl}/goals`, {
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+
+    return response.json();
+};
+
+
+export const fetchGoal = async (goalId: string): Promise<Goal> => {
+    const response = await fetch(`${baseUrl}/goals/${goalId}`, {
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+
+    return response.json();
+};
+
+// Create a new goal
+interface CreateGoalInput {
+title: string;
+description: string;
+steps: Step[];
+targetDate?: string;
+}
+
+export const createGoal = async (goalData: CreateGoalInput): Promise<Goal> => {
+    const response = await fetch(`${baseUrl}/goals`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(goalData),
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+
+    return response.json();
+};
+
+// Update an existing goal
+interface UpdateGoalInput {
+goalId: string;
+title?: string;
+description?: string;
+steps?: Step[];
+targetDate?: string;
+}
+
+export const updateGoal = async (goalData: UpdateGoalInput): Promise<Goal> => {
+    const { goalId, ...updatedData } = goalData;
+
+    const response = await fetch(`${baseUrl}/goals/${goalId}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(updatedData),
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+
+    return response.json();
+};
+
+// Update just the steps of a goal (for toggling completion)
+interface UpdateGoalStepsInput {
+goalId: string;
+steps: Step[];
+}
+
+export const updateGoalSteps = async ({ goalId, steps }: UpdateGoalStepsInput): Promise<Goal> => {
+    const response = await fetch(`${baseUrl}/goals/${goalId}/steps`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ steps }),
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+
+    return response.json();
+};
+
+// Delete a goal
+interface DeleteGoalInput {
+goalId: string;
+}
+export const deleteGoal = async ({ goalId }: DeleteGoalInput): Promise<void> => {
+    const response = await fetch(`${baseUrl}/goals/${goalId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+
+    return;
+};
+
+
+
+
+
+
+
+
+
+
+// video API's
+export interface VideoWithDuration {
+	id: string;
+	title: string;
+	description: string;
+	created_at: string;
+    pinned: boolean
+    videoDurationInMinutes: number
+}
+export const fetchVideo = async ( collectionId: string, videoId: string): Promise<VideoWithDuration> => {
+
+
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}`, {credentials: 'include'});
+	if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse  );
+    } 
+	return response.json();
+};
+
+
+export interface Video {
+	id: string;
+	title: string;
+	description: string;
+	created_at: string;
+    pinned: boolean;
+    quiz: {submitted:boolean, score:number}
+    videoDurationInMinutes?: number
+}
+export const fetchVideos = async (collectionId: string): Promise<Video[]> => {
+
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos`, {credentials: 'include'});
+	if (!response.ok) {
+	    const errorResponse  = await response.json();
+		throw new Error(errorResponse.error );
+    } 
+	return response.json();
+};
+
+interface LearningActivity {
+    created_at: string;
+}
+  
+export const fetchLearningActivity = async (): Promise<LearningActivity[]> => {
+    console.log('hi')
+    const response = await fetch(`${baseUrl}/user/videoDates`, {
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+
+    return response.json();
+};
+  
+
+interface UpdateVideoInput {
+	collectionId: string;
+	videoId: string
+	title: string;
+	description: string;
+    pinned: boolean
+}
+export const updateVideo = async ({collectionId,videoId, title, description,pinned }: UpdateVideoInput) => {
+
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}`, {
+	   method: 'PUT',
+	   headers: {
+	     'Content-Type': 'application/json',
+	   },
+	   body: JSON.stringify({title,description,pinned }),
+       credentials: 'include'
+	});
+	if (!response.ok) {
+	    const errorResponse  = await response.json();
+		throw new Error(errorResponse.error );
+    } 
+	return response.json();
+};
+
+
+
+interface DeleteVideoInput {
+	collectionId: string;
+	videoId: string
+	
+}
+export const deleteVideo = async ({collectionId, videoId }: DeleteVideoInput) => {
+
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}`, {
+	   method: 'DELETE',
+	  headers: {
+	     'Content-Type': 'application/json',
+	   },
+       credentials: 'include'
+	});
+	if (!response.ok) {
+	    const errorResponse  = await response.json();
+		throw new Error(errorResponse.error);
+    } 
+	
+};
+
+interface CreateVideoInput {
+	collectionId: string;
+	title: string;
+	description: string;
+	youtubeVideoId: string;
+}
+export const createVideo = async ({collectionId, title, description, youtubeVideoId }: CreateVideoInput, ) => {
+
+    
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({title, description, youtubeVideoId,timeStamp:new Date() }),
+        credentials: 'include'
+    });
+    if (!response.ok) {
+       const errorResponse  = await response.json();
+       throw new Error(errorResponse.error);
+    }
+    return response.json();
+};
+
+
+
+
+
+
+
+
+//Keypoints
+export type Keypoint = {
+    time: string;
+    title: string;
+    description: string;
+};
+
+type FetchKeypointsResponse = {
+    youtubeVideoId: string;
+    keypoints: Keypoint[];
+};
+  
+type FetchKeypointsInput = {
+    collectionId: string;
+    videoId: string;
+};
+  
+export const fetchKeypoints = async ({ collectionId, videoId }: FetchKeypointsInput): Promise<FetchKeypointsResponse> => {
+  
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/keypoints`, {
+       headers: {'Content-Type': 'application/json'},
+       credentials: 'include'
+    });
+    if (!response.ok) {
+       const errorResponse  = await response.json();
+       throw new Error(errorResponse.error);
+    }
+    return response.json();
+};
+
+export const createKeypoints = async ({ collectionId, videoId }: FetchKeypointsInput): Promise<Keypoint[]> => {
+    
+    
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/keypoints`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'include'
+    });
+    if (!response.ok) {
+       const errorResponse = await response.json();
+       throw new Error(errorResponse.error);
+    }
+    return response.json();
+};
+
+
+
+
+
+
+
+
+
+
+
+// chat
+export type Message = {
+    id: number,
+    isUserMessage: boolean,
+    message: string,
+    timeFrame?: {
+        startTime: number;
+        endTime: number;
+    }
+};
+
+interface GetMessagesInput {
+    collectionId: string;
+    videoId: string;
+    messageId?: number | null;
+}
+
+export async function fetchMessages({collectionId, videoId, messageId}: GetMessagesInput): Promise<Message[]> {
+    //The idea is basically to get messageId and make a call to backend api with messageId, the backend will use this id to track where to start from i.e
+    //it will use this id in sql query to start from this and extract 10 more old messages.
+
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/messages?lastId=${messageId}`, {credentials: 'include'});
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+    const messages: Message[] = await response.json();
+    console.log('messages=',messages)
+    return messages; 
+    
+}
+
+export interface SendMessageInput {
+    collectionId: string;
+    videoId: string;
+    message: string;
+    isUserMessage: boolean;
+    timeFrame?: {
+        startTime: number;
+        endTime: number;
+    };
+}
+
+export const sendMessage = async({collectionId, videoId, message, isUserMessage, timeFrame}: SendMessageInput) => {
+
+    
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/messages`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+        },
+        body: JSON.stringify({ message, isUserMessage, timeFrame }),
+        credentials: 'include'
+    });
+    
+    if (!response.body) {
+        throw new Error("No response body found.");
+    }
+    
+    const reader = response.body?.getReader();
+    if (!reader) {
+        throw new Error('Sorry please try again')
+    };
+    
+    return { reader, tempId: Date.now() };
+    
+}
+
+
+
+
+
+
+
+
+
+
+
+//Quiz
+interface FetchQuestionsInput {
+    collectionId: string;
+    videoId: string;
+}
+export async function fetchQuestions({ collectionId, videoId}: FetchQuestionsInput): Promise<quiz | null> {
+
+    
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/quiz`, {credentials: 'include'});
+    if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error);
+    }
+    const questions = await response.json()
+    return questions 
+
+   
+}
+
+interface CreateQuizInput {
+    collectionId: string;
+    videoId: string;
+    difficulty: Difficulty;
+}
+export async function createQuiz({collectionId, videoId, difficulty}: CreateQuizInput): Promise<quiz> {
+
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/quiz`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({difficulty}),
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+	    const errorResponse= await response.json();
+		throw new Error(errorResponse.error);
+    } 
+
+    const questions = response.json()
+    return questions 
+
+
+    
+}
+
+interface SubmitQuizInput {
+
+    collectionId: string;
+    videoId: string;
+    QuestionAnswers: QuestionAnswers;
+}
+export async function submitQuiz({collectionId, videoId, QuestionAnswers}: SubmitQuizInput): Promise<quiz> {
+
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/quiz`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({questionAnswers:QuestionAnswers}),
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error);
+    } 
+
+    const questions = response.json()
+    return questions 
+
+    
+}
+
+
+
+
+
+
+
+
+
+
+
+
+//Notes
+interface fetchNotesInput {
+	collectionId: string;
+	videoId: string;
+}
+export async function fetchNotes({collectionId, videoId}: fetchNotesInput): Promise<string | null> {
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/notes`, {credentials: 'include'});
+	if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error);
+    } 
+	const notes = response.json()
+    return notes
+}
+
+
+interface NotesInput {
+	collectionId: string;
+	videoId: string;
+}
+export async function generateNotes({collectionId, videoId}: NotesInput) {
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/notes`, {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+		},
+        credentials: 'include'
+	});
+	if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error);
+    } 
+
+    const notes = response.json()
+    return notes
+}
+
+
+interface RegenerateNotesInput {
+    collectionId: string;
+    videoId: string;
+}
+export async function regenerateNotes({collectionId, videoId}: RegenerateNotesInput) {
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/notes`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        credentials: 'include'
+    });
+    if (!response.ok) {
+        const errorResponse= await response.json();
+        throw new Error(errorResponse.error);
+    }
+    const notes = response.json();
+    return notes;
+}
+
+
+
+
+
+
+
+//Summary
+interface fetchSummaryInput {
+	collectionId: string;
+	videoId: string;
+}
+export async function fetchSummary({collectionId, videoId}: fetchSummaryInput): Promise<string | null> {
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/summary`, {credentials: 'include'});
+	if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error);
+    } 
+	const summary = await response.json();
+	return summary;
+}
+
+interface SummaryInput {
+	collectionId: string;
+	videoId: string;
+}
+export async function generateSummary({collectionId, videoId}: SummaryInput) {
+
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/summary`, {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+		},
+        credentials: 'include'
+	});
+	if (!response.ok) {
+	    const errorResponse = await response.json();
+		throw new Error(errorResponse.error);
+    } 
+
+    const summary = response.json()
+    return summary
+}
+
+
+interface RegenerateSummaryInput {
+    collectionId: string;
+    videoId: string;
+}
+
+export async function regenerateSummary({collectionId, videoId}: RegenerateSummaryInput) {
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/summary`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        credentials: 'include'
+    });
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+    const summary = response.json();
+    return summary;
+}
+
+
+
+
+
+
+
+
+
+
+
+

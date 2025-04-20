@@ -2,26 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+.scrollbar-w-2::-webkit-scrollbar {
+    width: 0.45rem;
+    height: 0.25rem;
   }
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  
+  .scrollbar-track-blue-lighter::-webkit-scrollbar-track {
+    --bg-opacity: 0.5;
+    background-color: #ffffff15;
+    
   }
-}
+  
+  .scrollbar-thumb-blue::-webkit-scrollbar-thumb {
+    --bg-opacity: 0.5;
+    background-color: #c8d6da74;
+    
+  }
+  
+  .scrollbar-thumb-rounded::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+  }
+
+
+  @media (max-width: 1023px) {
+    .resizable-handle-custom {
+      display: none;
+    }
+  }
+
+
+  @keyframes pulse {
+    0% {
+      transform: scaleY(0.5);
+      opacity: 0.2;
+    }
+    50% {
+      transform: scaleY(1.2);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleY(0.5);
+      opacity: 0.2;
+    }
+  }
