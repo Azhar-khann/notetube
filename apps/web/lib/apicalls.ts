@@ -1,7 +1,7 @@
 import { Difficulty, quiz, QuestionAnswers} from "@/app/dashboard/[collectionId]/video/[videoId]/quiz/types";
 
 
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 
 //user

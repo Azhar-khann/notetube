@@ -76,9 +76,9 @@ export default function Home() {
         templateId,
         {
           from_name: formData.name,
-          from_email: formData.email,
+          reply_to: formData.email,
           message: formData.message,
-          to_email: 'azharuddin.work.office@gmail.com'
+          to_email: 'hello@notetubeai.com '
         },
         publicKey
       );
@@ -827,11 +827,11 @@ export default function Home() {
                   </p>
                   
                   <div className="space-y-4 mt-8">
-                    <div className="flex items-start ">
+                    <div className="flex items-start gap-4">
                       <Mail className="h-5 w-5 text-gray-600  mt-0.5" />
                       <div>
                         <h4 className="text-sm font-medium text-gray-900">Email</h4>
-                        <p className="text-gray-600">azharuddin.work.office@gmail.com</p>
+                        <p className="text-gray-600">hello@notetubeai.com </p>
                       </div>
                     </div>
                     
