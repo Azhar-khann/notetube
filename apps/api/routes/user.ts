@@ -37,7 +37,7 @@ router.get('/videoDates', tryCatchWrapper(async (req, res) => {
   
 
 // clerk webhook
-router.post('/api/webhooks', async (req, res) => {
+router.post('/webhooks/clerk', async (req, res) => {
 
 
     const svixId = req.headers['svix-id'];
@@ -93,7 +93,7 @@ router.post('/api/webhooks', async (req, res) => {
 
 
 // stripe webhook
-router.post('/webhook',  async (req, res): Promise<void> => {
+router.post('/webhooks/stripe',  async (req, res): Promise<void> => {
     let event: Stripe.Event;
   
     try {

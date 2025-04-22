@@ -16,7 +16,8 @@ import goalsRouter from './routes/learningGoals';
  
 const app = express();
 
-app.use('/users/webhook', express.raw({ type: 'application/json' }));
+app.use('/user/webhooks/clerk', express.raw({ type: 'application/json' }));
+app.use('/user/webhooks/stripe', express.raw({ type: 'application/json' }));
 
 app.use(cors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',
