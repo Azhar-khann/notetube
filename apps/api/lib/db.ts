@@ -3,10 +3,8 @@ import { sql } from '@vercel/postgres';
 
 // Create user
 
-interface User {clerkId: string;email: string;username: string | null;firstName: string | null;lastName: string | null;createdAt: string;}
+interface User {clerkId: string;email: string;username: string | null;firstName: string | null;lastName: string | null}
 export async function createUser(user: User) {
-
-    console.log(`${user.clerkId}, ${user.email}, ${user.firstName}, ${user.lastName}`)
     return await sql`
     INSERT INTO users (clerk_id, email, first_name, last_name)
     VALUES (${user.clerkId}, ${user.email}, ${user.firstName}, ${user.lastName})  

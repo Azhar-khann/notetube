@@ -12,12 +12,11 @@ import summaryRouter from './routes/summary'
 import cors from 'cors';
 import { requireAuth } from '@clerk/express'
 import goalsRouter from './routes/learningGoals';
-
+import webhooksRouter from './routes/webhooks';
  
 const app = express();
 
-app.use('/user/webhooks/clerk', express.raw({ type: 'application/json' }));
-app.use('/user/webhooks/stripe', express.raw({ type: 'application/json' }));
+app.use('/webhooks', express.raw({ type: 'application/json' }), webhooksRouter);
 
 app.use(cors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',
@@ -33,6 +32,8 @@ app.get('/', async (req, res) => {
 app.get('/home', async (req, res) => {
     res.send('Hello World');
 })
+
+
 
 app.use(requireAuth())
 
