@@ -27,7 +27,6 @@ const AIQuizContainer = () => {
 	const {data : quiz, isLoading: isChecking} = useQuery({
 		queryKey: ['quiz'],
 		queryFn: () => fetchQuestions({collectionId, videoId}),
-		gcTime: Infinity,
 		retry:1
 	})
 
@@ -36,6 +35,7 @@ const AIQuizContainer = () => {
         mutationFn: (difficulty: Difficulty) =>  createQuiz({ collectionId, videoId, difficulty}),
         onSuccess: () =>{
 			queryClient.invalidateQueries({queryKey:['quiz']}) 
+			mutationState.setState("quiz", false);
         },
     })
 

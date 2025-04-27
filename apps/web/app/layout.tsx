@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import ReactQueryProvider from "./reactQueryProvider";
 import {ClerkProvider} from '@clerk/nextjs'
+import AuthProvider from "./AuthProvider";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -44,6 +45,7 @@ export default function RootLayout({
   return (
 
     <ClerkProvider>
+        <AuthProvider>
         <html lang="en">
         <body
             className={`${geistSans.variable} ${geistMono.variable} antialiased ` }
@@ -54,6 +56,7 @@ export default function RootLayout({
             </ReactQueryProvider> 
         </body>
         </html>
+        </AuthProvider>
     </ClerkProvider>
   );
 }

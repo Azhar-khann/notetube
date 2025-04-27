@@ -58,7 +58,7 @@ export function LearningGoal() {
     onError: (error) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to create goal",
+        description:  "Failed to create goal",
         variant: "destructive"
       });
     }
@@ -78,7 +78,7 @@ export function LearningGoal() {
     onError: (error) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to update goal",
+        description:  "Failed to update goal",
         variant: "destructive"
       });
     }
@@ -93,7 +93,7 @@ export function LearningGoal() {
     onError: (error) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to update step",
+        description: "Failed to update step",
         variant: "destructive"
       });
     }

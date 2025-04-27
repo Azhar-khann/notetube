@@ -144,7 +144,7 @@ export default function ProfileComponent() {
                             <div>
                                 <p className="text-sm text-gray-500">Member Since</p>
                                 <p className="font-medium">
-                                    {user.created_at.split(' ')[0]}
+                                    {user.created_at.split('T')[0]}
                                 </p>
                             </div>
                         </div>

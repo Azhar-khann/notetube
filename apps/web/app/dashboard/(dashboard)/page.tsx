@@ -165,13 +165,13 @@ export default function Dashboard() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                 <div className="bg-white bg-opacity-70 p-3 rounded-lg">
-                    <div className="text-2xl font-bold text-gray-800">{filteredcollections.length}</div>
+                    <div className="text-2xl font-bold text-gray-800">{user.collectionCount}</div>
                     <div className="text-sm text-gray-500">Collections</div>
                 </div>
                 <div className="bg-white bg-opacity-70 p-3 rounded-lg">
                     <div className="text-2xl font-bold text-gray-800">
                     
-                        {user.videocount || 0}
+                        {user.videoCount || 0}
                     
                     </div>
                     <div className="text-sm text-gray-500">Total Videos</div>

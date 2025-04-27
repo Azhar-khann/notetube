@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { IconTrash, IconDots, IconPinFilled, IconPin } from "@tabler/icons-react";
 import { Video } from '@/lib/apicalls';
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/external/components/popover";
@@ -14,6 +15,7 @@ import { Label } from "@/app/external/components/label";
 import { Textarea } from "@/app/external/components/textarea";
 import { ReloadIcon } from "@radix-ui/react-icons";
 import { CirclePlay } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/app/external/components/dialog";
 
 interface VideoItemProps {
   video: Video;
@@ -37,6 +39,7 @@ export function VideoItem({
   // Track open state for this video
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
   
   // Form state for this video
   const [formValues, setFormValues] = useState({
@@ -57,10 +60,17 @@ export function VideoItem({
   const truncatedTitle = video.title.length > 40 
     ? `${video.title.slice(0, 30)}...${video.title.slice(-5)}` 
     : video.title;
+    
+  // Check if description is too long and needs truncation
+  const showSeeMore = video.description && video.description.length > 80;
+  const truncatedDesc = showSeeMore
+    ? `${video.description.slice(0, 75)}`
+    : video.description;
         
   return (
     <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow duration-200">
       <div className="flex items-center gap-4">
+        
         <div 
           className="relative min-w-[64px] h-16 bg-gray-50 rounded-md overflow-hidden cursor-pointer text-align-center flex items-center justify-center"
           onClick={() => router.push(`/dashboard/${collectionId}/video/${video.id}`)}
@@ -68,21 +78,52 @@ export function VideoItem({
           <CirclePlay color='red' width={26} height={26} />
         </div>
         
-        <div 
-          className="flex-1 min-w-0 cursor-pointer" 
-          onClick={() => router.push(`/dashboard/${collectionId}/video/${video.id}`)}
-        >
-          <h3 className="font-medium truncate">
-            {truncatedTitle}
+        
+        <div className="flex-1 min-w-0">
+          
+          <h3 className="font-medium">
+            <Link 
+              href={`/dashboard/${collectionId}/video/${video.id}`}
+              className="inline-block transition-all duration-200 ease-in-out hover:text-gray-500 hover:translate-x-1"
+            >
+              {truncatedTitle}
+            </Link>
           </h3>
           
+          {/* Description with modal */}
           {video.description && (
-            <p className="text-sm text-gray-500 mt-1 line-clamp-1">
-              {video.description}
+            <p className="text-sm text-gray-500 mt-1">
+              {truncatedDesc}
+              {showSeeMore && (
+                <Dialog
+                  open={isDescriptionOpen}
+                  onOpenChange={setIsDescriptionOpen}
+                >
+                  <DialogTrigger asChild>
+                    <button 
+                      className="text-gray-400 hover:text-gray-800 font-medium cursor-pointer text-sm ml-1 video-action"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsDescriptionOpen(true);
+                      }}
+                    >
+                      ...more
+                    </button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle className="text-xl font-semibold mb-4">{video.title}</DialogTitle>
+                    </DialogHeader>
+                    <div className="mt-2 text-sm text-gray-700 whitespace-pre-wrap">
+                      {video.description}
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
             </p>
           )}
-          
         </div>
+        
         
         <div className="flex gap-2">
          

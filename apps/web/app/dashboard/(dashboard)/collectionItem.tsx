@@ -65,12 +65,12 @@ export function CollectionItem({
     <div className="flex flex-col gap-4">
       {collections.map((collection) => {
         const { name, desc } = getFormValues(collection);
-        const showSeeMore = collection.description.length > 50;
-        const truncatedDesc = collection.description.length > 50 
-          ? `${collection.description.slice(0, 45)}` 
+        const showSeeMore = collection.description.length > 100;
+        const truncatedDesc = collection.description.length > 100 
+          ? `${collection.description.slice(0, 95)}` 
           : collection.description;
-        const truncatedTitle = collection.title.length > 35 
-          ? `${collection.title.slice(0, 25)}...${collection.title.slice(-5)}` 
+        const truncatedTitle = collection.title.length > 60 
+          ? `${collection.title.slice(0, 50)}...${collection.title.slice(-5)}` 
           : collection.title;
           
         return (

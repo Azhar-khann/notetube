@@ -3,11 +3,23 @@ import { Difficulty, quiz, QuestionAnswers} from "@/app/dashboard/[collectionId]
 
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
+// Store the getToken function for use in API calls
+let getAuthToken: () => Promise<string | null>;
+
+// Initialize the auth token getter
+export function initializeAuth(tokenGetter: () => Promise<string | null>) {
+    getAuthToken = tokenGetter;
+}
+
+
+
 
 //user
 export async function fetchUser(){
-
-	const response = await fetch(`${baseUrl}/user`, {credentials: 'include'}); 
+    const token = await getAuthToken();
+	const response = await fetch(`${baseUrl}/user`, {
+        headers: {'Authorization': `Bearer ${token}`}
+    });
 	if (!response.ok) {
 	    const errorData = await response.json();  
 		throw new Error(errorData.message ); 
@@ -33,7 +45,10 @@ export interface collectionDetail {
     pinned: boolean
 }
 export const fetchCollection = async (collectionId:string): Promise<collectionDetail> => {
-	const response = await fetch(`${baseUrl}/collections/${collectionId}`, {credentials: 'include'});
+    const token = await getAuthToken();
+	const response = await fetch(`${baseUrl}/collections/${collectionId}`, {
+        headers: {'Authorization': `Bearer ${token}`}
+    });
 	if (!response.ok) {
 	    const errorResponse = await response.json();
 		throw new Error(errorResponse.error );
@@ -51,7 +66,10 @@ export interface collection {
     pinned: boolean;
 }
 export const fetchCollections = async (): Promise<collection[]> => {
-	const response = await fetch(`${baseUrl}/collections`, {credentials: 'include'});
+    const token = await getAuthToken();
+	const response = await fetch(`${baseUrl}/collections`, {
+        headers: {'Authorization': `Bearer ${token}`}
+    });
 	if (!response.ok) {
 	    const errorResponse = await response.json();
 		throw new Error(errorResponse.error );
@@ -68,12 +86,14 @@ interface UpdatecollectionInput {
 }
   
 export const updateCollection = async ({ collectionId, title, description, pinned }: UpdatecollectionInput) => {
-
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}`, {
         method: 'PUT',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ title, description, pinned }), 
-        credentials: 'include'
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ title, description, pinned }),
     });
     if (!response.ok) {
         const errorResponse = await response.json();
@@ -87,10 +107,10 @@ interface DeletecollectionInput {
 	collectionId: string;
 }
 export const deleteCollection = async ({ collectionId }: DeletecollectionInput) => {
+    const token = await getAuthToken();
 	const response = await fetch(`${baseUrl}/collections/${collectionId}`, {
-	method: 'DELETE',
-	headers: {'Content-Type': 'application/json'},
-    credentials: 'include'
+        method: 'DELETE',
+        headers: {'Authorization': `Bearer ${token}`}
 	});
 	if (!response.ok) {
 	    const errorResponse = await response.json();
@@ -105,11 +125,14 @@ interface CreatecollectionInput {
 	description: string;
 }
 export const createCollection = async ({ title, description }: CreatecollectionInput) => {
+    const token = await getAuthToken();
 	const response = await fetch(`${baseUrl}/collections`, {
-	method: 'POST',
-	headers: {'Content-Type': 'application/json'},
-	body: JSON.stringify({ title, description }),
-    credentials: 'include'
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ title, description })
 	});
 	if (!response.ok) {
 	    const errorResponse = await response.json();
@@ -121,8 +144,9 @@ export const createCollection = async ({ title, description }: CreatecollectionI
 
 // Fetch collection notes
 export const fetchCollectionNotes = async (collectionId: string) => {
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/notes`, {
-      credentials: 'include'
+        headers: {'Authorization': `Bearer ${token}`}
     });
     
     if (!response.ok) {
@@ -135,11 +159,12 @@ export const fetchCollectionNotes = async (collectionId: string) => {
   
 // Save collection notes   
 export const saveNotes = async ({ collectionId, notes }: { collectionId: string, notes: string }) => {
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/notes`, {
         method: 'POST',
-        credentials: 'include',
         headers: {
-        'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ notes })
     });
@@ -176,8 +201,9 @@ updatedAt?: string;
   
 // Fetch all goals for the current user
 export const fetchGoals = async (): Promise<Goal[]> => {
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/goals`, {
-        credentials: 'include'
+        headers: {'Authorization': `Bearer ${token}`}
     });
 
     if (!response.ok) {
@@ -190,8 +216,9 @@ export const fetchGoals = async (): Promise<Goal[]> => {
 
 
 export const fetchGoal = async (goalId: string): Promise<Goal> => {
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/goals/${goalId}`, {
-        credentials: 'include'
+        headers: {'Authorization': `Bearer ${token}`}
     });
 
     if (!response.ok) {
@@ -211,11 +238,14 @@ targetDate?: string;
 }
 
 export const createGoal = async (goalData: CreateGoalInput): Promise<Goal> => {
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/goals`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(goalData),
-        credentials: 'include'
     });
 
     if (!response.ok) {
@@ -236,13 +266,16 @@ targetDate?: string;
 }
 
 export const updateGoal = async (goalData: UpdateGoalInput): Promise<Goal> => {
+    const token = await getAuthToken();
     const { goalId, ...updatedData } = goalData;
 
     const response = await fetch(`${baseUrl}/goals/${goalId}`, {
         method: 'PUT',
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(updatedData),
-        credentials: 'include'
     });
 
     if (!response.ok) {
@@ -260,11 +293,14 @@ steps: Step[];
 }
 
 export const updateGoalSteps = async ({ goalId, steps }: UpdateGoalStepsInput): Promise<Goal> => {
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/goals/${goalId}/steps`, {
         method: 'PUT',
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ steps }),
-        credentials: 'include'
     });
 
     if (!response.ok) {
@@ -280,9 +316,10 @@ interface DeleteGoalInput {
 goalId: string;
 }
 export const deleteGoal = async ({ goalId }: DeleteGoalInput): Promise<void> => {
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/goals/${goalId}`, {
         method: 'DELETE',
-        credentials: 'include'
+        headers: {'Authorization': `Bearer ${token}`}
     });
 
     if (!response.ok) {
@@ -312,9 +349,10 @@ export interface VideoWithDuration {
     videoDurationInMinutes: number
 }
 export const fetchVideo = async ( collectionId: string, videoId: string): Promise<VideoWithDuration> => {
-
-
-	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}`, {credentials: 'include'});
+    const token = await getAuthToken();
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}`, {
+        headers: {'Authorization': `Bearer ${token}`}
+    });
 	if (!response.ok) {
 	    const errorResponse = await response.json();
 		throw new Error(errorResponse  );
@@ -333,8 +371,10 @@ export interface Video {
     videoDurationInMinutes?: number
 }
 export const fetchVideos = async (collectionId: string): Promise<Video[]> => {
-
-	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos`, {credentials: 'include'});
+    const token = await getAuthToken();
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos`, {
+        headers: {'Authorization': `Bearer ${token}`}
+    });
 	if (!response.ok) {
 	    const errorResponse  = await response.json();
 		throw new Error(errorResponse.error );
@@ -347,9 +387,9 @@ interface LearningActivity {
 }
   
 export const fetchLearningActivity = async (): Promise<LearningActivity[]> => {
-    console.log('hi')
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/user/videoDates`, {
-        credentials: 'include'
+        headers: {'Authorization': `Bearer ${token}`}
     });
 
     if (!response.ok) {
@@ -369,14 +409,14 @@ interface UpdateVideoInput {
     pinned: boolean
 }
 export const updateVideo = async ({collectionId,videoId, title, description,pinned }: UpdateVideoInput) => {
-
+    const token = await getAuthToken();
 	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}`, {
 	   method: 'PUT',
 	   headers: {
-	     'Content-Type': 'application/json',
-	   },
-	   body: JSON.stringify({title,description,pinned }),
-       credentials: 'include'
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+	   body: JSON.stringify({title,description,pinned })
 	});
 	if (!response.ok) {
 	    const errorResponse  = await response.json();
@@ -393,13 +433,10 @@ interface DeleteVideoInput {
 	
 }
 export const deleteVideo = async ({collectionId, videoId }: DeleteVideoInput) => {
-
+    const token = await getAuthToken();
 	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}`, {
 	   method: 'DELETE',
-	  headers: {
-	     'Content-Type': 'application/json',
-	   },
-       credentials: 'include'
+       headers: {'Authorization': `Bearer ${token}`}
 	});
 	if (!response.ok) {
 	    const errorResponse  = await response.json();
@@ -415,13 +452,14 @@ interface CreateVideoInput {
 	youtubeVideoId: string;
 }
 export const createVideo = async ({collectionId, title, description, youtubeVideoId }: CreateVideoInput, ) => {
-
-    
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/videos`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({title, description, youtubeVideoId,timeStamp:new Date() }),
-        credentials: 'include'
     });
     if (!response.ok) {
        const errorResponse  = await response.json();
@@ -455,10 +493,9 @@ type FetchKeypointsInput = {
 };
   
 export const fetchKeypoints = async ({ collectionId, videoId }: FetchKeypointsInput): Promise<FetchKeypointsResponse> => {
-  
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/keypoints`, {
-       headers: {'Content-Type': 'application/json'},
-       credentials: 'include'
+       headers: {'Authorization': `Bearer ${token}`},  
     });
     if (!response.ok) {
        const errorResponse  = await response.json();
@@ -468,12 +505,13 @@ export const fetchKeypoints = async ({ collectionId, videoId }: FetchKeypointsIn
 };
 
 export const createKeypoints = async ({ collectionId, videoId }: FetchKeypointsInput): Promise<Keypoint[]> => {
-    
-    
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/keypoints`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        credentials: 'include'
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
     });
     if (!response.ok) {
        const errorResponse = await response.json();
@@ -512,8 +550,10 @@ interface GetMessagesInput {
 export async function fetchMessages({collectionId, videoId, messageId}: GetMessagesInput): Promise<Message[]> {
     //The idea is basically to get messageId and make a call to backend api with messageId, the backend will use this id to track where to start from i.e
     //it will use this id in sql query to start from this and extract 10 more old messages.
-
-    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/messages?lastId=${messageId}`, {credentials: 'include'});
+    const token = await getAuthToken();
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/messages?lastId=${messageId}`, {
+        headers: {'Authorization': `Bearer ${token}`}
+    });
     if (!response.ok) {
         const errorResponse = await response.json();
         throw new Error(errorResponse.error);
@@ -537,15 +577,16 @@ export interface SendMessageInput {
 
 export const sendMessage = async({collectionId, videoId, message, isUserMessage, timeFrame}: SendMessageInput) => {
 
-    
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/messages`, {
         method: "POST",
         headers: {
+            'Authorization': `Bearer ${token}`,
             "Content-Type": "application/json",
             "Accept": "text/event-stream",
         },
         body: JSON.stringify({ message, isUserMessage, timeFrame }),
-        credentials: 'include'
+        
     });
     
     if (!response.body) {
@@ -578,8 +619,10 @@ interface FetchQuestionsInput {
 }
 export async function fetchQuestions({ collectionId, videoId}: FetchQuestionsInput): Promise<quiz | null> {
 
-    
-    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/quiz`, {credentials: 'include'});
+    const token = await getAuthToken();
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/quiz`, {
+        headers: {'Authorization': `Bearer ${token}`}
+    });
     if (!response.ok) {
 	    const errorResponse = await response.json();
 		throw new Error(errorResponse.error);
@@ -596,14 +639,15 @@ interface CreateQuizInput {
     difficulty: Difficulty;
 }
 export async function createQuiz({collectionId, videoId, difficulty}: CreateQuizInput): Promise<quiz> {
-
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/quiz`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({difficulty}),
-        credentials: 'include'
+        
     });
 
     if (!response.ok) {
@@ -613,9 +657,6 @@ export async function createQuiz({collectionId, videoId, difficulty}: CreateQuiz
 
     const questions = response.json()
     return questions 
-
-
-    
 }
 
 interface SubmitQuizInput {
@@ -625,14 +666,15 @@ interface SubmitQuizInput {
     QuestionAnswers: QuestionAnswers;
 }
 export async function submitQuiz({collectionId, videoId, QuestionAnswers}: SubmitQuizInput): Promise<quiz> {
-
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/quiz`, {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({questionAnswers:QuestionAnswers}),
-        credentials: 'include'
+        
     });
 
     if (!response.ok) {
@@ -663,7 +705,10 @@ interface fetchNotesInput {
 	videoId: string;
 }
 export async function fetchNotes({collectionId, videoId}: fetchNotesInput): Promise<string | null> {
-	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/notes`, {credentials: 'include'});
+    const token = await getAuthToken();
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/notes`, {
+        headers: {'Authorization': `Bearer ${token}`}
+    });
 	if (!response.ok) {
 	    const errorResponse = await response.json();
 		throw new Error(errorResponse.error);
@@ -678,12 +723,10 @@ interface NotesInput {
 	videoId: string;
 }
 export async function generateNotes({collectionId, videoId}: NotesInput) {
+    const token = await getAuthToken();
 	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/notes`, {
 		method: "POST",
-		headers: {
-			"Content-Type": "application/json",
-		},
-        credentials: 'include'
+		headers: {'Authorization': `Bearer ${token}`}, 
 	});
 	if (!response.ok) {
 	    const errorResponse = await response.json();
@@ -700,12 +743,10 @@ interface RegenerateNotesInput {
     videoId: string;
 }
 export async function regenerateNotes({collectionId, videoId}: RegenerateNotesInput) {
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/notes`, {
         method: "PUT",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        credentials: 'include'
+        headers: {'Authorization': `Bearer ${token}`}, 
     });
     if (!response.ok) {
         const errorResponse= await response.json();
@@ -727,7 +768,10 @@ interface fetchSummaryInput {
 	videoId: string;
 }
 export async function fetchSummary({collectionId, videoId}: fetchSummaryInput): Promise<string | null> {
-	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/summary`, {credentials: 'include'});
+    const token = await getAuthToken();
+	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/summary`, {
+        headers: {'Authorization': `Bearer ${token}`}
+    });
 	if (!response.ok) {
 	    const errorResponse = await response.json();
 		throw new Error(errorResponse.error);
@@ -741,13 +785,10 @@ interface SummaryInput {
 	videoId: string;
 }
 export async function generateSummary({collectionId, videoId}: SummaryInput) {
-
+    const token = await getAuthToken();
 	const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/summary`, {
 		method: "POST",
-		headers: {
-			"Content-Type": "application/json",
-		},
-        credentials: 'include'
+		headers: {'Authorization': `Bearer ${token}`},  
 	});
 	if (!response.ok) {
 	    const errorResponse = await response.json();
@@ -765,12 +806,10 @@ interface RegenerateSummaryInput {
 }
 
 export async function regenerateSummary({collectionId, videoId}: RegenerateSummaryInput) {
+    const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/summary`, {
         method: "PUT",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        credentials: 'include'
+        headers: {'Authorization': `Bearer ${token}`}, 
     });
     if (!response.ok) {
         const errorResponse = await response.json();
