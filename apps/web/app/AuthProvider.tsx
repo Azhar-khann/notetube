@@ -10,7 +10,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Initialize the auth token getter with Clerk's getToken
     initializeAuth(getToken);
-  }, []);
+  }, [getToken]);
   
   return <>{children}</>;
 }

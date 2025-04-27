@@ -55,7 +55,7 @@ export function LearningGoal() {
       });
       closeModal();
     },
-    onError: (error) => {
+    onError: () => {
       toast({
         title: "Error",
         description:  "Failed to create goal",
@@ -75,7 +75,7 @@ export function LearningGoal() {
       });
       closeModal();
     },
-    onError: (error) => {
+    onError: () => {
       toast({
         title: "Error",
         description:  "Failed to update goal",
@@ -90,7 +90,7 @@ export function LearningGoal() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
     },
-    onError: (error) => {
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to update step",
