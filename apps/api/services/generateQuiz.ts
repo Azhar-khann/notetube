@@ -122,7 +122,7 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
     // 1. Get transcript and generate summary
     const transcript = await fetchTranscriptAsString(youtube_video_id);
     const summary = await generateMapReduceSummary(transcript);
-    const videoDurationMinutes = getVideoDurationFromTranscript(transcript);
+    const videoDurationMinutes = await getVideoDurationFromTranscript({youtubeVideoId: youtube_video_id});
     const maxQuestions = getMaxQuestions(videoDurationMinutes);
 
     // 2. Ask LLM: What are the key technical topics and concepts in this video?

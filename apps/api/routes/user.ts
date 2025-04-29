@@ -9,10 +9,7 @@ const router = Router();
  
 
 router.get('/', tryCatchWrapper(async (req, res) => {
-  
-  // Get userId from Clerk auth data
   const { userId } = getAuth(req) as { userId: string };
-  
   const user = await getUserById(userId);
   
   if (!user) {

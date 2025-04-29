@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { getAuth } from "@clerk/express";
 import { getVideoById, getVideosByCollection, createVideo, updateVideo, deleteVideo, getUserById,  } from "../lib/db";
-import { tryCatchWrapper, getVideoDurationFromTranscript,fetchTranscriptAsString } from "../lib/utils";
+import { tryCatchWrapper, getVideoDurationFromTranscript,fetchTranscript } from "../lib/utils";
 import { vectorizeYoutubeVideo } from "../services/vectorizeYoutubeVideo";
 
 const router = Router({ mergeParams: true }); // Important: mergeParams gives access to parent router params
@@ -23,11 +23,13 @@ const checkVideoLimit = async (req: Request, res: Response, next: NextFunction) 
     const { subscription, status, videoCount } = user;
 
     // check if Youtube video transcript exists
-    const transcript = await fetchTranscriptAsString(youtubeVideoId);
+    const transcript = await fetchTranscript(youtubeVideoId);
     if (!transcript) {
         res.status(400).json({ error: 'Could not fetch transcript. Please ensure the YouTube video exists and has captions enabled.' });
         return;
     }
+    const videoDurationInMinutes = await getVideoDurationFromTranscript({transcript});
+    
     
     // Validate video creation based on subscription rules
     if (subscription === 'free' && videoCount >= 1) {
@@ -46,17 +48,25 @@ const checkVideoLimit = async (req: Request, res: Response, next: NextFunction) 
 
     // Check video length restrictions for free users and inactive pro users
     if (subscription === 'free' || (subscription === 'pro' && status === 'inactive' )) {
-        const videoDurationInMinutes = getVideoDurationFromTranscript(transcript);
         // 30 minutes limit
         if (videoDurationInMinutes > 30) {
           res.status(403).json({
             error: `Videos longer than 30 minutes are not allowed. Please upgrade to Pro for 2 hour video length.`
           });
           return
-        }
-      
+        }   
     }
-    
+    // Check video length restrictions for active or cancelled pro users
+    if (subscription === 'pro') {
+        // 2 hour limit for active pro users
+        if (videoDurationInMinutes > 120) {
+            res.status(403).json({
+              error: `Videos longer than 2 hours are not allowed even for Pro users.`
+            });
+            return;
+        }
+    }
+     
     // If validation passes, proceed to route handler
     next();
   } catch (error) {
@@ -88,13 +98,13 @@ router.get('/:videoId', tryCatchWrapper(async (req, res) => {
   
   if (!video?.rows[0]) {
     return res.status(404).json({ error: 'Video not found' });
-  }
+  }  
   
   // Get video length using the YouTube transcript
   try {
     const youtubeVideoId = video.rows[0].youtube_video_id;
-    const transcript = await fetchTranscriptAsString(youtubeVideoId);
-    const videoDurationInMinutes = getVideoDurationFromTranscript(transcript) ;
+    const transcript = await fetchTranscript(youtubeVideoId);
+    const videoDurationInMinutes = getVideoDurationFromTranscript({transcript});
     
     // Add duration to the response
     return res.json({...video.rows[0],videoDurationInMinutes});
@@ -104,7 +114,7 @@ router.get('/:videoId', tryCatchWrapper(async (req, res) => {
     return res.json(video.rows[0]);
   }
 }));
-
+ 
 
 
 
@@ -121,6 +131,7 @@ router.post('/', checkVideoLimit, tryCatchWrapper(async (req, res) => {
   await vectorizeYoutubeVideo(youtubeVideoId, videoId);
   
   return res.status(201).json(video.rows[0]);
+  return
 }));
 
 
