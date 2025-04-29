@@ -120,7 +120,6 @@ function VideoForm( className: React.ComponentProps<"form">) {
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
         if (validateInputs()) {
-            console.log('youtubeVideoId:', youtubeVideoId)
             createVideoMutation.mutate({ collectionId: collectionId as string, title, description, youtubeVideoId })
         }
     }

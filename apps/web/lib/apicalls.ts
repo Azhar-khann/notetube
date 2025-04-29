@@ -559,7 +559,7 @@ export async function fetchMessages({collectionId, videoId, messageId}: GetMessa
         throw new Error(errorResponse.error);
     }
     const messages: Message[] = await response.json();
-    console.log('messages=',messages)
+    
     return messages; 
     
 }
