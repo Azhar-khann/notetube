@@ -25,7 +25,7 @@ export function ChatInput() {
         queryFn: () => fetchVideo(collectionId, videoId),
         enabled: !!videoId && !!collectionId
     })
-    const videoDurationInSeconds = video?.videoDurationInMinutes ? Math.round(Number(video.videoDurationInMinutes) * 60) : 0 
+    const videoDurationInSeconds = video?.durationMinutes ? Math.round(Number(video.durationMinutes) * 60) : 0 
     
 
     useEffect(() => {

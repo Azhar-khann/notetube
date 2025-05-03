@@ -26,9 +26,9 @@ export function Message({message, isUserMessage } :MessageProps){
                             <p className="text-base text-gray-400">Thinking...</p>
                         </div>
                     ) : (
-                        <p className="text-base leading-relaxed font-[400] text-[rgb(32 32 32)] font-sans rounded-lg rounded-tl-none mt-2 w-full"> 
-                            <StyledMarkdown content={message} variant="message"></StyledMarkdown>                 
-                        </p>
+                        <div className="text-base leading-relaxed font-[400] text-[rgb(32 32 32)] font-sans rounded-lg rounded-tl-none mt-2 w-full"> 
+                        <StyledMarkdown content={message} variant="message"></StyledMarkdown>                 
+                        </div>
                     )}
                 </div>
             </div>

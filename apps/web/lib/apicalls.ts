@@ -346,7 +346,7 @@ export interface VideoWithDuration {
 	description: string;
 	created_at: string;
     pinned: boolean
-    videoDurationInMinutes: number
+    durationMinutes: number
 }
 export const fetchVideo = async ( collectionId: string, videoId: string): Promise<VideoWithDuration> => {
     const token = await getAuthToken();
