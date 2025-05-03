@@ -265,7 +265,8 @@ export async function handleNewMessage({ userId, collectionId, videoId, message,
   // Create the LLM instance
   const llm = new ChatOpenAI({
       openAIApiKey: process.env.OPENAI_API_KEY,
-      modelName: "gpt-4.1-mini", // Use your preferred model
+      modelName: "gpt-4.1-mini", 
+      temperature: 0.0,
   });
 
   // Initialize empty response

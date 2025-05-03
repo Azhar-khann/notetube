@@ -1,20 +1,18 @@
 import { PineconeStore } from '@langchain/pinecone';
 import { OpenAIEmbeddings } from '@langchain/openai';
 import { Pinecone } from "@pinecone-database/pinecone";
-import { fetchTranscript } from '../lib/utils';
+
 import { Document } from 'langchain/document';
+import { Transcript } from '../lib/utils';
 
 const CHUNK_SIZE = 2000;
 
-export async function vectorizeYoutubeVideo(youtubeVideoId: string, videoId: number): Promise<void> {
+export async function vectorizeYoutubeVideo(transcript:Transcript[],youtubeVideoId: string, videoId: number): Promise<void> {
   try {
-    // Fetch transcript segments directly
-    const transcript = await fetchTranscript(youtubeVideoId);
     if (!transcript || transcript.length === 0) {
       throw new Error('No transcript data available to vectorize');
     }
     
-     
     // Group transcript segments into chunks with accurate timestamps
     const chunks: {
       text: string,

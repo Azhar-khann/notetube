@@ -99,20 +99,8 @@ router.get('/:videoId', tryCatchWrapper(async (req, res) => {
   if (!video?.rows[0]) {
     return res.status(404).json({ error: 'Video not found' });
   }  
-  
-  // Get video length using the YouTube transcript
-  try {
-    const youtubeVideoId = video.rows[0].youtube_video_id;
-    const transcript = await fetchTranscript(youtubeVideoId);
-    const videoDurationInMinutes = getVideoDurationFromTranscript({transcript});
-    
-    // Add duration to the response
-    return res.json({...video.rows[0],videoDurationInMinutes});
-  } catch (error) {
-    console.error('Error fetching video duration:', error);
-    // Still return the video data if duration fetch fails
-    return res.json(video.rows[0]);
-  }
+   
+  return res.json(video.rows[0]);
 }));
  
 
@@ -123,15 +111,18 @@ router.post('/', checkVideoLimit, tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
   const { collectionId } = req.params;
   const { title, description, youtubeVideoId, timeStamp } = req.body;
+
+  const transcript = await fetchTranscript(youtubeVideoId);
+  const videoDurationInMinutes = await getVideoDurationFromTranscript({transcript});
   
-  const video = await createVideo(userId, collectionId, title, description, youtubeVideoId, timeStamp);
+  const video = await createVideo(userId, collectionId, title, description, youtubeVideoId, timeStamp, videoDurationInMinutes);
   const videoId = video.rows[0].id;
   
   // Start vectorization in the background
-  await vectorizeYoutubeVideo(youtubeVideoId, videoId);
+  await vectorizeYoutubeVideo(transcript!, youtubeVideoId, videoId);
   
   return res.status(201).json(video.rows[0]);
-  return
+
 }));
 
 

@@ -2,13 +2,9 @@
 import { ChatOpenAI } from "@langchain/openai";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { fetchTranscriptAsString } from '../lib/utils';
-import { ChatAnthropic } from "@langchain/anthropic";
-import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { loadSummarizationChain } from "langchain/chains";
 import { z } from "zod";
 
-const CHUNK_SIZE = 5000;
-const CHUNK_OVERLAP = 200;
 
 interface NotesStructure {
     title: string;
@@ -17,7 +13,7 @@ interface NotesStructure {
     currentSubHeading: {
         name: string;
         body: string;
-    };
+    }; 
     conclusion: string;
 }
 
@@ -44,97 +40,92 @@ const formattingGuidelines = `
 ;
 
 
-function basePrompt(formatting: string,previousSubHeadings: string,currentSubHeading: {name:string,body:string},chunk: string): string {
+function basePrompt(formatting: string, previousSubHeadings: string, currentSubHeading: {name:string, body:string}, chunk: string): string {
     return `
+# Instructions
+
 You are an expert content writer and educator tasked with creating comprehensive, rigorous, and well-structured notes from a video transcript. 
-Your goal is to make complex concepts accessible while maintaining academic rigor. 
+Your goal is to make complex concepts accessible while maintaining academic rigor.
 
-You will be processing the transcript chunk by chunk to generate the MAIN BODY of the notes. This involves:
-    1. Creating clear, well-structured sub-headings
-    2. Deciding when to create new sections or continue existing ones
-    3. Writing detailed, educational content for each section
-    4. Maintaining continuity between sections as if creating a cohesive learning document
-    5. Maintaining academic rigor and clarity
+## Task Overview
+Process this transcript chunk to generate part of the MAIN BODY of educational notes by:
+1. Creating clear, well-structured sub-headings
+2. Writing detailed, educational content for each section
+3. Deciding whether to create a new section or continue the current one
+4. Maintaining continuity between sections
+5. Maintaining academic rigor and clarity
 
-IMPORTANT: Do not include a title, introduction, or conclusion. These will be generated separately later.
+## Important Constraints
+- Do not include a title, introduction, or conclusion
+- These will be generated separately in another step
 
-
-<formatting>
+## Formatting Guidelines
 ${formatting}
-</formatting>
+
+## Sub Heading Creation Decision Approach: 
+- CREATE A NEW Sub Heading if the chunk introduces a new topic, application, concept, example or if current sub heading body is too long
+- CONTINUE the current Sub Heading if it's discussing the same concept
 
 
-SUBHEADING CREATION GUIDELINES: 
-    Even if slightly related to the current topic, prefer creating a new section if the chunk introduces:
-        - A new methodology or technique
-        - A different application of the same concept
-        - A contrasting perspective or approach
-        - A new example that deserves focused attention
+## Writing Style Requirements
+- Write in a direct academic style focused on the content itself
+- Do not reference "the transcript," "the video," or "the speaker"
+- Use formal educational document style throughout
 
-WRITING STYLE REQUIREMENTS:
-- Write in a direct academic style that focuses on the content itself
-- Do not use phrases like "in this transcript," "in the video," or "the speaker mentions"
-- Write as if creating a formal educational document from the lecture
+## Context Information
+Previous sub-headings:
+${previousSubHeadings || '(none)'} 
 
-For context, here are the previous sub-headings:
+Current Sub-heading:
+Name: ${currentSubHeading.name || '(none)'}  
+Body so far:
+${currentSubHeading.body || '(empty)'}  
 
-<previous_sub_headings>
-${previousSubHeadings}
-</previous_sub_headings>
-
-The current Sub-heading is:
-
-<current_sub_heading>
-Current sub-heading name:
-${currentSubHeading.name}
-
-Current sub-heading content:
-${currentSubHeading.body}
-</current_sub_heading>
-
-Now, please process the following transcript chunk:
- 
-<transcript_chunk>
+## Content to Process
 ${chunk}
-</transcript_chunk>
- 
 
 
+## Step-by-Step Reasoning Approach
+First, think through these steps before crafting your response:
+1. Identify the main concepts, ideas, and topics in this chunk
+2. Determine if this content continues the current sub-heading or introduces a new topic.
+3. If continuing, identify what new information to add to the existing section.
+4. If creating a new section, determine an appropriate heading name.
+5. Plan how to structure the content for clarity and educational value.
+6. Write detailed, well-organized content for the section, maintaining academic rigor.
 
-IMPORTANT RESPONSE GUIDELINES:
-1. If you decide to CONTINUE CURRENT Subheading:
+
+## Response Format Requirements
+1. If continuing current subheading:
    - Use the exact same heading name
-   - DO NOT repeat any content that's already in the current section
-   - Only write NEW content that builds upon what's already there
-   - The system will automatically append your new content to the existing content
-   - Focus exclusively on information from the current transcript chunk
+   - Only add NEW content (do not repeat existing content)
+   - System will automatically append your content
 
-2. If you decide to CREATE NEW Subheading:
+2. If creating new subheading:
    - Choose a clear, descriptive heading name
    - Write comprehensive content for this new section
 
-3. For all responses:
-   - Start the body content directly with the relevant information
-   - Ensure formatting guidelines and WRITING STYLE are strictly followed
-   - Use markdown features such as tables, lists, or code blocks where appropriate to enhance clarity and structure
+3. Format your response as:
+   - Start with the heading as an H2 (##)
+   - Follow with well-formatted markdown content
+   - Adhere strictly to all formatting guidelines
 
-Please provide your response in markdown format, starting with either the existing or new heading (as appropriate) as an H2 (##), followed by the content.
 
-`; 
+## Output Structure
+Start your response with the heading (## Heading Name) followed directly by the content.
+`;
 }
+
 // This function generates the main body of notes from a YouTube video
-export async function generateMainBody(youtubeVideoId: string): Promise<NotesStructure> {
+export async function generateMainBody(transcript: string): Promise<NotesStructure> {
     // Create the base model
    const baseModel = new ChatOpenAI({
         openAIApiKey: process.env.OPENAI_API_KEY,
-        modelName: 'gpt-4.1-mini'
+        modelName: 'gpt-4.1-mini',
+        temperature:0.0
     });  
 
-   /*  const baseModel = new ChatGoogleGenerativeAI({
-        apiKey: process.env.GOOGLE_API_KEY, 
-        model: 'gemini-1.5-flash-8b', 
-    });  */
-    
+
     // Define schema for section content
     const sectionSchema = z.object({
         name: z.string().describe("The sub-heading name (either new or current)"),
@@ -157,13 +148,15 @@ export async function generateMainBody(youtubeVideoId: string): Promise<NotesStr
         conclusion: '',
     };
 
-    const transcript = await fetchTranscriptAsString(youtubeVideoId);
+    const CHUNK_SIZE = 10000;
+    const CHUNK_OVERLAP = 200;
     const textSplitter = new RecursiveCharacterTextSplitter({
         chunkSize: CHUNK_SIZE,
         chunkOverlap: CHUNK_OVERLAP,
     });
 
     const chunks = await textSplitter.splitText(transcript);
+
 
     for (const chunk of chunks) {
         const previousHeadings = Object.keys(notes.previousSubHeadings)
@@ -176,14 +169,12 @@ export async function generateMainBody(youtubeVideoId: string): Promise<NotesStr
                 formattingGuidelines, 
                 previousHeadings,  
                 notes.currentSubHeading, 
-                chunk
+                chunk,
             );
             
             // Use the structured model instead of manual JSON parsing
-            const result = await structuredModel.invoke(promptText);
-
-            // Validate and fix the formatting of the body content
-            //result.body = await validateAndFixFormatting(result.body);            
+            const result = await structuredModel.invoke(promptText);      
+          
             
             if (!(result.name in notes.previousSubHeadings)) {
                 notes.previousSubHeadings[result.name] = result.body;
@@ -198,24 +189,31 @@ export async function generateMainBody(youtubeVideoId: string): Promise<NotesStr
             
         } catch (error) { 
             console.error('Error generating section:', error);
-            /* // Instead of failing completely, add a fallback section
-            const fallbackName = "Content Section";
-            const fallbackBody = "Content could not be generated for this section.";
-            
-            if (!(fallbackName in notes.previousSubHeadings)) {
-                notes.previousSubHeadings[fallbackName] = fallbackBody;
-            }
-            notes.currentSubHeading = { name: fallbackName, body: fallbackBody }; */
         }
     }
 
     return notes;
 }
 
-async function generateNotesMetadata(youtube_video_id: string): Promise<NotesMetadata> {
-    const baseModel = new ChatOpenAI({
+
+
+
+
+// This function generates title, introduction, and conclusion
+
+async function generateNotesMetadata(transcript: string): Promise<NotesMetadata> {
+    // Model for summarization
+    const summarizationModel = new ChatOpenAI({
         openAIApiKey: process.env.OPENAI_API_KEY,
-        modelName: 'gpt-4o-mini', 
+        modelName: 'gpt-4o-mini',  // Keep using gpt-4o-mini for summarization
+        temperature: 0.0
+    });
+    
+    // Model for metadata generation (title, intro, conclusion)
+    const metadataModel = new ChatOpenAI({
+        openAIApiKey: process.env.OPENAI_API_KEY,
+        modelName: 'gpt-4.1-mini',  // Use gpt-4.1-mini for metadata
+        temperature: 0.0
     });
     
     // Define schema for metadata
@@ -225,8 +223,8 @@ async function generateNotesMetadata(youtube_video_id: string): Promise<NotesMet
         conclusion: z.string().describe("The formatted conclusion text with proper markdown")
     });
     
-    // Create structured output model
-    const structuredModel = baseModel.withStructuredOutput(metadataSchema, {
+    // Create structured output model using the metadata model
+    const structuredModel = metadataModel.withStructuredOutput(metadataSchema, {
         name: "notes_metadata"
     });
 
@@ -234,16 +232,17 @@ async function generateNotesMetadata(youtube_video_id: string): Promise<NotesMet
         chunkSize: 20000,
         chunkOverlap: 200
     });
-    const transcript = await fetchTranscriptAsString(youtube_video_id);
     const docs = await textSplitter.createDocuments([transcript]);
 
     try {
-        const chain = loadSummarizationChain(baseModel, {type: "map_reduce", verbose: false});
+        // Use summarization model for the summary chain
+        const chain = loadSummarizationChain(summarizationModel, {type: "map_reduce", verbose: false});
         
         const result = await chain.invoke({input_documents: docs});
         const summary = result.text;
         
-        // Create an updated prompt that works with structured output
+        // Use the summary to generate metadata
+        // Create the prompt for metadata generation
         const promptContent = `
         You are an expert content organizer creating a title, introduction, and conclusion for technical notes.
 
@@ -270,17 +269,13 @@ async function generateNotesMetadata(youtube_video_id: string): Promise<NotesMet
         - $$ for display math
         `;
         
-        // Get structured metadata directly
+        // Get structured metadata directly using the metadata model
         const metadata = await structuredModel.invoke(promptContent);
-
-        // validate content formatting if needed
-        const validatedIntroduction = await validateAndFixFormatting(metadata.introduction);
-        const validatedConclusion = await validateAndFixFormatting(metadata.conclusion);
 
         return {
             title: metadata.title,
-            introduction: validatedIntroduction,
-            conclusion: validatedConclusion
+            introduction: metadata.introduction,
+            conclusion: metadata.conclusion
         };
     } catch (error) {
         console.error('Error generating metadata:', error);
@@ -289,83 +284,7 @@ async function generateNotesMetadata(youtube_video_id: string): Promise<NotesMet
 }
 
   
-async function validateAndFixFormatting(content: string): Promise<string> {
-    const baseModel = new ChatOpenAI({
-        openAIApiKey: process.env.OPENAI_API_KEY,
-        modelName: 'gpt-4o-mini', 
-    });
-    
-    // Define schema for validation results
-    const validationSchema = z.object({
-        isValid: z.boolean().describe("Whether the content has already properly formatted kaTeX"),
-        fixedContent: z.string().describe("The content with fixed kaTeX issues")
-    });
-    
-    // Create structured output model
-    const structuredModel = baseModel.withStructuredOutput(validationSchema, {
-        name: "formatting_validation"
-    });
 
-    try {
-        // Create validation prompt
-        const promptContent = `
-        You are a formatting validator. Your only job is to Fix issues in KaTeX math expressions without changing content.
-
-        Tasks:
-        1. Fix KaTeX math expressions:
-        - Ensure proper escaping of special characters
-        - Convert "\\( t_2 \\)" to "$t_2$"
-        - Fix common issues like missing closing $, no line breaks in math, etc.
-        - Escape $ for dollar amounts (like \$5,000)
-        - Use double backslashes for LaTeX commands
-
-         - Some examples of fixing common issues are given below:  
-
-        Wrong: \\[ F = ma \\] 
-        Corrected: → $$F = ma$$
-
-        Wrong: $E = mc^2 
-        Correct: $E = mc^2$ (missing closing $)
-
-        Wrong: 3.14159$
-        Corrected: $3.14159$ (missing opening $)
-
-        Wrong: ✗ $\\n x = y\\n$ 
-        Corrected: $x = y$ (no line breaks in inline math)
-
-        Wrong: $\\alpha + \beta$
-        Corrected: $\\alpha + \\beta$ (use double backslashes for latex commands)
-
-        Wrong: $$\\n F = ma\\n$$
-        Corrected: $$F = ma$$ (no extra line breaks)
-
-        Wrong: $x_ab$
-        Corrected: $x_{ab}$ (use braces for multi-character subscripts)
-
-        Wrong: $10 * 5$
-        Corrected: $10 \\times 5$ (proper operators)
-
-        Wrong: Annual budget of $5,000 to anywhere between $10,000 and $15,000
-        Corrected: Annual budget of \$5,000 to anywhere between \$10,000 and \$15,000  (escape $ for dollar amounts)
-
-
-        Content to validate:
-        ${content}
-
-        If the content has proper KaTeX, set isValid to true and return the original content.
-        If you find issues, set isValid to false and return the content with fixed kaTex.
-        `;
-
-        // Get structured response
-        const result = await structuredModel.invoke(promptContent);
-        
-        // Return fixed content if it's not valid, otherwise return original
-        return result.isValid ? content : result.fixedContent;
-    } catch (error) {
-        console.error('Validation error:', error);
-        return content; // Return original content if validation fails
-    }
-}
 
 // Helper function to format notes into a string
 function formatNotesToString(notes: NotesStructure): string {
@@ -389,11 +308,14 @@ function formatNotesToString(notes: NotesStructure): string {
 
 // Main function that orchestrates the entire process
 export async function generateCompleteNotes(youtubeVideoId: string): Promise<string> {
+    // get transcript
+    const transcript = await fetchTranscriptAsString(youtubeVideoId);
+    
     // Generate main body first
-    const mainNotes = await generateMainBody(youtubeVideoId);
+    const mainNotes = await generateMainBody(transcript);
     
     // Generate metadata using the summary
-    const metadata = await generateNotesMetadata(youtubeVideoId);
+    const metadata = await generateNotesMetadata(transcript);
     
     // Combine everything into final notes
     const completeNotes = {

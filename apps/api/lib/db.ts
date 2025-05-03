@@ -334,13 +334,13 @@ export async function deleteGoal(goalId: string, userId: string) {
 // video queries
 
 export async function getVideoById(videoId: string, collectionId: string, userId: string) {
-    return await sql`
-        SELECT id, title, description, created_at, youtube_video_id
-        FROM videos 
-        WHERE id = ${videoId} 
-        AND collection_id = ${collectionId} 
-        AND user_id = ${userId}
-    `;
+  return await sql`
+      SELECT id, title, description, created_at, youtube_video_id, duration_minutes as "durationMinutes"
+      FROM videos 
+      WHERE id = ${videoId} 
+      AND collection_id = ${collectionId} 
+      AND user_id = ${userId}
+  `;
 }
 
 export async function getVideosByCollection(collectionId: string, userId: string) {
@@ -378,11 +378,11 @@ export async function getVideoCreationDatesByUser(userId: string) {
   `;
 }
  
-export async function createVideo(userId: string, collectionId: string, title: string, description: string | null, youtubeVideoId: string,timestamp: string) {
+export async function createVideo(userId: string, collectionId: string, title: string, description: string | null, youtubeVideoId: string,timestamp: string, durationMinutes: number) {
     return await sql`
-        INSERT INTO videos (user_id, collection_id, title, description, youtube_video_id, created_at)
-        VALUES (${userId}, ${collectionId}, ${title}, ${description}, ${youtubeVideoId}, ${timestamp}::timestamptz)
-        RETURNING id, title, description,  created_at
+        INSERT INTO videos (user_id, collection_id, title, description, youtube_video_id, created_at, duration_minutes)
+        VALUES (${userId}, ${collectionId}, ${title}, ${description}, ${youtubeVideoId}, ${timestamp}::timestamptz, ${durationMinutes})
+        RETURNING id, title, description,  created_at, duration_minutes
     `;
 }
 

@@ -23,12 +23,13 @@ export const tryCatchWrapper = (handler: AsyncRequestHandler): RequestHandler =>
 
    
 
-interface Transcript{
+export interface Transcript{
   text: string;
   duration: number;
   offset: number;
 }
 export async function fetchTranscript(youtubeVideoId: string): Promise<Transcript[] | null> {
+    
     try {
         const response = await fetch(
             `https://api.scrapecreators.com/v1/youtube/video?url=https://www.youtube.com/watch?v=${youtubeVideoId}&get_transcript=true`, 
@@ -86,7 +87,7 @@ export async function getVideoDurationFromTranscript({transcript, youtubeVideoId
     
     // Convert seconds to minutes and round to nearest minute
     const totalDurationMinutes = Math.round(totalDurationSeconds / 60);
-    
+      
     return totalDurationMinutes;
 }
 

@@ -54,12 +54,11 @@ const DIFFICULTY_GUIDELINES = {
 export async function generateMapReduceSummary(transcript: string): Promise<string> {
   const llm = new ChatOpenAI({
     modelName: "gpt-4o-mini",
-    temperature: 0.7  // Increased for more detailed output
   });
 
   // Reduce chunk size for more focused summaries
   const textSplitter = new RecursiveCharacterTextSplitter({
-    chunkSize: 8000,
+    chunkSize: 20000,
     chunkOverlap: 200
   });
   const docs = await textSplitter.createDocuments([transcript]);

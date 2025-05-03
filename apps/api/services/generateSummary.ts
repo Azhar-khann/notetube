@@ -12,7 +12,7 @@ async function generateMapReduceSummary(transcript: string): Promise<string> {
     });
 
     const textSplitter = new RecursiveCharacterTextSplitter({
-        chunkSize: 8000,
+        chunkSize: 16000,
         chunkOverlap: 200
     });
     const docs = await textSplitter.createDocuments([transcript]);
@@ -41,9 +41,9 @@ async function generateMapReduceSummary(transcript: string): Promise<string> {
         {text}
 
         Summary:`,
-        inputVariables: ["text"]
+        inputVariables: ["text"] 
     });
-
+ 
     // Combine prompt: Merge all summaries into one coherent summary
     const combinePrompt = new PromptTemplate({
         template: `You are an expert technical summarizer. 
