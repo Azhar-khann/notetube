@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction  } from "express";
-import { getcollectionById, getcollectionsByUserId, createcollection, updatecollection, deletecollection, getUserById, getcollectionNotes, savecollectionNotes } from "../lib/db";
+import { getcollectionById, getcollectionsByUserId, createcollection, updatecollection, toggleCollectionPinned, deletecollection, getUserById, getcollectionNotes, savecollectionNotes } from "../lib/db";
 import { getAuth } from "@clerk/express";
 import { tryCatchWrapper } from "../lib/utils"; 
 
@@ -89,13 +89,37 @@ router.post('/', checkcollectionLimit, tryCatchWrapper(async (req, res) => {
 router.put('/:collectionId', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
   const { collectionId } = req.params;
-  const { title, description,pinned } = req.body;
+  const { title, description } = req.body;
   
-  const collection = await updatecollection(collectionId, userId, title, description,pinned);
+  const collection = await updatecollection(collectionId, userId, title, description);
   
   if (!collection.rows[0]) {
     return res.status(404).json({ error: 'collection not found or you do not have permission to update it' });
   }
+  
+  return res.status(200).json(collection.rows[0]);
+}));
+
+
+// PATCH a collection to pin/unpin it
+router.patch('/:collectionId/pin', tryCatchWrapper(async (req, res) => {
+  const { userId } = getAuth(req) as { userId: string };
+  const { collectionId } = req.params;
+  const { pinned } = req.body;
+  
+  // Validate pinned is a boolean
+  if (typeof pinned !== 'boolean') {
+    return res.status(400).json({ error: 'Pinned status must be a boolean' });
+  }
+  
+  // Check if collection exists and belongs to user
+  const existingCollection = await getcollectionById(collectionId, userId);
+  
+  if (!existingCollection?.rows[0]) {
+    return res.status(404).json({ error: 'Collection not found or you do not have permission to update it' });
+  }
+  
+  const collection = await toggleCollectionPinned(collectionId, userId, pinned);
   
   return res.status(200).json(collection.rows[0]);
 }));

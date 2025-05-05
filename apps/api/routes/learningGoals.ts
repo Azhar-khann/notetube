@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { 
-  getGoalsByUserId, 
-  getGoalById, 
+  getGoalById,
   createGoal, 
   updateGoal, 
   updateGoalSteps,
-  deleteGoal
+  deleteGoal,
+  getGoalsByUserIdPaginated,
+  toggleGoalPinned
 } from "../lib/db";
 import { getAuth } from "@clerk/express";
 import { tryCatchWrapper } from "../lib/utils";
@@ -14,28 +15,21 @@ const router = Router({ mergeParams: true });
 
  
 
-// GET all goals for the authenticated user
+// GET  goals for the authenticated user
 router.get('/', tryCatchWrapper(async (req, res) => {
-  // Get userId from Clerk auth data
   const { userId } = getAuth(req) as { userId: string };
-   
-  const goals = await getGoalsByUserId(userId);
-  return res.status(200).json(goals.rows);
+  const page = parseInt(req.query.page as string) || 1;
+    
+  // Validate page parameter
+  if (page < 1) {
+    return res.status(400).json({ error: 'Invalid page parameter. Page must be >= 1.' });
+  }
+  const result = await getGoalsByUserIdPaginated(userId, page);
+  return res.status(200).json(result);
+  
 }));
 
-// GET a specific goal
-router.get('/:goalId', tryCatchWrapper(async (req, res) => {
-  const { userId } = getAuth(req) as { userId: string };
-  const { goalId } = req.params;
-  
-  const goal = await getGoalById(goalId, userId);
-  
-  if (!goal.rows[0]) {
-    return res.status(404).json({ error: 'Learning goal not found' });
-  }
-  
-  return res.status(200).json(goal.rows[0]);
-}));
+
 
 // CREATE a new goal
 router.post('/', tryCatchWrapper(async (req, res) => {
@@ -118,6 +112,33 @@ router.put('/:goalId/steps', tryCatchWrapper(async (req, res) => {
   return res.status(200).json(updatedGoal.rows[0]);
 }));
 
+
+// pin/unpin endpoint
+router.put('/:goalId/pin', tryCatchWrapper(async (req, res) => {
+  const { userId } = getAuth(req) as { userId: string };
+  const { goalId } = req.params;
+  const { pinned } = req.body;
+  
+  // Validate pinned is a boolean
+  if (typeof pinned !== 'boolean') {
+    return res.status(400).json({ error: 'Pinned status must be a boolean' });
+  }
+  
+  // Check if goal exists and belongs to user
+  const existingGoal = await getGoalById(goalId, userId);
+  
+  if (!existingGoal.rows[0]) {
+    return res.status(404).json({ 
+      error: 'goal not found or you do not have permission to update it' 
+    });
+  }
+  
+  const updatedGoal = await toggleGoalPinned(goalId, userId, pinned);
+  
+  return res.status(200).json(updatedGoal.rows[0]);
+}));
+
+
 // DELETE a goal
 router.delete('/:goalId', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
@@ -134,5 +155,5 @@ router.delete('/:goalId', tryCatchWrapper(async (req, res) => {
   
   return res.status(200).json({ message: 'Learning goal deleted successfully' });
 }));
-
+ 
 export default router;

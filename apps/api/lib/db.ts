@@ -122,24 +122,34 @@ export async function createcollection(userId: string, title: string, descriptio
     `;
 }
 
-export async function updatecollection(collectionId: string, userId: string, title: string, description: string | null, pinned: boolean) {
-  // If pinning this collection, unpin all other collections first
-  if (pinned === true) {
-      await sql`
-          UPDATE collections 
-          SET pinned = false
-          WHERE user_id = ${userId} AND id != ${collectionId}
-      `;
-  }
-  
-  // Then update the specific collection
+export async function updatecollection(collectionId: string, userId: string, title: string, description: string | null) {
   return await sql`
       UPDATE collections 
-      SET title = ${title}, description = ${description}, pinned = ${pinned}
+      SET title = ${title}, description = ${description}
       WHERE id = ${collectionId} AND user_id = ${userId}
       RETURNING id, title, description, created_at, pinned
   `;
 }
+
+export async function toggleCollectionPinned(collectionId: string, userId: string, pinned: boolean) {
+  // If pinning this collection, unpin all other collections first
+  if (pinned === true) {
+    await sql`
+      UPDATE collections 
+      SET pinned = false
+      WHERE user_id = ${userId} AND id != ${collectionId}
+    `;
+  }
+  
+  // Then update the pin status of the specific collection
+  return await sql`
+    UPDATE collections 
+    SET pinned = ${pinned}
+    WHERE id = ${collectionId} AND user_id = ${userId}
+    RETURNING id, title, description, created_at, pinned
+  `;
+}
+
 
 export async function deletecollection(collectionId: string, userId: string) {
     return await sql`
@@ -195,8 +205,12 @@ export async function savecollectionNotes(collectionId: string, notes: string) {
 // Add these functions to your existing db.ts file
 
 // Get all goals for a user
-export async function getGoalsByUserId(userId: string) {
-  return await sql`
+export async function getGoalsByUserIdPaginated(userId: string, page: number = 1) {
+  const pageSize = 6; // Fixed page size
+  const offset = (page - 1) * pageSize;
+  
+  // First get the paginated goals
+  const goalsResult = await sql`
     SELECT 
       id,
       title,
@@ -204,11 +218,29 @@ export async function getGoalsByUserId(userId: string) {
       steps,
       to_char(target_date, 'YYYY-MM-DD') as "targetDate",
       created_at as "createdAt",
-      updated_at as "updatedAt"
+      updated_at as "updatedAt",
+      pinned
     FROM learning_goals
     WHERE user_id = ${userId}
-    ORDER BY updated_at DESC
+    ORDER BY pinned DESC, created_at DESC
+    LIMIT ${pageSize} OFFSET ${offset}
   `;
+  
+  // Then get the total count for pagination metadata
+  const countResult = await sql`
+    SELECT COUNT(*) as total
+    FROM learning_goals
+    WHERE user_id = ${userId}
+  `;
+  
+  const total = parseInt(countResult.rows[0].total);
+  const totalPages = Math.ceil(total / pageSize);
+  
+  // Return structured response for React Query
+  return {
+    goals: goalsResult.rows,
+    hasMore: page < totalPages,
+  };
 }
 
 // Get a specific goal by ID
@@ -221,7 +253,8 @@ export async function getGoalById(goalId: string, userId: string) {
       steps,
       target_date as "targetDate",
       created_at as "createdAt",
-      updated_at as "updatedAt"
+      updated_at as "updatedAt",
+      pinned
     FROM learning_goals
     WHERE id = ${goalId} AND user_id = ${userId}
   `;
@@ -261,7 +294,8 @@ export async function createGoal(
       steps,
       target_date as "targetDate",
       created_at as "createdAt",
-      updated_at as "updatedAt"
+      updated_at as "updatedAt",
+      pinned
   `;
 }
 
@@ -294,8 +328,50 @@ export async function updateGoal(
       steps,
       target_date as "targetDate",
       created_at as "createdAt",
-      updated_at as "updatedAt"
+      updated_at as "updatedAt",
+      pinned
   `;
+}
+
+
+export async function toggleGoalPinned(goalId: string, userId: string, pinned: boolean) {
+  try {
+    if (pinned) {
+      // First, unpin any currently pinned goals
+      await sql`
+        UPDATE learning_goals
+        SET pinned = false
+        WHERE user_id = ${userId} AND pinned = true
+      `;
+      
+      // Then pin the selected goal
+      const result = await sql`
+        UPDATE learning_goals
+        SET 
+          pinned = true,
+          updated_at = NOW()
+        WHERE id = ${goalId} AND user_id = ${userId}
+        RETURNING id, title, description, steps, to_char(target_date, 'YYYY-MM-DD') as "targetDate", 
+        created_at as "createdAt", updated_at as "updatedAt", pinned
+      `;
+      
+      return result;
+    } else {
+      // Simply unpin the goal
+      return await sql`
+        UPDATE learning_goals
+        SET 
+          pinned = false,
+          updated_at = NOW()
+        WHERE id = ${goalId} AND user_id = ${userId}
+        RETURNING id, title, description, steps, to_char(target_date, 'YYYY-MM-DD') as "targetDate", 
+        created_at as "createdAt", updated_at as "updatedAt", pinned
+      `;
+    }
+  } catch (error) {
+    console.error('Error toggling goal pinned status:', error);
+    throw error;
+  }
 }
 
 // Update just the steps of a goal
@@ -317,7 +393,8 @@ export async function updateGoalSteps(
       steps,
       target_date as "targetDate",
       created_at as "createdAt",
-      updated_at as "updatedAt"
+      updated_at as "updatedAt",
+      pinned
   `;
 }
 
@@ -387,26 +464,37 @@ export async function createVideo(userId: string, collectionId: string, title: s
 }
 
 
-export async function updateVideo(videoId: string, collectionId: string, userId: string, title: string, description: string | null, pinned: boolean) {
-  // If pinning this video, unpin all other videos in the same collection first
-  if (pinned === true) {
-      await sql`
-          UPDATE videos 
-          SET pinned = false
-          WHERE collection_id = ${collectionId}
-          AND user_id = ${userId}
-          AND id != ${videoId}
-      `;
-  }
-  
-  // Then update the specific video
+export async function updateVideo(videoId: string, collectionId: string, userId: string, title: string, description: string | null) {
   return await sql`
       UPDATE videos 
-      SET title = ${title}, description = ${description}, pinned = ${pinned}
+      SET title = ${title}, description = ${description}
       WHERE id = ${videoId} 
       AND collection_id = ${collectionId} 
       AND user_id = ${userId}
-      RETURNING id, title, description, created_at, pinned
+      RETURNING id, title, description, created_at, pinned, youtube_video_id
+  `;
+}
+
+export async function toggleVideoPinned(videoId: string, collectionId: string, userId: string, pinned: boolean) {
+  // If pinning this video, unpin all other videos in the same collection first
+  if (pinned === true) {
+    await sql`
+      UPDATE videos 
+      SET pinned = false
+      WHERE collection_id = ${collectionId}
+      AND user_id = ${userId}
+      AND id != ${videoId}
+    `;
+  }
+  
+  // Then update the pin status of the specific video
+  return await sql`
+    UPDATE videos 
+    SET pinned = ${pinned}
+    WHERE id = ${videoId} 
+    AND collection_id = ${collectionId} 
+    AND user_id = ${userId}
+    RETURNING id, title, description, created_at, pinned, youtube_video_id
   `;
 }
 

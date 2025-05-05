@@ -1,8 +1,9 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { getAuth } from "@clerk/express";
-import { getVideoById, getVideosByCollection, createVideo, updateVideo, deleteVideo, getUserById,  } from "../lib/db";
+import { getVideoById, getVideosByCollection, createVideo, updateVideo, deleteVideo, getUserById, toggleVideoPinned  } from "../lib/db";
 import { tryCatchWrapper, getVideoDurationFromTranscript,fetchTranscript } from "../lib/utils";
 import { vectorizeYoutubeVideo } from "../services/vectorizeYoutubeVideo";
+import { Pinecone } from "@pinecone-database/pinecone";
 
 const router = Router({ mergeParams: true }); // Important: mergeParams gives access to parent router params
 
@@ -131,9 +132,9 @@ router.post('/', checkVideoLimit, tryCatchWrapper(async (req, res) => {
 router.put('/:videoId',  tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
   const { collectionId, videoId } = req.params;
-  const { title, description,pinned } = req.body;
+  const { title, description } = req.body;
   
-  const video = await updateVideo(videoId, collectionId, userId, title, description,pinned);
+  const video = await updateVideo(videoId, collectionId, userId, title, description);
   
   if (!video?.rows[0]) {
     return res.status(404).json({ error: 'Video not found' });
@@ -142,12 +143,39 @@ router.put('/:videoId',  tryCatchWrapper(async (req, res) => {
   return res.json(video.rows[0]);
 }));
 
+
+router.patch('/:videoId/pin', tryCatchWrapper(async (req, res) => {
+  const { userId } = getAuth(req) as { userId: string };
+  const { collectionId, videoId } = req.params;
+  const { pinned } = req.body;
+  
+  // Validate pinned is a boolean
+  if (typeof pinned !== 'boolean') {
+    return res.status(400).json({ error: 'Pinned status must be a boolean' });
+  }
+  
+  // Check if video exists and belongs to user
+  const existingVideo = await getVideoById(videoId, collectionId, userId);
+  
+  if (!existingVideo?.rows[0]) {
+    return res.status(404).json({ error: 'Video not found or you do not have permission to update it' });
+  }
+  
+  const video = await toggleVideoPinned(videoId, collectionId, userId, pinned);
+  
+  return res.status(200).json(video.rows[0]);
+}));
+
 // DELETE a video
 router.delete('/:videoId', tryCatchWrapper(async (req, res) => {
   const { userId } = getAuth(req) as { userId: string };
   const { collectionId, videoId } = req.params;
-  
   await deleteVideo(videoId, collectionId, userId);
+  
+  const pinecone = new Pinecone();
+  const pineconeIndex = pinecone.Index(process.env.PINECONE_INDEX!);
+    // Delete all vectors in the namespace matching this videoId
+  await pineconeIndex.namespace(videoId.toString()).deleteAll();
   return res.status(204).send();
 }));
 
