@@ -301,6 +301,10 @@ export function LearningGoal() {
 
   const handleDeleteGoal = async (goalId: string) => {
     await deleteGoalMutation.mutateAsync({ goalId });
+    // naivgate to previous page if the current page is empty after deletion
+    if (goals.length === 1 && currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
   };
 
   // Toggle step completion
@@ -440,7 +444,7 @@ export function LearningGoal() {
                 <AlertDialog open={isDeleteAlertOpen}>
                   <AlertDialogTrigger asChild>
                     <button 
-                      onClick={(e) => setIsDeleteAlertOpen(true)}
+                      onClick={() => setIsDeleteAlertOpen(true)}
                       className="text-xs text-orange-600 hover:text-orange-800"
                     >
                       Delete
@@ -454,7 +458,7 @@ export function LearningGoal() {
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel onClick={() => setIsDeleteAlertOpen(false)}>Cancel</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={async () => {
                             await handleDeleteGoal(goal.id!)

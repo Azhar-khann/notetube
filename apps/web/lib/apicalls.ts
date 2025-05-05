@@ -225,7 +225,7 @@ pinned: boolean
 }
   
 // Fetch all goals for the current user
-export const fetchGoals = async (page: number = 1): Promise<{goals:Goal[],  hasMore: Boolean}> => {
+export const fetchGoals = async (page: number = 1): Promise<{goals:Goal[],  hasMore: boolean}> => {
     const token = await getAuthToken();
     const response = await fetch(`${baseUrl}/goals?page=${page}`, {
       headers: {'Authorization': `Bearer ${token}`}
