@@ -23,9 +23,11 @@ interface collectionCardProps {
     handleDelete: (collectionId: string) => Promise<void>;
     isEditLoading: boolean;
     isDeleteLoading: boolean;
+    handleTogglePin: (collectionId: string, pinned: boolean) => Promise<void>; // Add this
+    isPinLoading?: boolean; 
 }
 
-export const CollectionCard = ({className,collection,handleEdit,handleDelete,isEditLoading,isDeleteLoading}: collectionCardProps) => {
+export const CollectionCard = ({className,collection,handleEdit,handleDelete,isEditLoading,isDeleteLoading,handleTogglePin,isPinLoading}: collectionCardProps) => {
 
     const { id, title, description, created_at, pinned } = collection;
     const [name, setName] = useState(title)
@@ -46,22 +48,27 @@ export const CollectionCard = ({className,collection,handleEdit,handleDelete,isE
 
             <div className="flex items-center gap-1">
                 <button 
-                    className={`p-1 rounded-full transition duration-300 ${pinned ? 'bg-amber-100' : 'bg-white hover:bg-amber-50'}`}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        handleEdit(id,title,description,!pinned);
-                    }}
-                    title={pinned ? "Unpin collection" : "Pin collection"}
-                    >
+                className={`p-1 rounded-full transition duration-300 ${pinned ? 'bg-amber-100' : 'bg-white hover:bg-amber-50'}`}
+                onClick={async (e) => {
+                    e.stopPropagation();
+                    await handleTogglePin(id, !pinned);
+                }}
+                disabled={isPinLoading}
+                title={pinned ? "Unpin collection" : "Pin collection"}
+                >
+                {isPinLoading ? (
+                    <ReloadIcon className="h-4 w-4 animate-spin text-amber-500" />
+                ) : (
                     <svg 
-                        xmlns="http://www.w3.org/2000/svg" 
-                        className='h-5 w-5 text-amber-500'
-                        fill={pinned ? "currentColor" : "none"}
-                        viewBox="0 0 24 24" 
-                        stroke="currentColor"
+                    xmlns="http://www.w3.org/2000/svg" 
+                    className='h-5 w-5 text-amber-500'
+                    fill={pinned ? "currentColor" : "none"}
+                    viewBox="0 0 24 24" 
+                    stroke="currentColor"
                     >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
                     </svg>
+                )}
                 </button>
 
                 <span className='text-sm text-gray-400 '>{new Date(created_at).toLocaleDateString()}</span>

@@ -21,9 +21,11 @@ interface VideoItemProps {
   video: Video;
   collectionId: string;
   handleEdit: (collectionId: string, videoId: string, title: string, description: string, pinned:boolean) => Promise<void>;
+  handleTogglePin: (collectionId: string, videoId: string, pinned: boolean) => Promise<void>;
   handleDelete: (collectionId: string, videoId: string) => Promise<void>;
   isEditLoading?: boolean;
   isDeleteLoading?: boolean;
+  isPinLoading?: boolean;
 }
 
 export function VideoItem({
@@ -31,8 +33,10 @@ export function VideoItem({
   collectionId,
   handleEdit,
   handleDelete,
+  handleTogglePin,
   isEditLoading = false,
-  isDeleteLoading = false
+  isDeleteLoading = false,
+  isPinLoading = false
 }: VideoItemProps) {
   const router = useRouter();
   
@@ -47,15 +51,7 @@ export function VideoItem({
     desc: video.description || ''
   });
   
-  const handleTogglePin = async () => {
-    await handleEdit(
-      collectionId,
-      video.id,
-      video.title,
-      video.description,
-      !video.pinned
-    );
-  };
+  
 
   const truncatedTitle = video.title.length > 40 
     ? `${video.title.slice(0, 30)}...${video.title.slice(-5)}` 
@@ -133,10 +129,17 @@ export function VideoItem({
           {/* Pin button */}
           <button 
             className={`p-2 rounded-full video-action text-amber-500 ${video.pinned ? 'bg-amber-50' : 'bg-white hover:bg-amber-100'}`}
-            onClick={handleTogglePin}
+            onClick={async (e) => {
+                e.stopPropagation();
+                await handleTogglePin(collectionId,video.id,!video.pinned)
+            }}
             title={video.pinned ? "Unpin video" : "Pin video"}
           >
-            {video.pinned ? <IconPinFilled size={18} /> : <IconPin size={18} />}
+            {isPinLoading ? (
+            <ReloadIcon className="h-4 w-4 animate-spin" />
+            ) : (
+            video.pinned ? <IconPinFilled size={18} /> : <IconPin size={18} />
+            )}
           </button>
           
           {/* Edit Popover */}

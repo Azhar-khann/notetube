@@ -45,3 +45,23 @@
       opacity: 0.2;
     }
   }
+
+
+/* Add to globals.css */
+.radix-scroll-area-thumb {
+  background-color: var(--scrollbar-thumb, rgb(203 213 225));
+  border-radius: 9999px;
+  position: relative;
+  transition: background-color 0.2s;
+}
+
+.radix-scroll-area-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover, rgb(148 163 184));
+}
+
+.radix-scroll-area-scrollbar {
+  background-color: var(--scrollbar-track, transparent);
+  width: 10px;
+  border-radius: 9999px;
+  padding: 2px;
+}

@@ -102,6 +102,30 @@ export const updateCollection = async ({ collectionId, title, description, pinne
     return response.json();
 };
 
+interface PinCollectionInput {
+    collectionId: string;
+    pinned: boolean;
+}
+  
+export const pinCollection = async ({ collectionId, pinned }: PinCollectionInput): Promise<collection> => {
+    const token = await getAuthToken();
+    const response = await fetch(`${baseUrl}/collections/${collectionId}/pin`, {
+        method: 'PATCH',
+        headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ pinned }),
+    });
+
+    if (!response.ok) {
+        const errorResponse = await response.json();
+        throw new Error(errorResponse.error);
+    }
+
+    return response.json();
+};
+
 
 interface DeletecollectionInput {
 	collectionId: string;
@@ -197,20 +221,21 @@ steps: Step[];
 targetDate?: string;
 createdAt?: string;
 updatedAt?: string;
+pinned: boolean
 }
   
 // Fetch all goals for the current user
-export const fetchGoals = async (): Promise<Goal[]> => {
+export const fetchGoals = async (page: number = 1): Promise<{goals:Goal[],  hasMore: Boolean}> => {
     const token = await getAuthToken();
-    const response = await fetch(`${baseUrl}/goals`, {
-        headers: {'Authorization': `Bearer ${token}`}
+    const response = await fetch(`${baseUrl}/goals?page=${page}`, {
+      headers: {'Authorization': `Bearer ${token}`}
     });
-
+  
     if (!response.ok) {
-        const errorResponse = await response.json();
-        throw new Error(errorResponse.error);
+      const errorResponse = await response.json();
+      throw new Error(errorResponse.error);
     }
-
+  
     return response.json();
 };
 
@@ -284,6 +309,31 @@ export const updateGoal = async (goalData: UpdateGoalInput): Promise<Goal> => {
     }
 
     return response.json();
+};
+
+
+interface PinGoalInput {
+    goalId: string;
+    pinned: boolean;
+}
+  
+export const pinGoal = async ({ goalId, pinned }: PinGoalInput): Promise<Goal> => {
+const token = await getAuthToken();
+const response = await fetch(`${baseUrl}/goals/${goalId}/pin`, {
+    method: 'PUT',
+    headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ pinned }),
+});
+
+if (!response.ok) {
+    const errorResponse = await response.json();
+    throw new Error(errorResponse.error);
+}
+
+return response.json();
 };
 
 // Update just the steps of a goal (for toggling completion)
@@ -425,6 +475,31 @@ export const updateVideo = async ({collectionId,videoId, title, description,pinn
 	return response.json();
 };
 
+
+interface PinVideoInput {
+    collectionId: string;
+    videoId: string;
+    pinned: boolean;
+}
+  
+export const pinVideo = async ({ collectionId, videoId, pinned }: PinVideoInput): Promise<Video> => {
+const token = await getAuthToken();
+const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/pin`, {
+    method: 'PATCH',
+    headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ pinned }),
+});
+
+if (!response.ok) {
+    const errorResponse = await response.json();
+    throw new Error(errorResponse.error);
+}
+
+return response.json();
+};
 
 
 interface DeleteVideoInput {

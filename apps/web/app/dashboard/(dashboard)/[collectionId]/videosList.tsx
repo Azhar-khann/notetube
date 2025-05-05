@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import VideoCard from './videoCard'
 import { VideoItem } from './videoItem' // We'll create this component
-import { deleteVideo, updateVideo, Video } from '@/lib/apicalls'
+import { deleteVideo, updateVideo, Video, pinVideo } from '@/lib/apicalls'
 import { ListLoading } from '@/app/components/dashboardLoading'
 import { useToast } from "@/app/external/hooks/use-toast"
 import { useParams } from 'next/navigation';
@@ -43,6 +43,24 @@ export function VideoList({
         },
     });
 
+    const pinVideoMutation = useMutation({
+        mutationFn: pinVideo,
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ['videos'] });
+          toast({
+            title: "Success",
+            description: "Video pin status updated",
+          });
+        },
+        onError: () => {
+          toast({
+            title: "Error",
+            description: "Failed to update pin status",
+            variant: "destructive",
+          });
+        },
+    });
+
     const deleteVideoMutation = useMutation({
         mutationFn: deleteVideo,
         onSuccess: () => {
@@ -70,6 +88,15 @@ export function VideoList({
             pinned: pinned 
         });
     };
+
+    const handleTogglePin = async (collectionId: string, videoId: string, pinned: boolean) => {
+        await pinVideoMutation.mutateAsync({
+          collectionId,
+          videoId,
+          pinned
+        });
+    };
+      
 
     const handleDelete = async (collectionId: string, videoId: string) => {
         await deleteVideoMutation.mutateAsync({
@@ -106,9 +133,11 @@ export function VideoList({
                         <VideoCard
                             video={video}
                             handleEdit={handleEdit}
+                            handleTogglePin={handleTogglePin}
                             handleDelete={handleDelete}
                             isEditLoading={updateVideoMutation.isPending}
                             isDeleteLoading={deleteVideoMutation.isPending}
+                            isPinLoading={pinVideoMutation.isPending}
                         />
                         
                     </div>
@@ -127,9 +156,11 @@ export function VideoList({
                         video={video}
                         collectionId={collectionId as string}
                         handleEdit={handleEdit}
+                        handleTogglePin={handleTogglePin}
                         handleDelete={handleDelete}
                         isEditLoading={updateVideoMutation.isPending}
                         isDeleteLoading={deleteVideoMutation.isPending}
+                        isPinLoading={pinVideoMutation.isPending}
                     />
                 </div>
             ))}

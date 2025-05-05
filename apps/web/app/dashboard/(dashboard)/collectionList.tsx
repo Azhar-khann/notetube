@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CollectionCard } from './collectionCard'
-import { updateCollection, deleteCollection } from '@/lib/apicalls'
+import { updateCollection, deleteCollection, pinCollection } from '@/lib/apicalls'
 import { useToast } from "@/app/external/hooks/use-toast"
 import EmptyCollection from '@/app/components/EmptyCollectionVideoCard'
 import { ListLoading } from '@/app/components/dashboardLoading'
@@ -39,6 +39,25 @@ export function CollectionList({ collections, viewType = 'grid', isLoading }: co
     },
   });
 
+  const pinCollectionMutation = useMutation({
+    mutationFn: pinCollection,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['collections'] });
+      toast({
+        title: "Success",
+        description: "Collection pin status updated",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update pin status",
+        variant: "destructive",
+      });
+    },
+  });
+  
+
   const deletecollectionMutation = useMutation({
     mutationFn: deleteCollection,
     onSuccess: () => {
@@ -66,6 +85,13 @@ export function CollectionList({ collections, viewType = 'grid', isLoading }: co
       title: name || "", // Provide default empty string
       description: description || "", // Provide default empty string
       pinned: pinned 
+    });
+  };
+
+  const handleTogglePin = async (collectionId: string, pinned: boolean) => {
+    await pinCollectionMutation.mutateAsync({
+      collectionId,
+      pinned
     });
   };
 
@@ -103,9 +129,11 @@ export function CollectionList({ collections, viewType = 'grid', isLoading }: co
                 collection = {collection}
                 className="h-full"
                 handleEdit={handleEdit}
+                handleTogglePin={handleTogglePin}
                 handleDelete={handleDelete}
                 isEditLoading={updatecollectionMutation?.isPending || false}
                 isDeleteLoading={deletecollectionMutation?.isPending || false}
+                isPinLoading={pinCollectionMutation.isPending}
               />
             </div>
           ))}
@@ -117,9 +145,11 @@ export function CollectionList({ collections, viewType = 'grid', isLoading }: co
         <CollectionItem
           collections={collections}
           handleEdit={handleEdit}
+          handleTogglePin={handleTogglePin}
           handleDelete={handleDelete}
           isEditLoading={updatecollectionMutation?.isPending || false}
           isDeleteLoading={deletecollectionMutation?.isPending || false}
+          isPinLoading={pinCollectionMutation.isPending}
         />
       );
     }

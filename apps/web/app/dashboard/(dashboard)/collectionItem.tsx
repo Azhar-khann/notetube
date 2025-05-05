@@ -19,17 +19,21 @@ import { collection } from "@/lib/apicalls";
 interface collectionListViewProps {
   collections: collection[];
   handleEdit: (collectionId: string, name: string, description: string, pinned: boolean) => Promise<void>; // Updated signature
+  handleTogglePin: (collectionId: string, pinned: boolean) => Promise<void>;
   handleDelete: (collectionId: string) => Promise<void>;
   isEditLoading?: boolean;
   isDeleteLoading?: boolean;
+  isPinLoading?: boolean;
 }
 
 export function CollectionItem({
   collections,
   handleEdit,
+  handleTogglePin,
   handleDelete,
   isEditLoading = false,
-  isDeleteLoading = false
+  isDeleteLoading = false,
+  isPinLoading = false 
 }: collectionListViewProps) {
   // Store open states for each collection
   const [editStates, setEditStates] = useState<Record<string, boolean>>({});
@@ -51,15 +55,7 @@ export function CollectionItem({
   };
 
 
-  const handleTogglePin = async (collection: collection) => {
-    // Toggle the current pinned state and pass all existing properties
-    await handleEdit(
-      collection.id,
-      collection.title,
-      collection.description,
-      !collection.pinned
-    );
-  };
+  
   
   return (
     <div className="flex flex-col gap-4">
@@ -134,21 +130,25 @@ export function CollectionItem({
                 {/* Add Pin button here, before the Edit button */}
                 <button 
                   className={`p-2 hover:bg-amber-50 rounded collection-action ${collection.pinned ? 'bg-amber-50' : ''}`}
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    handleTogglePin(collection);
+                    await handleTogglePin(collection.id, !collection.pinned);
                   }}
                   title={collection.pinned ? "Unpin collection" : "Pin collection"}
                 >
-                  <svg 
-                    xmlns="http://www.w3.org/2000/svg" 
-                    className='h-4 w-4 text-amber-500'
-                    fill={collection.pinned ? "currentColor" : "none"}
-                    viewBox="0 0 24 24" 
-                    stroke="currentColor"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                  </svg>
+                  {isPinLoading ? (
+                    <ReloadIcon className="h-4 w-4 animate-spin text-amber-500" />
+                    ) : (
+                    <svg 
+                        xmlns="http://www.w3.org/2000/svg" 
+                        className='h-4 w-4 text-amber-500'
+                        fill={collection.pinned ? "currentColor" : "none"}
+                        viewBox="0 0 24 24" 
+                        stroke="currentColor"
+                    >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                    </svg>
+                    )}
                 </button>
 
                 {/* Edit Popover */}

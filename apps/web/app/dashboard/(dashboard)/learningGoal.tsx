@@ -1,26 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/app/external/components/dialog'
 import { Button } from '@/app/external/components/button'
 import { Input } from '@/app/external/components/input'
 import { Textarea } from '@/app/external/components/textarea'
 import { useToast } from '@/app/external/hooks/use-toast'
-import { X, Plus, CheckCircle2, Circle, Target } from 'lucide-react'
+import { X, Plus, CheckCircle2, Circle, Target, ChevronDown, ChevronUp, Pin } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { fetchGoals, createGoal, updateGoal, deleteGoal, updateGoalSteps, Goal as GoalType } from '@/lib/apicalls'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/app/external/components/alert-dialog"
-import { ReloadIcon } from "@radix-ui/react-icons" // Add this import at the top
+import { fetchGoals, createGoal, updateGoal, deleteGoal, updateGoalSteps, pinGoal, Goal as GoalType } from '@/lib/apicalls'
+import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogHeader,AlertDialogTitle,AlertDialogTrigger,} from "@/app/external/components/alert-dialog"
+import { ScrollArea } from "@/app/external/components/scroll-area"
+import { ReloadIcon } from "@radix-ui/react-icons"
+
+
 
 export function LearningGoal() {
   const queryClient = useQueryClient();
@@ -34,16 +27,34 @@ export function LearningGoal() {
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   const [isDeleteAlertOpen, setIsDeleteAlertOpen] = useState(false);
+  const [expandedGoal, setExpandedGoal] = useState<string | null>(null);
+  const [showAllGoals, setShowAllGoals] = useState(false);
+  const [currentGoalId, setCurrentGoalId] = useState<string | null>(null);
   
-  // Fetch goals
-  const { data: goals } = useQuery({
-    queryKey: ['goals'],
-    queryFn: fetchGoals
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+
+  
+  
+  // Fetch goals with pagination
+  const { data, isLoading: isGoalsLoading } = useQuery({
+    queryKey: ['goals', currentPage],
+    queryFn: () => fetchGoals(currentPage)
   });
   
-  // Get the first goal (assuming one goal per user for now)
-  const currentGoal = goals && goals.length > 0 ? goals[0] : null;
-
+  // First, update the data extraction to include firstGoal and displayedGoal
+  const {goals} = data || { goals: [] };
+  const pinnedGoal = goals.find(goal => goal.pinned);
+  const firstGoal = (currentPage === 1 && goals.length > 0)  ? goals[0] : null;
+  const displayedGoal = pinnedGoal || firstGoal
+  
+  // effect to expand the goal
+  useEffect(() => {
+    if (displayedGoal) {
+      setExpandedGoal(displayedGoal.id!);
+    }
+  }, [displayedGoal]);
+  
   // Create goal mutation
   const createGoalMutation = useMutation({
     mutationFn: createGoal,
@@ -58,7 +69,7 @@ export function LearningGoal() {
     onError: () => {
       toast({
         title: "Error",
-        description:  "Failed to create goal",
+        description: "Failed to create goal",
         variant: "destructive"
       });
     }
@@ -78,7 +89,7 @@ export function LearningGoal() {
     onError: () => {
       toast({
         title: "Error",
-        description:  "Failed to update goal",
+        description: "Failed to update goal",
         variant: "destructive"
       });
     }
@@ -87,15 +98,38 @@ export function LearningGoal() {
   // Update steps mutation (for toggling completion)
   const updateStepsMutation = useMutation({
     mutationFn: updateGoalSteps,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['goals'] });
+    onMutate: async ({ goalId, steps }) => {      
+      // Snapshot the previous value
+      const previousGoals = queryClient.getQueryData(['goals', currentPage]);
+      
+      // Optimistically update to the new value
+      queryClient.setQueryData(['goals', currentPage], (old: GoalType[] = []) => {
+        return old.map(goal => {
+          if (goal.id === goalId) {
+            return { ...goal, steps };
+          }
+          return goal;
+        });
+      });
+      
+      // Return context with snapshot for potential rollback
+      return { previousGoals };
     },
-    onError: () => {
+    onError: (err, variables, context) => {
+      // Roll back to the previous state if mutation fails
+      if (context?.previousGoals) {
+        queryClient.setQueryData(['goals', currentPage], context.previousGoals);
+      }
+      
       toast({
         title: "Error",
         description: "Failed to update step",
         variant: "destructive"
       });
+    },
+    onSettled: () => {
+      // Always refetch to synchronize with server
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
     }
   });
   
@@ -109,28 +143,53 @@ export function LearningGoal() {
         description: "Your learning goal has been deleted."
       });
     },
-    onError: (error) => {
+    onError: () => {
       toast({
         title: "Error",
-        description: error.message || "Failed to delete goal",
+        description: "Failed to delete goal",
+        variant: "destructive"
+      });
+    }
+  });
+  
+  // Pin goal mutation
+  const pinGoalMutation = useMutation({
+    mutationFn: pinGoal,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['goals', currentPage] });
+      setExpandedGoal(null); // Reset expanded goal, this is specifically added for when new goal is pinned on next page
+    
+      toast({
+        title: "Goal Updated",
+        description: "Your focus goal has been updated."
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update goal focus",
         variant: "destructive"
       });
     }
   });
 
+  // Helper function to toggle pin status
+  
+  
   // Determine if any loading state is active
   const isCreating = createGoalMutation.isPending;
   const isUpdating = updateGoalMutation.isPending;
   const isDeleting = deleteGoalMutation.isPending;
   
-  const openModal = (editing: boolean = false) => {
-    if (editing && currentGoal) {
+  const openModal = (editing: boolean = false, goal?: GoalType) => {
+    if (editing && goal) {
       setFormData({
-        title: currentGoal.title,
-        description: currentGoal.description,
-        targetDate:currentGoal.targetDate,
-        steps: currentGoal.steps
+        title: goal.title,
+        description: goal.description,
+        targetDate: goal.targetDate,
+        steps: goal.steps
       });
+      setCurrentGoalId(goal.id!);
       setIsEditing(true);
     } else {
       setFormData({
@@ -139,6 +198,7 @@ export function LearningGoal() {
         targetDate: '',
         steps: [{ id: crypto.randomUUID(), text: '', completed: false }]
       });
+      setCurrentGoalId(null);
       setIsEditing(false);
     }
     setIsModalOpen(true);
@@ -147,8 +207,22 @@ export function LearningGoal() {
   const closeModal = () => {
     setIsModalOpen(false);
     setIsEditing(false);
+    setCurrentGoalId(null);
   };
 
+  // Calculate progress percentage
+  const calculateProgress = (goal: GoalType) => {
+    if (!goal.steps || goal.steps.length === 0) return 0;
+    const completedSteps = goal.steps.filter(step => step.completed).length;
+    return Math.round((completedSteps / goal.steps.length) * 100);
+  };
+  
+  // Toggle goal expansion in the list
+  const toggleGoalExpansion = (goalId: string) => {
+    setExpandedGoal(expandedGoal === goalId ? null : goalId);
+  };
+  
+  // Form handling functions
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -157,7 +231,6 @@ export function LearningGoal() {
     }));
   };
   
-  // Handle step change
   const handleStepChange = (id: string, value: string) => {
     setFormData(prev => ({
       ...prev,
@@ -166,8 +239,9 @@ export function LearningGoal() {
       ) || []
     }));
   };
+
+
   
-  // Add a new step
   const addStep = () => {
     setFormData(prev => ({
       ...prev,
@@ -175,7 +249,6 @@ export function LearningGoal() {
     }));
   };
   
-  // Remove a step
   const removeStep = (id: string) => {
     setFormData(prev => ({
       ...prev,
@@ -214,147 +287,137 @@ export function LearningGoal() {
       steps: validSteps
     };
     
-    
-    if (isEditing && currentGoal) {
+    if (isEditing && currentGoalId) {
       updateGoalMutation.mutate({
-        goalId: currentGoal.id!,
+        goalId: currentGoalId,
         ...goalData
       });
     } else {
       createGoalMutation.mutate(goalData);
     }
   };
-  
-  const handleDeleteGoal = () => {
-    if (!currentGoal || !currentGoal.id) return;
-    deleteGoalMutation.mutate({ goalId: currentGoal.id });
-    setIsDeleteAlertOpen(false);
+  // Form handling functions end
+
+
+  const handleDeleteGoal = async (goalId: string) => {
+    await deleteGoalMutation.mutateAsync({ goalId });
   };
 
-  // Toggle step completion using the backend API
-  const toggleStepCompletion = (stepId: string) => {
-    if (!currentGoal) return;
+  // Toggle step completion
+  const toggleStepCompletion = (goalId: string, stepId: string) => {
+    const goal = goals.find(g => g.id === goalId);
+    if (!goal) return;
     
-    // Prepare updated steps
-    const updatedSteps = currentGoal.steps.map(step => 
+    const updatedSteps = goal.steps.map(step => 
       step.id === stepId ? { ...step, completed: !step.completed } : step
     );
     
-    // Optimistic update for better UX
-    queryClient.setQueryData(['goals'], (oldData: GoalType[] | undefined) => {
-      if (!oldData) return [];
-      return oldData.map(goal => 
-        goal.id === currentGoal.id 
-          ? { ...goal, steps: updatedSteps } 
-          : goal
-      );
-    });
-    
-    // Call API to update steps
     updateStepsMutation.mutate({
-      goalId: currentGoal.id!,
+      goalId,
       steps: updatedSteps
     });
-    
-    // Find the step that was toggled for the toast message
-    const stepIndex = currentGoal.steps.findIndex(s => s.id === stepId);
-    const stepNumber = stepIndex + 1;
-    const isCompleted = !currentGoal.steps[stepIndex].completed;
-    
-    toast({
-      title: isCompleted ? "Step Completed" : "Step Unchecked",
-      description: `Step ${stepNumber} ${isCompleted ? 'marked as complete' : 'marked as incomplete'}.`,
-    });
   };
 
-  // Calculate progress percentage
-  const calculateProgress = (goal: GoalType) => {
-    if (goal.steps.length === 0) return 0;
-    const completedSteps = goal.steps.filter(step => step.completed).length;
-    return Math.round((completedSteps / goal.steps.length) * 100);
-  };
+  const handleTogglePin =  (goalId: string, currentPinned: boolean) => {
+        pinGoalMutation.mutate({
+        goalId,
+        pinned: !currentPinned
+        })
+   };
 
-  return (
-    <div className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-lg border border-orange-100 p-5 mt-6">
-      <div className="flex items-center justify-between">
-        <div className='flex items-center gap-2'>
-        <Target className="h-6 w-6 text-orange-600" />
-        <h3 className="font-medium text-orange-900">Current Learning Goal</h3>
-        </div>
-        <span className="text-xs text-orange-600 bg-orange-100 py-1 px-2 rounded-full">Focus</span>
-      </div>
-      
-      {!currentGoal ? (
-        // No goal set yet - show entry form
-        <>
-          <p className="text-sm text-orange-800 mt-2 mb-4">
-            Setting a clear learning goal increases your chances of success by 70%.
-          </p>
+  // Render a single goal (expanded or collapsed)
+  const renderGoal = (goal: GoalType, isPinned = false) => {
+    const isExpanded = expandedGoal === goal.id;
+
+    return (
+      <div 
+        key={goal.id} 
+        className="border border-orange-100 rounded-lg bg-amber-50 overflow-hidden mb-3 "
+      >
+        {/* Goal header - always visible */}
+        <div 
+          className={`p-3 flex items-center justify-between ${isPinned ? 'bg-amber-50' : ''}`}
+          onClick={() => toggleGoalExpansion(goal.id!)}
+        >
+          <div className="flex items-center gap-2 flex-1 cursor-pointer">
+            <div className={` px-2 h-8 rounded-full flex items-center justify-center ${
+              goal.pinned ? 'bg-amber-100 text-amber-600' : 'bg-orange-100 text-orange-600'
+            }`}>
+              {calculateProgress(goal)}%
+            </div>
+            <h4 className="font-medium text-orange-900 truncate">
+              {goal.title}
+            </h4>
+            { goal.id === displayedGoal?.id && (
+              <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
+                Focus
+              </span>
+            )}
+          </div>
           
-          <button 
-            onClick={() => openModal()}
-            className="px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-lg text-sm shadow-sm hover:from-orange-600 hover:to-amber-600 transition-all flex items-center gap-2"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
-            </svg>
-            Set Learning Goal
-          </button>
-        </>
-      ) : (
-        // Goal is set - show progress and details
-        <>
-          <div className="mt-3">
-            <h4 className="font-medium text-orange-900">{currentGoal.title}</h4>
-            {currentGoal.description && (
-              <p className="text-sm text-orange-700 mt-1">{currentGoal.description}</p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleTogglePin(goal.id!, goal.pinned || false);
+              }}
+              className={`text-amber-600 hover:text-amber-800 p-1 rounded-full ${goal.pinned ? 'bg-amber-100' : ''}`}
+              title={goal.pinned ? "Unpin" : "Set as focus"}
+            >
+            {goal.pinned ? <Pin size={16} fill="currentColor" /> : <Pin size={16} />}
+            </button>
+            
+            {isExpanded ? (
+              <ChevronUp className="h-5 w-5 text-orange-600 hover:bg-orange-100 rounded-full cursor-pointer" />
+            ) : (
+              <ChevronDown className="h-5 w-5 text-orange-600 hover:bg-orange-100 rounded-full cursor-pointer" />
+            )}
+          </div>
+        </div>
+        
+        {/* Expanded goal content */}
+        {isExpanded && (
+          <div className="px-4 pb-4 border-t border-orange-100 bg-[#fffcf6]">
+            {goal.description && (
+              <p className="text-sm text-orange-700 mt-3">{goal.description}</p>
             )}
 
-            {/* Display target date if available */}
-            {currentGoal.targetDate && (
+            {goal.targetDate && (
               <div className="flex items-center gap-1 text-sm text-orange-800 mt-2">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
-                <span>Target: {new Date(currentGoal.targetDate).toLocaleDateString() }</span>
+                <span>Target: {new Date(goal.targetDate).toLocaleDateString()}</span>
               </div>
             )}
             
-            <div className="flex items-center justify-between mb-2 mt-3">
-              <span className="text-xs text-orange-700">
-                {currentGoal.steps.filter(s => s.completed).length}/{currentGoal.steps.length} steps completed
-              </span>
-              <span className="text-xs font-medium text-orange-800">
-                {calculateProgress(currentGoal)}%
-              </span>
-            </div>
-            
-            <div className="h-1.5 w-full bg-orange-100 rounded-full overflow-hidden">
+            {/* Progress bar */}
+            <div className="h-1.5 w-full bg-orange-100 rounded-full overflow-hidden mt-3">
               <div 
                 className="h-full bg-orange-600 transition-all duration-500"
-                style={{ width: `${calculateProgress(currentGoal)}%` }}
+                style={{ width: `${calculateProgress(goal)}%` }}
               ></div>
             </div>
 
-            {/* Step checklist - Larger size */}
-            <div className="mt-4 max-h-48 overflow-y-auto">
-              {currentGoal.steps.map((step) => (
+            {/* Step checklist */}
+            <div className="mt-3 max-h-48 overflow-y-auto">
+              {goal.steps.map((step) => (
                 <div 
                   key={step.id}
-                  className="flex items-start gap-2.5 py-2.5 border-b border-orange-100 last:border-0"
+                  className="flex items-start gap-2.5 py-2 border-b border-orange-100 last:border-0"
                 >
                   <button 
-                    onClick={() => toggleStepCompletion(step.id)}
+                    onClick={() => toggleStepCompletion(goal.id!, step.id)}
                     className="mt-0.5 flex-shrink-0 text-orange-600"
                   >
                     {step.completed ? (
-                      <CheckCircle2 className="h-5 w-5" /> // Increased from h-4 w-4
+                      <CheckCircle2 className="h-5 w-5" />
                     ) : (
-                      <Circle className="h-5 w-5" /> // Increased from h-4 w-4
+                      <Circle className="h-5 w-5" />
                     )}
                   </button>
                   <div 
-                    className={`text-sm ${step.completed ? 'text-orange-500 line-through' : 'text-orange-800'}`} // Increased from text-xs
+                    className={`text-sm ${step.completed ? 'text-orange-500 line-through' : 'text-orange-800'}`}
                   >
                     {step.text}
                   </div>
@@ -362,17 +425,24 @@ export function LearningGoal() {
               ))}
             </div>
 
+            {/* Action buttons */}
             <div className="flex justify-end mt-3 pt-2">
               <div className="flex gap-3">
                 <button
-                  onClick={() => openModal(true)} 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openModal(true, goal);
+                  }} 
                   className="text-xs text-orange-600 hover:text-orange-800"
                 >
                   Edit
                 </button>
-                <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
+                <AlertDialog open={isDeleteAlertOpen}>
                   <AlertDialogTrigger asChild>
-                    <button className="text-xs text-orange-600 hover:text-orange-800">
+                    <button 
+                      onClick={(e) => setIsDeleteAlertOpen(true)}
+                      className="text-xs text-orange-600 hover:text-orange-800"
+                    >
                       Delete
                     </button>
                   </AlertDialogTrigger>
@@ -384,32 +454,141 @@ export function LearningGoal() {
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-                      
-                      {/* Replace your action button with this */}
-                      {isDeleting ? (
-                        <Button disabled className="bg-red-500 text-white">
-                          <ReloadIcon className="mr-2 h-4 w-4 animate-spin" />
-                          Deleting...
-                        </Button>
-                      ) : (
-                        <AlertDialogAction 
-                          onClick={handleDeleteGoal}
-                          className="bg-red-500 hover:bg-red-600 text-white"
-                        >
-                          Delete
-                        </AlertDialogAction>
-                      )}
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={async () => {
+                            await handleDeleteGoal(goal.id!)
+                            setIsDeleteAlertOpen(false);
+                        }}
+                        className="bg-red-500 hover:bg-red-600 text-white"
+                      >
+                        {isDeleting ? (
+                          <>
+                            <ReloadIcon className="mr-2 h-4 w-4 animate-spin" />
+                            Deleting...
+                          </>
+                        ) : (
+                          "Delete"
+                        )}
+                      </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
               </div>
             </div>
           </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-lg border border-orange-100 p-5 mt-6">
+      <div className="flex items-center justify-between mb-4">
+        <div className='flex items-center gap-2'>
+          <Target className="h-6 w-6 text-orange-600" />
+          <h3 className="font-medium text-orange-900">Learning Goals</h3>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <Button 
+            onClick={() => setShowAllGoals(!showAllGoals)}
+            variant="outline"
+            size="sm"
+            className="text-orange-700 border-orange-200"
+          >
+            {showAllGoals ? (
+              <>
+                <ChevronUp className="mr-1 h-4 w-4" />
+                Collapse
+              </>
+            ) : (
+              <>
+                <ChevronDown className="mr-1 h-4 w-4" />
+                View All Goals
+              </>
+            )}
+          </Button>
+          
+          <Button 
+            onClick={() => openModal()}
+            className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
+            size="sm"
+          >
+            <Plus className="h-4 w-4 mr-1" />
+            Add Goal
+          </Button>
+        </div>
+      </div>
+      
+      {isGoalsLoading ? (
+        <div className="flex justify-center py-10">
+          <ReloadIcon className="h-8 w-8 animate-spin text-orange-500" />
+        </div>
+      ) : (
+        <>
+          {/* No goals state */}
+          {(!goals || goals.length === 0) && (
+            <div className="text-center py-8">
+              <p className="text-sm text-orange-800 mb-4">
+                Setting clear learning goals increases your chances of success by 70%.
+              </p>
+              <Button 
+                onClick={() => openModal()}
+                className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Set Your First Goal
+              </Button>
+            </div>
+          )}
+          
+          {/* Display pinned goal (if any) when not showing all */}
+          {!showAllGoals && displayedGoal && (
+            <div>
+              {renderGoal(displayedGoal, displayedGoal === pinnedGoal)}
+            </div>
+          )}
+          
+          {/* All goals scrollable section */}
+          {showAllGoals && goals.length > 0 && (
+            <div className="flex flex-col h-[450px]">
+              <ScrollArea 
+                className="flex-grow pr-4"
+              >
+                {goals.map(goal => renderGoal(goal))}
+              </ScrollArea>
+              
+              {/* Fixed pagination container - always shown */}
+              <div className="flex justify-between items-center mt-4 pt-2 border-t border-orange-100 h-[40px]">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="border-amber-200 text-amber-700"
+                >
+                  Previous
+                </Button>
+                
+                <span className="text-sm text-amber-700">Page {currentPage}</span>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => p + 1)}
+                  disabled={!data?.hasMore}
+                  className="border-amber-200 text-amber-700"
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </>
       )}
       
-      {/* Modal for creating/editing goals with steps */}
+      {/* Modal for creating/editing goals */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
@@ -442,7 +621,6 @@ export function LearningGoal() {
               />
             </div>
             
-            {/* Add target date field */}
             <div className="space-y-2">
               <label htmlFor="targetDate" className="text-sm font-medium text-gray-700">Target Completion Date (Optional)</label>
               <Input
@@ -467,7 +645,7 @@ export function LearningGoal() {
                       value={step.text}
                       onChange={(e) => handleStepChange(step.id, e.target.value)}
                       placeholder={`Step ${index + 1}`}
-                      className="flex-grow text-sm py-5" // Increased padding and text size
+                      className="flex-grow text-sm py-5"
                       data-step-id={step.id}
                     />
                     
@@ -475,9 +653,9 @@ export function LearningGoal() {
                       <button
                         type="button"
                         onClick={() => removeStep(step.id)}
-                        className="p-2 bg-red-50 text-red-500 rounded-md hover:bg-red-100" // Increased padding
+                        className="p-2 bg-red-50 text-red-500 rounded-md hover:bg-red-100"
                       >
-                        <X className="h-5 w-5" /> {/* Increased from h-4 w-4 */}
+                        <X className="h-5 w-5" />
                       </button>
                     )}
                   </div>
@@ -498,7 +676,6 @@ export function LearningGoal() {
                 Cancel
               </Button>
               
-              {/* Replace your submit button with this */}
               {isCreating || isUpdating ? (
                 <Button disabled className="bg-gradient-to-r from-orange-500 to-amber-500">
                   <ReloadIcon className="mr-2 h-4 w-4 animate-spin" />
