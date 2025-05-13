@@ -110,9 +110,109 @@ export async function getcollectionsByUserId(userId: string) {
       LEFT JOIN videos v ON f.id = v.collection_id
       WHERE f.user_id = ${userId}
       GROUP BY f.id, f.title, f.description, f.created_at
-      ORDER BY f.created_at ASC
+      ORDER BY f.created_at DESC
   `;
 }
+
+
+export async function getPaginatedCollectionsByUserId(userId: string, page: number = 1, limit: number = 12,searchTerm: string = '',sortBy: string = 'recent') {
+  // Calculate offset based on page and limit
+  const offset = (page - 1) * limit;
+  
+  // Build SQL query dynamically based on conditions
+  let query = `
+    SELECT 
+      f.id, 
+      f.title, 
+      f.description, 
+      f.created_at,
+      f.pinned,
+      COUNT(v.id)::integer as "videoCount"
+    FROM collections f
+    LEFT JOIN videos v ON f.id = v.collection_id
+    WHERE f.user_id = $1
+  `;
+  
+  // Add search condition if needed
+  if (searchTerm) {
+    query += ` AND (LOWER(f.title) LIKE LOWER($2) OR LOWER(f.description) LIKE LOWER($2))`;
+  }
+  
+  // Add grouping
+  query += ` GROUP BY f.id, f.title, f.description, f.created_at, f.pinned`;
+  
+  // Add sort order
+  switch (sortBy) {
+    case 'a-z':
+      query += ` ORDER BY f.title ASC`;
+      break;
+    case 'z-a':
+      query += ` ORDER BY f.title DESC`;
+      break;
+    case 'oldest':
+      query += ` ORDER BY f.created_at ASC`;
+      break;
+    case 'recent':
+    default:
+      query += ` ORDER BY f.created_at DESC`;
+      break;
+  }
+  
+  // Add pagination
+  query += ` LIMIT $${searchTerm ? 3 : 2} OFFSET $${searchTerm ? 4 : 3}`;
+  // Set up parameters
+  const params = searchTerm ? [userId, `%${searchTerm}%`, limit, offset] : [userId, limit, offset];
+  // Get paginated collections
+  const collections = await sql.query(query, params);
+  
+  // Build count query
+  let countQuery = `
+    SELECT COUNT(DISTINCT f.id) as total
+    FROM collections f
+    WHERE f.user_id = $1
+  `;
+  
+  // Add search condition if needed
+  if (searchTerm) {
+    countQuery += ` AND (LOWER(f.title) LIKE LOWER($2) OR LOWER(f.description) LIKE LOWER($2))`;
+  }
+  
+  // Get total count
+  const countParams = searchTerm ? [userId, `%${searchTerm}%`] : [userId];
+  const totalCount = await sql.query(countQuery, countParams);
+
+  const pinnedCollectionQuery = `
+  SELECT 
+    f.id, 
+    f.title, 
+    f.description, 
+    f.created_at,
+    f.pinned,
+    COUNT(v.id)::integer as "videoCount"
+  FROM collections f
+  LEFT JOIN videos v ON f.id = v.collection_id
+  WHERE f.user_id = $1 AND f.pinned = true
+  GROUP BY f.id, f.title, f.description, f.created_at, f.pinned
+  LIMIT 1
+`;
+const pinnedResult = await sql.query(pinnedCollectionQuery, [userId]);
+const pinnedCollection = pinnedResult.rows.length > 0 ? pinnedResult.rows[0] : null;
+  
+  // Safely access total count and row count with nullish coalescing
+  const total = parseInt(totalCount.rows[0]?.total ?? '0');
+  const rowCount = collections.rowCount ?? 0;
+  
+  return {
+    pinnedCollection,
+    collections: collections.rows,
+    total: total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+    hasMore: offset + rowCount < total
+  };
+}
+
 
 export async function createcollection(userId: string, title: string, description: string | null) {
     return await sql`
@@ -202,7 +302,7 @@ export async function savecollectionNotes(collectionId: string, notes: string) {
 
 // learning goal queries
 
-// Add these functions to your existing db.ts file
+
 
 // Get all goals for a user
 export async function getGoalsByUserIdPaginated(userId: string, page: number = 1) {
@@ -423,25 +523,132 @@ export async function getVideoById(videoId: string, collectionId: string, userId
 export async function getVideosByCollection(collectionId: string, userId: string) {
   return await sql`
       SELECT 
-          v.id, 
-          v.title, 
-          v.description, 
-          v.created_at,
-          v.youtube_video_id,
-          v.pinned,
-          CASE WHEN q.id IS NOT NULL THEN
-            jsonb_build_object(
-              'submitted', q.submitted,
-              'score', q.score
-            )
-          ELSE NULL END as quiz
-      FROM videos v
-      LEFT JOIN quiz q ON v.id = q.video_id
-      WHERE v.collection_id = ${collectionId} 
-      AND v.user_id = ${userId}
-      ORDER BY v.created_at ASC
+          id, 
+          title, 
+          description, 
+          created_at,
+          youtube_video_id,
+          pinned,
+          duration_minutes as "durationMinutes"
+      FROM videos
+      WHERE collection_id = ${collectionId} 
+      AND user_id = ${userId}
+      ORDER BY created_at DESC
   `;
 }
+
+export async function getPaginatedVideosByCollection(
+  collectionId: string, 
+  userId: string,
+  page: number = 1, 
+  limit: number = 10,
+  searchTerm: string = '',
+  sortBy: string = 'recent'
+) {
+  // Calculate offset
+  const offset = (page - 1) * limit;
+  
+  // Build query
+  let query = `
+    SELECT 
+      id, 
+      title, 
+      description, 
+      created_at,
+      youtube_video_id,
+      pinned,
+      duration_minutes as "durationMinutes"
+    FROM videos v
+    WHERE collection_id = $1 
+    AND user_id = $2
+  `;
+  
+  // Add search condition if needed
+  if (searchTerm) {
+    query += ` AND (LOWER(v.title) LIKE LOWER($3) OR LOWER(v.description) LIKE LOWER($3))`;
+  }
+  
+  // Add sort order
+  switch (sortBy) {
+    case 'a-z':
+      query += ` ORDER BY v.pinned DESC, v.title ASC`;
+      break;
+    case 'z-a':
+      query += ` ORDER BY v.pinned DESC, v.title DESC`;
+      break;
+    case 'recent':
+    default:
+      query += ` ORDER BY v.created_at DESC`;
+      break;
+  }
+  
+  // Add pagination
+  query += ` LIMIT $${searchTerm ? 4 : 3} OFFSET $${searchTerm ? 5 : 4}`;
+  
+  // Set up parameters
+  const params = searchTerm ? 
+    [collectionId, userId, `%${searchTerm}%`, limit, offset] : 
+    [collectionId, userId, limit, offset];
+  
+  // Execute query
+  const videos = await sql.query(query, params);
+  
+  // Build count query for total
+  let countQuery = `
+    SELECT COUNT(*) as total
+    FROM videos v
+    WHERE v.collection_id = $1
+    AND v.user_id = $2
+  `;
+  
+  // Add search condition to count query if needed
+  if (searchTerm) {
+    countQuery += ` AND (LOWER(v.title) LIKE LOWER($3) OR LOWER(v.description) LIKE LOWER($3))`;
+  }
+  
+  // Execute count query
+  const countParams = searchTerm ? 
+    [collectionId, userId, `%${searchTerm}%`] : 
+    [collectionId, userId];
+  const totalCount = await sql.query(countQuery, countParams);
+  
+  // Get pinned video separately
+  const pinnedVideoQuery = `
+  SELECT 
+    v.id, 
+    v.title, 
+    v.description, 
+    v.created_at,
+    v.pinned,
+    v.duration_minutes as "durationMinutes",
+    q.submitted as "quizSubmitted"
+  FROM videos v
+  LEFT JOIN quiz q ON v.id = q.video_id
+  WHERE v.collection_id = $1 
+  AND v.user_id = $2
+  AND v.pinned = true
+  LIMIT 1
+`;
+  
+  const pinnedResult = await sql.query(pinnedVideoQuery, [collectionId, userId]);
+  const pinnedVideo = pinnedResult.rows.length > 0 ? pinnedResult.rows[0] : null;
+  
+  // Calculate pagination metrics
+  const total = parseInt(totalCount.rows[0]?.total ?? '0');
+  const rowCount = videos.rowCount ?? 0;
+  
+  // Return structured response
+  return {
+    pinnedVideo,
+    videos: videos.rows,
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+    hasMore: offset + rowCount < total
+  };
+}
+
 
 export async function getVideoCreationDatesByUser(userId: string) {
   return await sql`

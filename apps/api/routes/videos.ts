@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { getAuth } from "@clerk/express";
-import { getVideoById, getVideosByCollection, createVideo, updateVideo, deleteVideo, getUserById, toggleVideoPinned  } from "../lib/db";
+import { getVideoById, getVideosByCollection, createVideo, updateVideo, deleteVideo, getUserById, toggleVideoPinned, getPaginatedVideosByCollection  } from "../lib/db";
 import { tryCatchWrapper, getVideoDurationFromTranscript,fetchTranscript } from "../lib/utils";
 import { vectorizeYoutubeVideo } from "../services/vectorizeYoutubeVideo";
 import { Pinecone } from "@pinecone-database/pinecone";
@@ -86,6 +86,24 @@ router.get('/', tryCatchWrapper(async (req, res) => {
   
   const videos = await getVideosByCollection(collectionId, userId);
   return res.json(videos?.rows || []);
+}));
+
+
+// GET paginated videos for a collection
+router.get('/paginated', tryCatchWrapper(async (req, res) => {
+  const { userId } = getAuth(req) as { userId: string };
+  const { collectionId } = req.params; // collectionId comes from parent router
+  
+  // Parse query parameters with defaults
+  const page = parseInt(req.query.page as string) || 1;
+  const limit = parseInt(req.query.limit as string) || 10;
+  const searchTerm = (req.query.search as string) || '';
+  const sortBy = (req.query.sort as string) || 'recent';
+  
+  // Get paginated videos
+  const result = await getPaginatedVideosByCollection(collectionId, userId, page, limit,searchTerm,sortBy);
+  
+  return res.status(200).json(result);
 }));
 
 

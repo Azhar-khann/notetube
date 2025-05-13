@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction  } from "express";
-import { getcollectionById, getcollectionsByUserId, createcollection, updatecollection, toggleCollectionPinned, deletecollection, getUserById, getcollectionNotes, savecollectionNotes } from "../lib/db";
+import { getcollectionById, getcollectionsByUserId, createcollection, updatecollection, toggleCollectionPinned, deletecollection, getUserById, getcollectionNotes, savecollectionNotes, getPaginatedCollectionsByUserId } from "../lib/db";
 import { getAuth } from "@clerk/express";
 import { tryCatchWrapper } from "../lib/utils"; 
 
@@ -54,6 +54,25 @@ router.get('/', tryCatchWrapper(async (req, res) => {
    
   const collections = await getcollectionsByUserId(userId);
   return res.status(200).json(collections.rows);
+}));
+
+
+
+// GET paginated collections for the authenticated user
+router.get('/paginated', tryCatchWrapper(async (req, res) => {
+  // Get userId from Clerk auth data
+  const { userId } = getAuth(req) as { userId: string };
+  
+  // Parse query parameters with defaults
+  const page = parseInt(req.query.page as string) || 1;
+  const limit = parseInt(req.query.limit as string) || 12;
+  const searchTerm = (req.query.search as string) || '';
+  const sortBy = (req.query.sort as string) || 'recent';
+  
+  // Get paginated collections
+  const result = await getPaginatedCollectionsByUserId(userId, page, limit, searchTerm, sortBy);
+  
+  return res.status(200).json(result);
 }));
 
 
