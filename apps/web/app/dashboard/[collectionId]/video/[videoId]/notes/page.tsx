@@ -3,7 +3,7 @@ import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { generateNotes, fetchNotes, regenerateNotes } from '@/lib/apicalls';
 import { useToast } from '@/app/external/hooks/use-toast';
-import { EmptyState } from '@/app/components/Emptystate';
+import { EmptyState } from '@/app/components/EmptyState';
 import ContentViewer from '@/app/components/ContentViewer';
 import { LoadingSpinner } from '@/app/components/LoadingSpinner';
 import { useParams } from "next/navigation"

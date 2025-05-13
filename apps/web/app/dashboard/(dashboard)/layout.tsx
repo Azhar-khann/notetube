@@ -1,4 +1,4 @@
-import { Sidebar_customized } from "../../components/Sidebar_customized";
+import { Sidebar_customized } from "../../components/SidebarCustomized";
 import { cn } from "@/lib/utils";
 import { Toaster } from "../../external/components/toaster";
 import { UserProvider } from "@/app/context/userContext";
