@@ -109,8 +109,8 @@ export default function Home() {
             <ContainerScroll
                 titleComponent={
                 <>
-                    <h1 className="text-[13px] mt-8 sm:mt-2 md:mt-0 sm:text-lg md:text-xl lg:text-xl font-medium text-gray-800 w-[95%] sm:w-[90%] mx-auto px-4 sm:px-0">
-                    Organize, understand, and master any YouTube content with your personal AI learning assistant.<br />
+                    <h1 className="text-[13px] mt-8 sm:mt-2 md:mt-0 sm:text-lg md:text-xl lg:text-xl font-normal text-gray-800 w-[95%] sm:w-[90%] mx-auto px-4 sm:px-0">
+                    Transforming <span className='font-bold'>Youtube</span> into a <span className='font-bold bg-gray-100 p-1 rounded-md animate-pulse'>Complete Learning System</span><br />
                     <span  className="text-2xl  md:text-[6rem] font-bold mt-1 leading-none text-black">
                         The Future of <span className="text-red-700">YouTube</span> Learning
                     </span>
@@ -306,12 +306,19 @@ export default function Home() {
             What is <span className="max-w-md rounded-3xl px-2 bg-gradient-to-b from-blue-300 to-pink-300 dark:from-blue-800 dark:to-purple-800 mx-1"> Notetube</span>? 
           </h2>
           <p className="lg:max-w-4xl md:max-w-2xl w-[80%] mt-4 mx-auto text-sm md:text-lg text-neutral-700 dark:text-neutral-400 text-center">
-            Notetube is an <span className="font-semibold text-blue-700">innovative AI-powered platform
-            </span> designed to  revolutionize how you learn from  <span className="text-red-600 font-semibold">YouTube.</span> Our intelligent assistant helps you 
-             <span className="font-semibold text-purple-700"> organize your learning</span>, <span className="font-semibold text-green-700">provides 
-             in-depth explanations</span>  , generates <span className="font-semibold text-green-700">comprehensive notes</span>, creates <span className="font-semibold text-green-700">personalized quizzes</span>, and offers <span className="font-semibold text-green-700">concise summaries</span>. 
-            Whether you&apos;re acquiring new <span className="font-semibold">skills</span>, <span className='font-semibold'>following courses</span>, or exploring diverse topics, Notetube transforms <span className='font-semibold text-blue-500'> passive viewing</span>  into an <span className="font-bold bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">interactive, efficient learning experience</span>.
-            </p>
+            Notetube transforms <span className="text-red-600 font-semibold">YouTube</span> into a <span className="font-bold bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">
+                complete learning system</span> by combining <span className="font-semibold text-purple-700">
+                organizational tools</span> with <span className="font-semibold text-blue-700">AI assistance</span>. Create 
+                <span className='font-semibold text-amber-600'> structured collections</span>, track progress with interactive dashboards, and set learning goals—all 
+                enhanced by <span className="font-semibold text-green-700">AI-generated notes</span>, 
+                <span className="font-semibold text-yellow-700">personalized quizzes</span>, 
+                <span className="font-semibold text-purple-700"> key moment identification</span>, the ability to
+                <span className="font-semibold text-sky-700"> chat about specific video moments</span>, and much more.
+                Whether mastering <span className="font-semibold">skills</span> or <span className="font-semibold">
+                following courses</span>, Notetube turns <span className="font-semibold text-blue-500">
+                passive watching</span> into purposeful, effective learning that helps you retain information 
+                and achieve your goals.
+          </p>
 
         </div>
 
@@ -419,9 +426,28 @@ export default function Home() {
                   </div>
                 </div>
               </div>
+
+              {/*  Video Timestamps */}
+              <div className="bg-white rounded-xl p-6 shadow-lg border border-gray-100 transition-all hover:shadow-xl hover:-translate-y-1">
+                <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-5">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-semibold mb-3">Smart Timestamps</h3>
+                <p className="text-gray-600">
+                  Navigate videos efficiently with AI-generated key moments and timestamps. Click any timestamp to instantly jump to that exact part of the video.
+                </p>
+                <div className="mt-5 pt-5 border-t border-gray-100">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-500">Quick navigation</span>
+                    <span className="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full">Timestamps</span>
+                  </div>
+                </div>
+              </div>
               
               {/* Feature 6 - Get Started */}
-              <div className="bg-gray-900 rounded-xl p-6 shadow-md border border-gray-800 transition-all hover:shadow-lg hover:-translate-y-1 text-white">
+              <div className="bg-gray-900 rounded-xl p-10 shadow-md border border-gray-800 transition-all hover:shadow-lg hover:-translate-y-1 text-white">
                 <h3 className="text-2xl font-semibold mb-3">Ready to transform your learning?</h3>
                 <p className="mb-6 text-gray-300">
                   Join thousands of students who are revolutionizing how they learn from YouTube videos.

@@ -3,9 +3,9 @@ import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { generateSummary, fetchSummary, regenerateSummary } from '@/lib/apicalls';
 import { useToast } from '@/app/external/hooks/use-toast';
-import { EmptyState } from '@/app/components/emptystate';
-import ContentViewer from '@/app/components/contentViewer';
-import { LoadingSpinner } from '@/app/components/loadingSpinner';
+import { EmptyState } from '@/app/components/Emptystate';
+import ContentViewer from '@/app/components/ContentViewer';
+import { LoadingSpinner } from '@/app/components/LoadingSpinner';
 import { useParams } from "next/navigation"
 import { MutationStateManager } from '@/lib/utils';
 

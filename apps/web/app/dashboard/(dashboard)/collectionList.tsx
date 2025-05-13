@@ -5,7 +5,7 @@ import { CollectionCard } from './collectionCard'
 import { updateCollection, deleteCollection, pinCollection } from '@/lib/apicalls'
 import { useToast } from "@/app/external/hooks/use-toast"
 import EmptyCollection from '@/app/components/EmptyCollectionVideoCard'
-import { ListLoading } from '@/app/components/dashboardLoading'
+import { ListLoading } from '@/app/components/DashboardLoading'
 import { collection } from '@/lib/apicalls'
 import { CollectionItem } from './collectionItem'
 

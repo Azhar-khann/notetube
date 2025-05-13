@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import VideoCard from './videoCard'
 import { VideoItem } from './videoItem' // We'll create this component
 import { deleteVideo, updateVideo, Video, pinVideo } from '@/lib/apicalls'
-import { ListLoading } from '@/app/components/dashboardLoading'
+import { ListLoading } from '@/app/components/DashboardLoading'
 import { useToast } from "@/app/external/hooks/use-toast"
 import { useParams } from 'next/navigation';
 import EmptyVideos from '@/app/components/EmptyCollectionVideoCard'

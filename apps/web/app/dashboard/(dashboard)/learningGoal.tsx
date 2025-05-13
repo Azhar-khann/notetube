@@ -99,24 +99,34 @@ export function LearningGoal() {
   const updateStepsMutation = useMutation({
     mutationFn: updateGoalSteps,
     onMutate: async ({ goalId, steps }) => {      
-      // Snapshot the previous value
-      const previousGoals = queryClient.getQueryData(['goals', currentPage]);
-      
-      // Optimistically update to the new value
-      queryClient.setQueryData(['goals', currentPage], (old: GoalType[] = []) => {
-        return old.map(goal => {
-          if (goal.id === goalId) {
-            return { ...goal, steps };
+        // Snapshot the previous value
+        const previousGoals = queryClient.getQueryData(['goals', currentPage]);
+        
+        // Optimistically update to the new value
+        queryClient.setQueryData(['goals', currentPage], (old: {goals: GoalType[], hasMore: boolean}) => {
+          // Check if old.goals exists and is an array
+          if (!old || !old.goals || !Array.isArray(old.goals)) {
+            console.error("Unexpected data structure:", old);
+            return old; // Return unchanged if structure is unexpected
           }
-          return goal;
+          
+          return {
+            ...old,
+            goals: old.goals.map(goal => {
+              if (goal.id === goalId) {
+                return { ...goal, steps };
+              }
+              return goal;
+            })
+          };
         });
-      });
-      
-      // Return context with snapshot for potential rollback
-      return { previousGoals };
+        
+        // Return context with snapshot for potential rollback
+        return { previousGoals };
     },
     onError: (err, variables, context) => {
       // Roll back to the previous state if mutation fails
+      console.error("Step update failed:", err);
       if (context?.previousGoals) {
         queryClient.setQueryData(['goals', currentPage], context.previousGoals);
       }

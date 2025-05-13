@@ -76,6 +76,37 @@ export const fetchCollections = async (): Promise<collection[]> => {
     }
 	return response.json();
 };
+
+
+export interface PaginatedCollectionsResponse {
+    collections: collection[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasMore: boolean;
+}
+  
+export const fetchPaginatedCollections = async (page: number = 1,limit: number = 12,searchTerm: string = '',sortBy: string = 'recent'): Promise<PaginatedCollectionsResponse> => {
+    const token = await getAuthToken();
+    let url = `${baseUrl}/collections/paginated?page=${page}&limit=${limit}`;
+    
+    if (searchTerm) url += `&search=${encodeURIComponent(searchTerm)}`;
+    if (sortBy) url += `&sort=${sortBy}`;
+    
+    const response = await fetch(url, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'Failed to fetch collections');
+    }
+    
+    return response.json();
+};
   
   
 interface UpdatecollectionInput {
@@ -417,8 +448,7 @@ export interface Video {
 	description: string;
 	created_at: string;
     pinned: boolean;
-    quiz: {submitted:boolean, score:number}
-    videoDurationInMinutes?: number
+    videoDurationInMinutes: number
 }
 export const fetchVideos = async (collectionId: string): Promise<Video[]> => {
     const token = await getAuthToken();
@@ -431,6 +461,48 @@ export const fetchVideos = async (collectionId: string): Promise<Video[]> => {
     } 
 	return response.json();
 };
+
+export interface pinnedVideo {
+    id: string;
+    title: string;
+    description: string;
+    created_at: string;
+    pinned: boolean
+    videoDurationInMinutes: number
+    quizSubmitted:boolean
+}
+
+export interface PaginatedVideosResponse {
+  pinnedVideo: pinnedVideo | null;
+  videos: Video[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export const fetchPaginatedVideos = async (collectionId: string,page: number = 1,limit: number = 8,searchTerm: string = '',sortBy: string = 'recent'): Promise<PaginatedVideosResponse> => {
+    const token = await getAuthToken();
+    let url = `${baseUrl}/collections/${collectionId}/videos/paginated?page=${page}&limit=${limit}`;
+    
+    if (searchTerm) url += `&search=${encodeURIComponent(searchTerm)}`;
+    if (sortBy) url += `&sort=${sortBy}`;
+    
+    const response = await fetch(url, {
+        headers: {
+        'Authorization': `Bearer ${token}`
+        }
+    });
+    
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to fetch videos');
+    }
+    
+    return response.json();
+};
+
 
 interface LearningActivity {
     created_at: string;

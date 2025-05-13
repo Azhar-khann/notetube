@@ -1,47 +1,62 @@
 'use client'
 import { AddVideo } from './addVideo';
 import { VideoList } from './videosList';
-import { fetchCollection, fetchUser, fetchVideos, Video } from '@/lib/apicalls';
+import { fetchCollection, fetchUser, fetchPaginatedVideos, PaginatedVideosResponse, Video } from '@/lib/apicalls';
 import UpgradeBanner from "@/app/components/UpgradeBanner";
-import { LimitReachedButton } from "@/app/components/limitReachedButton";
-import { LibrarySquare, PinIcon, Search,  Grid, List, ArrowLeft,GraduationCap } from 'lucide-react';
-import { useQuery } from "@tanstack/react-query";
+import { LimitReachedButton } from "@/app/components/LimitReachedButton";
+import { LibrarySquare, Search, Grid, List, ArrowLeft } from 'lucide-react';
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from 'next/navigation';
-import DashboardLoading from "@/app/components/dashboardLoading";
+import DashboardLoading from "@/app/components/DashboardLoading";
+import { Pagination } from "@/app/components/Pagination";
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/app/external/components/button';
-import NotesCard from './NotesCard'; // Add this import
+import NotesCard from './NotesCard';
+import { PinnedVideo } from './widgets/PinnedVideo';
+import { QuizResults } from './widgets/QuizResults';
+import { EmptySearchResults } from '@/app/components/EmptySearchResults';
 
 export default function Videos() {
+    // UI state
     const [searchTerm, setSearchTerm] = useState('');
     const [sortBy, setSortBy] = useState('recent');
-    const [viewType, setViewType] = useState('grid'); // 'grid' or 'list'
-    const [filteredVideos, setFilteredVideos] = useState<Video[]>([]);
+    const [viewType, setViewType] = useState('grid');
     const [hasEmptySearchResults, setHasEmptySearchResults] = useState(false);
+    
+    // Pagination state
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 12;
+    
     const router = useRouter();
-
-    const { collectionId } = useParams() as { collectionId: string }
+    const queryClient = useQueryClient();  
+    const { collectionId } = useParams() as { collectionId: string };
 
     // Fetch user data
     const { data: user } = useQuery({
         queryKey: ['user'],
-        queryFn: () => fetchUser(),
+        queryFn: fetchUser,
     });
 
     // Fetch collection data
     const { data: collection } = useQuery({
-        queryKey: ['collection'],
-        queryFn: () => fetchCollection(collectionId as string),
+        queryKey: ['collection', collectionId],
+        queryFn: () => fetchCollection(collectionId),
         enabled: !!collectionId
     });
 
-    // Fetch videos for this collection
-    const { data: videos, isLoading: videosLoading } = useQuery({
-        queryKey: ['videos'],
-        queryFn: () => fetchVideos(collectionId),
+    // Fetch paginated videos with search and sort
+    const { data: paginatedData, isLoading: videosLoading } = useQuery<PaginatedVideosResponse>({
+        queryKey: ['videos', 'paginated', collectionId, currentPage, itemsPerPage, searchTerm, sortBy],
+        queryFn: () => fetchPaginatedVideos(collectionId, currentPage, itemsPerPage, searchTerm, sortBy),
         enabled: !!collectionId
     });
+
+    // Extract videos for easier use
+    const videos = paginatedData?.videos || [];
+
+    // Get pinned video directly from the API response
+    const pinnedVideo = paginatedData?.pinnedVideo || null;
 
     // Calculate quiz stats
     const getQuizStats = () => {
@@ -52,57 +67,39 @@ export default function Videos() {
             ? Math.round((quiz.totalScore / quiz.totalQuestionsSubmitted) * 100) 
             : 0;
         
-        return {average,completed: quiz.totalSubmittedQuizzes};
+        return {average, completed: quiz.totalSubmittedQuizzes};
     };
-
-    // Filter and sort videos when data changes
-    useEffect(() => {
-        if (!videos) return;
-        
-        let result = [...videos];
-        
-        // Apply search filter
-        if (searchTerm) {
-            result = result.filter(video => 
-                video.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                video.description?.toLowerCase().includes(searchTerm.toLowerCase())
-            );
-        }
-        
-        const hasSearchWithNoResults = Boolean(searchTerm && result.length === 0);
-        setHasEmptySearchResults(hasSearchWithNoResults);
-        
-        // Apply sorting
-        switch(sortBy) {
-            case 'recent':
-                result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-                break;
-            case 'a-z':
-                result.sort((a, b) => a.title.localeCompare(b.title));
-                break;
-            case 'z-a':
-                result.sort((a, b) => b.title.localeCompare(a.title));
-                break;
-            case 'quiz-score':
-                // Sort by quiz score (highest first)
-                result.sort((a, b) => (b.quiz.score || 0) - (a.quiz.score || 0));
-                break;
-            default:
-                break;
-        }
-        
-        setFilteredVideos(result);
-    }, [videos, searchTerm, sortBy]);
     
-  
+    // Reset to page 1 when search or sort changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, sortBy]);
+
+    // Handle empty search results
+    useEffect(() => {
+        if (paginatedData) {
+            setHasEmptySearchResults(searchTerm !== '' && paginatedData.videos.length === 0);
+        }
+    }, [paginatedData, searchTerm]);
+    
+    // Prefetch next page for smoother UX
+    useEffect(() => {
+        if (paginatedData?.hasMore) {
+            queryClient.prefetchQuery({
+                queryKey: ['videos', 'paginated', collectionId, currentPage + 1, itemsPerPage, searchTerm, sortBy],
+                queryFn: () => fetchPaginatedVideos(collectionId, currentPage + 1, itemsPerPage, searchTerm, sortBy)
+            });
+        }
+    }, [currentPage, itemsPerPage, searchTerm, sortBy, paginatedData?.hasMore, queryClient, collectionId]);
 
     if (!user || !collection) return <DashboardLoading/>
+    
     const { subscription, status, videoCount} = user;
     const title = collection?.title || 'Untitled';
     const truncatedTitle = title.length > 30 ? `${title.slice(0, 22)} .... ${title.slice(-5)}` : title;
     const description = collection?.description || '';
     const truncatedDescription = description.length > 50 ? `${description.slice(0, 50)} .... ${description.slice(-10)}`: description;
-    const pinnedVideo = videos?.find(video => video.pinned);
+    
     const quizStats = getQuizStats();
 
     return (
@@ -129,7 +126,7 @@ export default function Videos() {
                         <div>
                             <h1 className="text-xl sm:text-3xl md:text-4xl font-semibold">{truncatedTitle}</h1>
                             {collection.description && (
-                                <p className="text-gray-500 mt-1">{truncatedDescription }</p>
+                                <p className="text-gray-500 mt-1">{truncatedDescription}</p>
                             )}
                         </div>
                     </div>
@@ -139,8 +136,17 @@ export default function Videos() {
                         <div className="relative group">
                             <input
                                 type="text"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        // Only set searchTerm when Enter is pressed
+                                        setSearchTerm(e.currentTarget.value);
+                                        e.preventDefault();
+                                    } else if (e.key === 'Escape') {
+                                        // Clear search on Escape
+                                        e.currentTarget.value = '';
+                                        setSearchTerm('');
+                                    }
+                                }}
                                 placeholder="Search videos..."
                                 className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-48 md:w-64 transition-all duration-200 group-hover:border-gray-300"
                             />
@@ -149,7 +155,7 @@ export default function Videos() {
 
                         {((subscription === 'free' && videoCount >= 1) || 
                         (subscription === 'pro' && status === 'inactive' && videoCount >= 1)) ? (
-                        <LimitReachedButton subscription={subscription} type="video"/>
+                            <LimitReachedButton subscription={subscription} type="video"/>
                         ) : (
                             <AddVideo />
                         )}
@@ -158,109 +164,19 @@ export default function Videos() {
             </div>
             
             {/* Dashboard Cards Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3  gap-4 mb-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                {/* Use the widget components */}
+                <PinnedVideo pinnedVideo={pinnedVideo} collectionId={collectionId} />
                 
-                
-                {/* Pinned Video Card */}
-                <div className="bg-white rounded-lg border border-amber-200 shadow-sm p-5">
-                    <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-2">
-                            <PinIcon className="h-4 w-4 text-amber-500" />
-                            <h3 className="text-sm font-medium">Pinned Video</h3>
-                        </div>
-                    </div>
-                    
-                    {pinnedVideo ? (
-                        <div 
-                            className="cursor-pointer hover:bg-amber-50 p-3 rounded-md transition-colors border border-amber-100"
-                            onClick={() => {
-                                if (pinnedVideo) {
-                                    router.push(`/dashboard/${collectionId}/video/${pinnedVideo.id}`);
-                                }
-                            }}
-                        >
-                            <h4 className="font-medium truncate">{pinnedVideo.title}</h4>
-                            
-                            {pinnedVideo.description && (
-                                <div className="text-xs text-gray-600 mt-1 line-clamp-2 overflow-hidden">
-                                    {pinnedVideo.description}
-                                </div>
-                            )}
-                            
-                            <div className="flex items-center justify-between mt-2">
-                                <div className="flex gap-1.5">
-                                {pinnedVideo.quiz?.submitted ? (
-                                    <span className="bg-amber-50 text-amber-800 text-xs px-1.5 py-0.5 rounded-full">
-                                        Quiz Completed
-                                    </span>
-                                ) : (
-                                    <span className="bg-gray-100 text-gray-600 text-xs px-1.5 py-0.5 rounded-full">
-                                        Quiz Not Started
-                                    </span>
-                                )}
-                                </div>
-                                <span className="text-xs text-gray-500">
-                                    Added {new Date(pinnedVideo.created_at).toLocaleDateString()}
-                                </span>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="text-center text-gray-400 text-sm py-4">
-                            Pin a video for quick access
-                        </div>
-                    )}
-                </div>
-                
-                {/* Notes Card */}
                 <NotesCard 
                     collectionId={collectionId}
                     notes={collection.collectionNotes || ""}
                 />
                 
-                {/* Quiz Results Card - Updated Labels */}
-                <div className="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-lg p-5 border border-amber-100">
-                    <div className="flex items-center gap-3 mb-3">
-                        <div className="p-2 bg-amber-100 rounded-full">
-                        <GraduationCap className="h-4 w-4 text-amber-600" />
-                        </div>
-                        <h3 className="text-sm font-medium">Quiz Results</h3>
-                    </div>
-                    
-                    {/* Progress indicator */}
-                    <div className="mb-3">
-                        <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs text-gray-600">Overall Success Rate</span>
-                            <span className="text-xs font-medium">{quizStats.average}%</span>
-                        </div>
-                        <div className="w-full bg-amber-100 h-2 rounded-full overflow-hidden">
-                            <div 
-                                className="bg-amber-500 h-full rounded-full transition-all duration-500" 
-                                style={{width: `${quizStats.average}%`}}
-                            ></div>
-                        </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="bg-white bg-opacity-70 p-3 rounded-lg">
-                            <div className="text-2xl font-bold text-gray-800">
-                                {quizStats.average}%
-                            </div>
-                            <div className="text-xs text-gray-500">Success Rate</div>
-                            <div className="text-[10px] text-gray-400 mt-1">
-                                Total correct answers across all quizzes
-                            </div>
-                        </div>
-                        <div className="bg-white bg-opacity-70 p-3 rounded-lg">
-                            <div className="text-2xl font-bold text-gray-800">
-                                {collection?.quiz?.totalSubmittedQuizzes || 0}
-                            </div>
-                            <div className="text-xs text-gray-500">Quizzes Completed</div>
-                            <div className="text-[10px] text-gray-400 mt-1">
-                                Out of {videos?.length || 0} videos
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <QuizResults 
+                    quizStats={quizStats} 
+                    totalVideos={paginatedData?.total || 0} 
+                />
             </div>
                 
             {/* Videos Filtering Controls */}
@@ -268,7 +184,7 @@ export default function Videos() {
                 <h3 className="text-lg font-medium flex items-center gap-2">
                     All Videos
                     <span className="bg-purple-50 text-gray-600 text-xs px-2 py-1 rounded-full">
-                        {filteredVideos.length || 0}
+                        {paginatedData?.total || 0}
                     </span>
                 </h3>
                 
@@ -311,39 +227,39 @@ export default function Videos() {
                 </div>
             </div>
                 
-
             {/* Video List with filtered videos and view type */}
             <div>
                 {hasEmptySearchResults ? (
-                    <div className="py-10 px-4 text-center">
-                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
-                            <Search className="h-8 w-8 text-gray-400" />
-                        </div>
-                        <h3 className="text-lg font-medium text-gray-900 mb-2">No matching videos found</h3>
-                        <p className="text-gray-500 mb-6">
-                            No videos match your search term &ldquo;<span className="font-medium">{searchTerm}</span>&rdquo;.
-                            <br />Try searching with different keywords or clear your search.
-                        </p>
-                        <button 
-                            onClick={() => setSearchTerm('')}
-                            className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                        >
-                            Clear Search 
-                        </button>
-                    </div>
-                ) : (
-                    <VideoList 
-                        videos={filteredVideos} 
-                        viewType={viewType as 'grid' | 'list'}
-                        isLoading={videosLoading}
+                    <EmptySearchResults 
+                        searchTerm={searchTerm}
+                        onClearSearch={() => setSearchTerm('')}
                     />
+                ) : (
+                    <>
+                        <VideoList 
+                            videos={videos} 
+                            viewType={viewType as 'grid' | 'list'}
+                            isLoading={videosLoading}
+                        />
+                        
+                        {/* Pagination Controls */}
+                        {paginatedData && paginatedData.total > 0 && (
+                            <div className="mt-16">
+                                <Pagination
+                                    currentPage={currentPage}
+                                    totalPages={paginatedData.totalPages}
+                                    hasMore={paginatedData.hasMore}
+                                    onPageChange={setCurrentPage}
+                                />
+                            </div>
+                        )}
+                    </>
                 )}
-
             </div>
             
             {/* Upgrade Banner if subscription on free */}
             {subscription.toLowerCase() === 'free' && videoCount >= 1 && (
-                <div className="">
+                <div className="mt-12">
                     <UpgradeBanner type="video" limit={1}/>
                 </div>
             )}
