@@ -8,7 +8,6 @@ export interface PaginationProps {
   hasMore?: boolean;
   onPageChange: (page: number) => void;
   className?: string;
-  variant?: 'default' | 'compact' | 'minimal';
 }
 
 export function Pagination({ 
@@ -17,7 +16,6 @@ export function Pagination({
   hasMore = false,
   onPageChange, 
   className = '',
-  variant = 'default'
 }: PaginationProps) {
   
   if (totalPages <= 1) return null;

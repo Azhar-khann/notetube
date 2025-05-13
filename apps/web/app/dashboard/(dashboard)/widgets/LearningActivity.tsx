@@ -1,12 +1,15 @@
 'use client'
 
+interface LearningActivityItem {
+  created_at: string;
+}
 // Helper for date formatting
 const formatLocalDate = (date: Date): string => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
 interface LearningActivityProps {
-  learningActivity: any[] | undefined;
+  learningActivity: LearningActivityItem[] | undefined;
   isLoading: boolean;
 }
 

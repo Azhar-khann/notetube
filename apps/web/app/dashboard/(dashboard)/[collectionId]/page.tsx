@@ -1,7 +1,7 @@
 'use client'
 import { AddVideo } from './addVideo';
 import { VideoList } from './videosList';
-import { fetchCollection, fetchUser, fetchPaginatedVideos, PaginatedVideosResponse, Video } from '@/lib/apicalls';
+import { fetchCollection, fetchUser, fetchPaginatedVideos, PaginatedVideosResponse } from '@/lib/apicalls';
 import UpgradeBanner from "@/app/components/UpgradeBanner";
 import { LimitReachedButton } from "@/app/components/LimitReachedButton";
 import { LibrarySquare, Search, Grid, List, ArrowLeft } from 'lucide-react';

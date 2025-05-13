@@ -45,7 +45,7 @@ export default function Dashboard() {
     });
     
     // Fetch paginated collections with search and sort
-    const { data: paginatedData, isLoading: collectionsLoading, status:paginatedQueryStatus } = useQuery<PaginatedCollectionsResponse>({
+    const { data: paginatedData, isLoading: collectionsLoading } = useQuery<PaginatedCollectionsResponse>({
         queryKey: ['collections', 'paginated', currentPage, itemsPerPage, searchTerm, sortBy],
         queryFn: () => fetchPaginatedCollections(currentPage, itemsPerPage, searchTerm, sortBy),
 
