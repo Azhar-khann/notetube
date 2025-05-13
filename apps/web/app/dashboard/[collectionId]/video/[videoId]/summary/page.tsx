@@ -84,7 +84,7 @@ export default function Summary() {
 				description='Click the button below to start generating your personalized summary' 
 				loadingText = "Generating Summary..." 
 				buttonText = "Generate Summary"
-				loadingDescription="Please be patient. Summary generation can take anywhere from 30 seconds to 6 minutes, depending on the video length."
+				loadingDescription="Please be patient. Summary generation can take anywhere from 30 seconds to 5 minutes, depending on the video length."
 				/>
 				: 
 				<ContentViewer 

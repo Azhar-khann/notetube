@@ -87,7 +87,7 @@ export default function Notes() {
 				description='Click the button below to start generating your personalized notes' 
 				loadingText = "Generating Notes..." 
 				buttonText = "Generate Notes"
-				loadingDescription="Please be patient. Note generation can take anywhere from 30 seconds to 10 minutes, depending on the video length."
+				loadingDescription="Please be patient. Note generation can take anywhere from 30 seconds to 5 minutes, depending on the video length."
 				/>
 				: 
 				<ContentViewer

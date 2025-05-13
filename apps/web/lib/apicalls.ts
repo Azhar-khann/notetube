@@ -802,7 +802,7 @@ export async function createQuiz({collectionId, videoId, difficulty}: CreateQuiz
 		throw new Error(errorResponse.error);
     } 
 
-    const questions = response.json()
+    const questions = await response.json()
     return questions 
 }
 
@@ -829,7 +829,7 @@ export async function submitQuiz({collectionId, videoId, QuestionAnswers}: Submi
 		throw new Error(errorResponse.error);
     } 
 
-    const questions = response.json()
+    const questions = await response.json()
     return questions 
 
     
@@ -860,7 +860,7 @@ export async function fetchNotes({collectionId, videoId}: fetchNotesInput): Prom
 	    const errorResponse = await response.json();
 		throw new Error(errorResponse.error);
     } 
-	const notes = response.json()
+	const notes = await response.json()
     return notes
 }
 
@@ -880,7 +880,7 @@ export async function generateNotes({collectionId, videoId}: NotesInput) {
 		throw new Error(errorResponse.error);
     } 
 
-    const notes = response.json()
+    const notes = await response.json()
     return notes
 }
 
@@ -899,7 +899,7 @@ export async function regenerateNotes({collectionId, videoId}: RegenerateNotesIn
         const errorResponse= await response.json();
         throw new Error(errorResponse.error);
     }
-    const notes = response.json();
+    const notes = await response.json();
     return notes;
 }
 
@@ -942,7 +942,7 @@ export async function generateSummary({collectionId, videoId}: SummaryInput) {
 		throw new Error(errorResponse.error);
     } 
 
-    const summary = response.json()
+    const summary = await response.json()
     return summary
 }
 
@@ -962,7 +962,7 @@ export async function regenerateSummary({collectionId, videoId}: RegenerateSumma
         const errorResponse = await response.json();
         throw new Error(errorResponse.error);
     }
-    const summary = response.json();
+    const summary = await response.json();
     return summary;
 }
 

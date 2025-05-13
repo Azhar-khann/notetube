@@ -26,7 +26,7 @@ const Loader = ({ type }: LoaderProps) => {
         'Preparing quiz interface'
       ],
       icon: Sparkles,
-      bottomMessage: 'This might take anywhere from 30 seconds to 8 minutes, depending on the video length.'
+      bottomMessage: 'This might take anywhere from 30 seconds to 5 minutes, depending on the video length.'
     }
   }[type];
 
