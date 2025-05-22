@@ -671,7 +671,65 @@ export const createKeypoints = async ({ collectionId, videoId }: FetchKeypointsI
 
 
 
+// timestampNotes
 
+
+// ...existing code...
+
+// Timestamp Notes Types
+export interface TimestampNote {
+  id: string;
+  timestamp: string; 
+  title?: string;
+  content: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+interface FetchTimestampNotesInput {
+  collectionId: string;
+  videoId: string;
+}
+
+export async function fetchTimestampNotes({ collectionId, videoId }: FetchTimestampNotesInput): Promise<TimestampNote[]> {
+  const token = await getAuthToken();
+  const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/timestampNotes`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  
+  if (!response.ok) {
+    const errorResponse = await response.json();
+    throw new Error(errorResponse.error);
+  }
+  
+  return await response.json();
+}
+
+interface SaveTimestampNotesInput {
+  collectionId: string;
+  videoId: string;
+  notes: TimestampNote[];
+}
+
+export async function saveTimestampNotes({ collectionId, videoId, notes }: SaveTimestampNotesInput): Promise<TimestampNote[]> {
+  const token = await getAuthToken();
+  const response = await fetch(`${baseUrl}/collections/${collectionId}/videos/${videoId}/timestampNotes`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify(notes)
+  });
+  
+  if (!response.ok) {
+    const errorResponse = await response.json();
+    console.log("Error response:", errorResponse.error);
+    throw new Error(errorResponse.error);
+  }
+  
+  return await response.json();
+}
 
 
 

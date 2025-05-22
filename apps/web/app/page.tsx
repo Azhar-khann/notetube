@@ -160,8 +160,8 @@ export default function Home() {
                         <div className="flex items-center justify-between mb-2 lg:mb-4">
                             <h3 className="font-semibold text-[9px] sm:text-sm lg:text-base">Key Moments</h3>
                             <div className="flex space-x-1 sm:space-x-2">
-                            <span className="text-[8px] sm:text-[9px] lg:text-xs bg-gray-100 text-gray-800 px-2 py-0.5 rounded-full hidden sm:block ">Moments</span>
-                            <span className="text-[8px] sm:text-[9px] lg:text-xs bg-gray-900 text-white px-2 py-0.5 rounded-full hidden sm:block">Timestamps</span>
+                            <span className="text-[8px] sm:text-[9px] lg:text-xs bg-gray-100 text-gray-800 px-2 py-0.5 rounded-full hidden sm:block ">My Notes</span>
+                            <span className="text-[8px] sm:text-[9px] lg:text-xs bg-gray-900 text-white px-2 py-0.5 rounded-full hidden sm:block">AI Timestamps</span>
                             </div>
                         </div>
                         
@@ -468,7 +468,7 @@ export default function Home() {
 
 
 
-        {/* After the Features Section and before How It Works */}
+        {/* Dashboard */}
         <div className="py-20 bg-white my-24">
         <div className="container mx-auto px-8 xl:px-12">
         <div className="flex flex-col lg:flex-row items-center gap-14">
@@ -613,6 +613,134 @@ export default function Home() {
             </div>
             </div>
         </div>
+        </div>
+        </div>
+
+
+
+
+        {/* Timestamp Notes Feature Highlight */}
+        <div className="py-20 bg-white my-24 bg-[radial-gradient(#f7e9d5_1px,transparent_1px)] [background-size:16px_16px]">
+        <div className="container mx-auto px-4">
+            <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-6xl font-normal mb-4">
+                <span className="bg-gradient-to-r from-amber-900 to-amber-500 bg-clip-text text-transparent">Smart Timestamp Notes</span>
+            </h2>
+            <p className="text-lg sm:text-xl text-gray-600 max-w-3xl mx-auto">
+                Capture important moments with timestamps that link directly to specific video sections
+            </p>
+            </div>
+            
+            <div className="flex flex-col lg:flex-row items-center gap-10 max-w-6xl mx-auto">
+            {/* Left side: Feature showcase */}
+            <div className="lg:w-3/5">
+                <div className="bg-white rounded-xl border border-gray-200 shadow-xl overflow-hidden">
+                
+                {/* Main content area */}
+                <div className="flex flex-col md:flex-row md:w-full">
+                    {/* Video side */}
+                    <div className="md:w-1/2 bg-gray-800 aspect-video flex flex-col gap-4 items-center justify-center">
+                        <div className=" w-12 h-12 bg-red-800 rounded-full flex items-center justify-center mb-1 sm:mb-2 lg:mb-3 hover:bg-red-700 cursor-pointer transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" className=" h-10 w-10" viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
+                            </svg>
+                        </div>
+                        <p className=" text-white text-xs font-medium w-full text-center">
+                            World War II: Key Events and Turning Points
+                        </p>
+                    </div>
+                    
+                    {/* Notes side */}
+                    <div className="md:w-1/2 p-4">
+                    <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-medium text-amber-900 text-sm">Personal Video Notes</h3>
+                        <button className="bg-white text-amber-700 border border-amber-200 hover:bg-amber-100 px-2 py-1 rounded text-xs flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        Add Note
+                        </button>
+                    </div>
+                    
+                    <div className="space-y-3 h-48 overflow-y-auto">
+                        <div className="bg-white border border-gray-200 rounded-lg p-2 hover:shadow-md transition-shadow text-sm">
+                        <div className="flex items-start">
+                            <button className="bg-amber-50 hover:bg-amber-200 text-amber-700 px-2 py-1 rounded text-xs font-mono mr-2 transition-colors">
+                            1:45
+                            </button>
+                            <div className="flex-1">
+                            <h4 className="font-medium text-gray-800 text-xs">Outbreak of the War</h4>
+                            <p className="text-gray-700 text-xs">Germany&apos;s invasion of Poland in September 1939 and the subsequent declarations of war...</p>
+                            </div>
+                        </div>
+                        </div>
+                        
+                        <div className="bg-white border border-gray-200 rounded-lg p-2 hover:shadow-md transition-shadow text-sm">
+                        <div className="flex items-start">
+                            <button className="bg-amber-50 hover:bg-amber-200 text-amber-700 px-2 py-1 rounded text-xs font-mono mr-2 transition-colors">
+                            12:37
+                            </button>
+                            <div className="flex-1">
+                            <h4 className="font-medium text-gray-800 text-xs">Pearl Harbor Attack</h4>
+                            <p className="text-gray-700 text-xs">Japan&apos;s surprise attack on Pearl Harbor and how it brought the United States into the war...</p>
+                            </div>
+                        </div>
+                        </div>
+                        
+                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 shadow-md transition-shadow text-sm">
+                        <div className="flex items-start">
+                            <button className="bg-amber-100 hover:bg-amber-200 text-amber-700 px-2 py-1 rounded text-xs font-mono mr-2 transition-colors">
+                            21:53
+                            </button>
+                            <div className="flex-1">
+                            <h4 className="font-medium text-gray-800 text-xs">D-Day Invasion</h4>
+                            <p className="text-gray-700 text-xs">The Allied invasion of Normandy and its significance as a major turning point in the war...</p>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+                </div>
+                
+            </div>
+            
+            {/* Right side: Feature description */}
+            <div className="lg:w-2/5 mt-10 lg:mt-0">
+                <h3 className="text-2xl font-bold mb-4">Never Lose Important Moments</h3>
+                <p className="text-gray-600 mb-6">
+                Our timestamp notes feature lets you capture and organize key moments from any video, creating a personalized study guide that enhances your learning experience.
+                </p>
+                
+                <div className="space-y-6">
+                
+                <div className="flex items-start">
+                    <div className="mr-4 p-2 bg-amber-100 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    </div>
+                    <div>
+                    <h4 className="font-semibold text-lg mb-1">Personalized Study Guide</h4>
+                    <p className="text-gray-600">Create custom notes for each timestamp to document key insights, questions, or reminders in your own words.</p>
+                    </div>
+                </div>
+
+                <div className="flex items-start">
+                    <div className="mr-4 p-2 bg-amber-100 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    </div>
+                    <div>
+                    <h4 className="font-semibold text-lg mb-1">Instant Navigation</h4>
+                    <p className="text-gray-600">Click any timestamp to instantly jump to that exact moment in the video.</p>
+                    </div>
+                </div>
+                
+                </div>
+            </div>
+            </div>
         </div>
         </div>
 

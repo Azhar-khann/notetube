@@ -99,7 +99,7 @@ export default function ContactPage() {
           <div className="text-center mb-8">
             <h2 className="text-2xl font-bold text-gray-900">Contact Us</h2>
             <p className="mt-2 text-sm text-gray-600">
-              We&apos;d love to hear from you. Send us a message and we&apos;ll respond as soon as possible.
+              I&apos;d love to hear from you. Send us a message and I&apos;ll respond as soon as possible.
             </p>
           </div>
 

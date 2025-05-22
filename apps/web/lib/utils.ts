@@ -16,7 +16,22 @@ export function formatDate(date: Date): string {
 }
 
 
-
+export const timeStringToSeconds = (timeString: string): number => {
+  // Handle pure number strings
+  if (/^\d+$/.test(timeString)) {
+    return parseInt(timeString);
+  }
+  
+  const parts = timeString.split(':').map(Number);
+  if (parts.length === 3) {
+    return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  } else if (parts.length === 2) {
+    return parts[0] * 60 + parts[1];
+  } else if (parts.length === 1 && !isNaN(parts[0])) {
+    return parts[0];
+  }
+  return 0;
+};
 
 
 
