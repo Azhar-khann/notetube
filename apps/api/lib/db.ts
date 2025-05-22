@@ -741,6 +741,45 @@ export async function saveKeypoints(videoId: number, keypoints: unknown) {
 
 
 
+// timestamp Notes
+
+// Get all timestamped notes for a video
+export async function getTimestampNotes(videoId: string) {
+  const result = await sql`
+    SELECT notes
+    FROM timestamp_notes
+    WHERE video_id = ${videoId}
+  `;
+  
+  return result.rows[0]?.notes
+}
+
+
+export interface TimestampNote {
+  id: string;
+  timestamp: number; 
+  title?: string;
+  content: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+
+// Save all timestamped notes for a video
+export async function saveTimestampNotes(videoId: string, notes: TimestampNote[]) {
+  return await sql`
+    INSERT INTO timestamp_notes (video_id, notes, last_updated)
+    VALUES (${videoId}, ${JSON.stringify(notes)}, CURRENT_TIMESTAMP)
+    ON CONFLICT (video_id) 
+    DO UPDATE SET 
+      notes = ${JSON.stringify(notes)},
+      last_updated = CURRENT_TIMESTAMP
+    RETURNING notes
+  `;
+}
+
+
+
 
 
 // messages

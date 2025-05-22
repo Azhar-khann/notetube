@@ -12,7 +12,8 @@ import summaryRouter from './routes/summary'
 import cors from 'cors';
 import { requireAuth } from '@clerk/express'
 import goalsRouter from './routes/learningGoals';
-import webhooksRouter from './routes/webhooks';
+import webhooksRouter from './routes/webhooks'; 
+import timestampNotesRouter from './routes/timestampNotes';
  
 const app = express();
 
@@ -44,6 +45,7 @@ app.use('/goals', goalsRouter);
 app.use('/collections', collectionsRouter);
 app.use('/collections/:collectionId/videos', videosRouter);
 app.use('/collections/:collectionId/videos/:videoId/keypoints', keypointsRouter);
+app.use('/collections/:collectionId/videos/:videoId/timeStampNotes', timestampNotesRouter);
 app.use('/collections/:collectionId/videos/:videoId/messages', messagesRouter);
 app.use('/collections/:collectionId/videos/:videoId/quiz', quizRouter);
 app.use('/collections/:collectionId/videos/:videoId/notes', notesRouter);
