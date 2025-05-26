@@ -15,6 +15,12 @@ const PricingComponent = () => {
     <>
     <Navbar/>
     <div className="max-w-6xl mx-auto p-8 mt-16 mb-12">
+      {/* Pricing Header */}
+      <div className="text-center mb-12">
+        <h1 className="text-5xl font-bold text-gray-900 mb-4">Pricing</h1>
+        <p className="text-lg text-gray-600">Choose the plan that fits your learning needs</p>
+      </div>
+
       <div className="flex flex-col md:flex-row gap-16">
         {/* Free Plan */}
         <div className="flex-1 rounded-2xl overflow-hidden">
@@ -94,7 +100,7 @@ const PricingComponent = () => {
             <div className="p-8 border-b border-gray-800">
               <h3 className="font-bold text-2xl mb-2">Pro Plan</h3>
               <div className="flex items-baseline">
-                <span className="text-4xl font-bold">$9</span>
+                <span className="text-4xl font-bold">$14</span>
                 <span className="text-gray-400 ml-2">/month</span>
               </div>
               <p className="mt-4 text-gray-400">Organize your learning journey</p>

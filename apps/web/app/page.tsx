@@ -299,7 +299,7 @@ export default function Home() {
 
 
 
-       {/* WHat is Notetube */}
+       {/* What is Notetube */}
         <div className="flex items-center justify-center w-full flex-col px-4 mt-20 mb-25" id="Whatisnotetube">
           
           <h2 className=" text-center bg-gradient-to-b  to-neutral-700 dark:from-neutral-600 dark:to-white text-4xl md:text-6xl lg:text-7xl font-sans py-2 md:py-10 relative z-20 font-bold tracking-tight">
@@ -311,7 +311,7 @@ export default function Home() {
                 organizational tools</span> with <span className="font-semibold text-blue-700">AI assistance</span>. Create 
                 <span className='font-semibold text-amber-600'> structured collections</span>, track progress with interactive dashboards, and set learning goals—all 
                 enhanced by <span className="font-semibold text-green-700">AI-generated notes</span>, 
-                <span className="font-semibold text-yellow-700">personalized quizzes</span>, 
+                <span className="font-semibold text-yellow-700"> personalized quizzes</span>, 
                 <span className="font-semibold text-purple-700"> key moment identification</span>, the ability to
                 <span className="font-semibold text-sky-700"> chat about specific video moments</span>, and much more.
                 Whether mastering <span className="font-semibold">skills</span> or <span className="font-semibold">
@@ -806,7 +806,7 @@ export default function Home() {
                   <div className="flex flex-wrap gap-3">
                     <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center text-sm">
                       <FolderOpen className="h-4 w-4 text-yellow-500 mr-2" />
-                      Machine Learning
+                      History 101
                     </div>
                     <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center text-sm">
                       <FolderOpen className="h-4 w-4 text-green-500 mr-2" />

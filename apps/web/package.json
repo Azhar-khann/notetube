@@ -32,6 +32,7 @@
     "@tsparticles/slim": "^3.5.0",
     "@types/katex": "^0.16.7",
     "@types/mermaid": "^9.2.0",
+    "@vercel/analytics": "^1.5.0",
     "better-react-mathjax": "^2.1.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
