@@ -56,7 +56,6 @@ export async function generateMapReduceSummary(transcript: string): Promise<stri
     modelName: "gpt-4o-mini",
   });
 
-  // Reduce chunk size for more focused summaries
   const textSplitter = new RecursiveCharacterTextSplitter({
     chunkSize: 20000,
     chunkOverlap: 200
@@ -92,15 +91,15 @@ export async function generateMapReduceSummary(transcript: string): Promise<stri
     inputVariables: ["text"]
   });
 
-  // Create the map-reduce chain without explicitly passing a fallback for "summaries".
+    // Load the summarization chain with map-reduce strategy
   const chain = loadSummarizationChain(llm, {
     type: "map_reduce",
-    verbose: false,  // Enable verbose logging for debugging
+    verbose: false,  
     combineMapPrompt: combineMapPrompt,
     combinePrompt: combinePrompt
   });
 
-  // Invoke the chain with only the input documents.
+
   // The chain will internally generate the array of summaries for the combine step.
   const result = await chain.invoke({
     input_documents: docs
@@ -242,34 +241,6 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
     • Instead, target questions on concepts, methods, and technical details discussed in the video.
     • Follow the examples below as guidance:
 
-    EXAMPLES:
-
-    For Beginner level:
-    1. "Which of the following best describes a variable in programming?"
-       Choices: 
-          0: "A storage for data values"
-          1: "A fixed output value"
-          2: "A type of loop structure"
-          3: "None of the above"
-       Correct Answer: 0
-
-    For Intermediate level:
-    2. "What is the primary advantage of using functions in programming?"
-       Choices:
-          0: "They allow for modular code reuse"
-          1: "They increase the overall code length"
-          2: "They store global variables"
-          3: "They automatically debug code"
-       Correct Answer: 0
-
-    For Advanced level:
-    3. "How does closure in JavaScript contribute to better module design?"
-       Choices:
-          0: "By allowing functions to access variables from an outer function even after that function has executed"
-          1: "By enabling variable hoisting in block scopes"
-          2: "By enforcing strict type-checking at runtime"
-          3: "By simplifying asynchronous operations"
-       Correct Answer: 0
 
     STRICT FORMATTING RULES:
     • Generate exactly ${maxQuestions} questions (no more, no less).
@@ -308,7 +279,6 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
     Incorporate the video summary, key topics, and technical details above to generate challenging and well-structured quiz questions at the ${difficulty} level.
     `;
 
-    // Call LLM with the updated prompts as before...
     const llmQuiz = new ChatOpenAI({
       modelName: "gpt-4.1-mini",
       temperature:0.5
@@ -327,7 +297,7 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
       throw new Error("Failed to parse quiz questions from LLM response: " + err);
     }
 
-    // Add validation and fixing of KaTeX math formatting
+    // validation and fixing of KaTeX math formatting
     const validatedQuestions = await validateAndFixQuizMath(questions);
  
 
@@ -339,7 +309,7 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
     return validatedQuestions;
 }
 
-// Add this new function for validation
+// function for validation
 async function validateAndFixQuizMath(questions: any[]): Promise<any[]> {
     const llmValidator = new ChatOpenAI({
       modelName: "gpt-4o-mini",
