@@ -17,7 +17,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
             {/* Right Content Area: Scrollable */}
             <div className="flex-1 overflow-y-auto">
-            <div className="p-2 md:p-10 rounded-tl-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 min-h-screen bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px]">
+            <div className="p-2 md:p-10 bg-white min-h-screen bg-[radial-gradient(#eeeeee_1px,transparent_1px)] [background-size:16px_16px]">
                 {children}
             </div>
             </div>

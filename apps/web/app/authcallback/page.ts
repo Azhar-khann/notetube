@@ -1,5 +1,4 @@
-
-import { redirectToStripeCheckout } from "@/lib/stripe";
+import { redirectToLemonSqueezyCheckout } from "@/lib/lemonsqueezy";
 import { redirect } from "next/navigation";
 import { auth } from '@clerk/nextjs/server'
 
@@ -12,12 +11,12 @@ export default async function AuthCallback({ searchParams }: Props) {
     const { userId } = await auth()
 
     // Get the subscription intent from URL parameters
-    if (plan.toLocaleLowerCase() === 'pro') {
+    if (plan.toLowerCase() === 'pro') {
         if (!userId) {
             redirect("/login");
         }
-        const stripeUrl = await redirectToStripeCheckout({userId})
-        redirect(stripeUrl as string)
+        const checkoutUrl = await redirectToLemonSqueezyCheckout({userId})
+        redirect(checkoutUrl as string)
     }
 
     // Default redirect to dashboard

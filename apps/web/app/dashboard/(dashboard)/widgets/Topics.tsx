@@ -69,9 +69,7 @@ export const Topics = ({ collections }: TopicsProps) => {
               >
                 {collection.title.length > 35 ? 
                 `${collection.title.slice(0, 25)}...${collection.title.slice(-5)}`
-                : collection.title} 
-                ({collection.videocount} 
-                {collection.videocount === 1 ? 'video' : 'videos'})
+                : collection.title} ({collection.videocount} {collection.videocount === 1 ? 'video' : 'videos'})
               </span>
             );
           })

@@ -92,7 +92,7 @@ export default function Dashboard() {
         <div className="mb-10">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex items-center gap-4">
-                <div className="p-3 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl shadow-sm">
+                <div className="p-3 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
                 <BookOpen className="w-7 h-7 text-blue-600" />
                 </div>
                 <div>

@@ -1,41 +1,40 @@
 'use client'
 import React from 'react';
 import { CreditCard, Mail, Calendar, Crown, UserCheck, Zap, AlertCircle } from 'lucide-react';
-import { stripeBillingPortal } from '@/lib/stripe';
+import { lemonSqueezyBillingPortal, redirectToLemonSqueezyCheckout } from '@/lib/lemonsqueezy';
 import { useQuery } from '@tanstack/react-query';
 import { fetchUser } from '@/lib/apicalls';
 import { useAuth } from '@clerk/nextjs'
-import { redirectToStripeCheckout } from "@/lib/stripe";
-
+import ProfileSkeleton from './ProfileSkeleton';
 
 export default function ProfileComponent() {
-
     const {userId } = useAuth()
 
-    const { data: user } = useQuery({
+    const { data: user, isLoading } = useQuery({
         queryKey: ['userprofile'],
         queryFn: () => fetchUser(),
 
     });
 
+    if (isLoading) return <ProfileSkeleton />;
     if (!user) return null;
 
     const isProUser = user.subscription.toLowerCase() === 'pro';
     const isActiveSubscription = user.status.toLowerCase() === 'active';
     const isCancelledSubscription = user.status.toLowerCase() === 'cancelled';
     const isInactiveSubscription = user.status.toLowerCase() === 'inactive';
-    const stripeCustomerId = user.stripe_customer_id;
-    // if stripeCustomerId is not null, user has  paid before
-    const hasPaidBefore = stripeCustomerId !== null;
+    const lemonSqueezyCustomerId = user.lemonsqueezy_customer_id;
+    // if lemonSqueezyCustomerId is not null, user has paid before
+    const hasPaidBefore = lemonSqueezyCustomerId !== null;
 
     async function handleBillingPortal() {
-        const stripeBillingPortalUrl = await stripeBillingPortal(stripeCustomerId) as string 
-        window.location.href = stripeBillingPortalUrl
+        const billingPortalUrl = await lemonSqueezyBillingPortal(lemonSqueezyCustomerId) as string 
+        window.location.href = billingPortalUrl
     };
 
     async function upgradeToPro() {
-        const stripeUrl = await redirectToStripeCheckout({userId:userId!})
-        window.location.href = stripeUrl as string
+        const checkoutUrl = await redirectToLemonSqueezyCheckout({userId:userId!})
+        window.location.href = checkoutUrl as string
     }
 
     const getDisplayName = (firstName?: string, lastName?: string) => {
@@ -106,7 +105,7 @@ export default function ProfileComponent() {
                         </h2>
 
                         <div className="mt-3 flex items-center gap-2">
-                            <div className={`flex items-center ${getPlanBadgeStyle()} text-white px-4 py-1.5 rounded-full text-sm font-medium shadow-md`}>
+                            <div className={`flex items-center ${getPlanBadgeStyle()} text-white px-4 py-1.5 rounded-full text-sm font-medium shadow-md capitalize`}>
                                 {isActiveSubscription ? <Crown className="h-4 w-4 mr-1" /> : 
                                  isInactiveSubscription ? <AlertCircle className="h-4 w-4 mr-1" /> :
                                  <Zap className="h-4 w-4 mr-1" />}

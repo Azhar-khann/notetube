@@ -3,7 +3,7 @@ import React from 'react';
 import { Button } from '../external/components/button';
 import { Folder, Files } from "lucide-react";
 import { useQuery } from '@tanstack/react-query';
-import { redirectToStripeCheckout } from '@/lib/stripe';
+import { redirectToLemonSqueezyCheckout } from '@/lib/lemonsqueezy';
 import { useAuth } from '@clerk/nextjs'
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -34,8 +34,8 @@ const UpgradeBanner = ({ type, limit }: UpgradeBannerProps) => {
     async function upgradeToPro() {
         try {
           setIsLoading(true);
-          const stripeUrl = await redirectToStripeCheckout({userId:userId!})
-          window.location.href = stripeUrl as string;
+          const checkoutUrl = await redirectToLemonSqueezyCheckout({userId:userId!})
+          window.location.href = checkoutUrl as string;
         } catch (error) {
           console.error('Error upgrading to pro:', error);
           setIsLoading(false);
