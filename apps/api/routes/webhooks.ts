@@ -1,11 +1,12 @@
 import { Router } from "express";
-import { Stripe } from 'stripe';
 import { verifyWebhook } from '@clerk/express/webhooks';
 import { createUser, updateUserSubscription, createUserSubscription } from "../lib/db";
+import crypto from 'crypto';
 
 const router = Router();
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
+
+
+
 
 // Clerk webhook handler
 router.post('/clerk', async (req, res) => {
@@ -38,101 +39,85 @@ router.post('/clerk', async (req, res) => {
 
 
 
-// Stripe webhook handler
-router.post('/stripe', async (req, res) => {
-  let event: Stripe.Event;
+// Lemonsqueezy webhook handler
 
-  try {
-    event = stripe.webhooks.constructEvent(
-      req.body,
-      req.headers['stripe-signature']!,
-      stripeWebhookSecret
-    );
-  } catch (err: any) {
-    console.error('⚠️ Webhook signature verification failed.', err);
-    res.status(400).send(`Webhook Error: ${err.message}`);
+router.post('/lemonsqueezy', async (req, res) => {
+
+  const secret = process.env.LEMONSQUEEZY_WEBHOOK_SECRET;
+
+  if (!secret) {
+    res.status(400).json({ error: 'Required env secrets not set!' });
     return;
   }
 
+
+  const rawBody = req.body;
+  const signature = Buffer.from(
+    (req.headers['x-signature'] as string) || '',
+    'hex'
+  );
+
+
+  if (signature.length === 0 || rawBody.length === 0) {
+    res.status(400).json({ error: 'Invalid request' });
+    return;
+  }
+
+
+  const hmac = Buffer.from(
+    crypto.createHmac('sha256', secret).update(rawBody).digest('hex'),
+    'hex'
+  );
+
+
+  if (!crypto.timingSafeEqual(hmac, signature)) {
+    res.status(400).json({ error: 'Invalid signature' });
+    return;
+  } 
+ 
+  // Parse the webhook data
+  const data = JSON.parse(rawBody.toString());
+  const eventName = data.meta.event_name;
+
+  const attributes = data.data.attributes;
+  const customerId = attributes.customer_id;
+
+
   try {
-    switch (event.type) {
-      case 'customer.subscription.created':
-        await handleSubscriptionCreated(event.data.object as Stripe.Subscription);
+    switch (eventName) {
+      // Customer first buys a subscription
+      case 'subscription_created':
+        const userId = data.meta.custom_data?.user_id;
+        if (!userId) throw new Error('No user_id found in subscription custom_data');
+        await createUserSubscription(userId, customerId.toString());
+        break;
+ 
+      // Customer cancels the subscription (enters grace period)     
+      case 'subscription_cancelled':
+        await updateUserSubscription(customerId.toString(), 'pro', 'cancelled');
+        break;
+       
+      // Customer resumes a cancelled subscription
+      case 'subscription_resumed':
+        await updateUserSubscription(customerId.toString(), 'pro', 'active');
         break;
 
-      case 'customer.subscription.updated':
-        await handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
-        break;
-
-      case 'customer.subscription.deleted':
-        await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
+      // Customer subscription ends (after cancellation or failed payments)
+      case 'subscription_expired':
+        await updateUserSubscription(customerId.toString(), 'free', 'inactive');
         break;
 
       default:
-        console.log(`Unhandled event type ${event.type}`);
-    }
+        console.log(`Unhandled event type: ${eventName}`);
+    }  
   } catch (error) {
     console.error('Error processing webhook:', error);
     res.status(500).json({ error: 'Webhook processing failed' });
     return;
   }
 
-  res.json({ received: true });
+  res.status(200).json({ message: 'OK' });
 });
 
-async function handleSubscriptionCreated(subscription: Stripe.Subscription) {
-  const customerId = subscription.customer as string;
-  
-  try {        
-    // Get the latest session for this customer
-    const sessions = await stripe.checkout.sessions.list({
-      customer: customerId,
-      limit: 1
-    });
-    const latestSession = sessions.data[0];
-    
-    // Get the user_id from the client_reference_id
-    const userId = latestSession.client_reference_id;
-    
-    if (!userId) {
-      throw new Error('No clerk_id found in session metadata');
-    }
-    
-    const updatedUser = await createUserSubscription(userId, customerId);
-  } catch (error) {
-    console.error('Error updating subscription:', error);
-    throw error;
-  }
-}
-
-async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
-  const customerId = subscription.customer as string;
-  const status = subscription.status;
-  const cancelAtPeriodEnd = subscription.cancel_at_period_end;
-
-  try {
-    if (status === 'active' && cancelAtPeriodEnd) {
-      // User has cancelled but can still use pro features until period ends
-      await updateUserSubscription(customerId, 'pro', 'cancelled');
-    } else if (status === 'active' && !cancelAtPeriodEnd) {
-      // User has reactivated their subscription
-      await updateUserSubscription(customerId, 'pro', 'active');
-    }
-  } catch (error) {
-    console.error('Error updating subscription:', error);
-    throw error;
-  }
-}
-
-async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
-  const customerId = subscription.customer as string;
-  
-  try {
-    await updateUserSubscription(customerId, 'pro', 'inactive');
-  } catch (error) {
-    console.error('Error updating subscription:', error);
-    throw error;
-  }
-}
 
 export default router;

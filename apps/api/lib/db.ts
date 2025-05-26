@@ -21,7 +21,7 @@ export async function getUserById(clerkId: string) {
         u.last_name as "lastName",
         u.subscription,
         u.status,
-        u.stripe_customer_id,
+        u.lemonsqueezy_customer_id,
         u.created_at,
         COUNT(DISTINCT f.id)::integer as "collectionCount",
         COUNT(DISTINCT v.id)::integer as "videoCount"
@@ -29,7 +29,7 @@ export async function getUserById(clerkId: string) {
       LEFT JOIN collections f ON u.clerk_id = f.user_id
       LEFT JOIN videos v ON u.clerk_id = v.user_id
       WHERE u.clerk_id = ${clerkId}
-      GROUP BY u.clerk_id, u.email, u.first_name, u.last_name, u.subscription, u.status, u.stripe_customer_id, u.created_at
+      GROUP BY u.clerk_id, u.email, u.first_name, u.last_name, u.subscription, u.status, u.lemonsqueezy_customer_id, u.created_at
     `;
     return user.rows[0];
   } catch (error) {
@@ -43,11 +43,11 @@ export async function getUserById(clerkId: string) {
 export async function createUserSubscription(clerkId: string, stripeCustomerId: string) {
   return await sql`
       UPDATE users 
-      SET stripe_customer_id = ${stripeCustomerId},
+      SET lemonsqueezy_customer_id = ${stripeCustomerId},
           subscription = 'pro',
           status = 'active'
       WHERE clerk_id = ${clerkId}
-      RETURNING clerk_id, stripe_customer_id, subscription, status
+      RETURNING clerk_id, lemonsqueezy_customer_id, subscription, status
   `;
 }
 
@@ -62,7 +62,7 @@ export async function updateUserSubscription(
       UPDATE users 
       SET subscription = ${subscription},
           status = ${status}
-      WHERE stripe_customer_id = ${stripeCustomerId}
+      WHERE lemonsqueezy_customer_id = ${stripeCustomerId}
       RETURNING clerk_id, subscription, status
   `;
 }
