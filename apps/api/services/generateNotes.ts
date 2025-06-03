@@ -1,7 +1,6 @@
-    
 import { ChatOpenAI } from "@langchain/openai";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import { fetchTranscriptAsString } from '../lib/utils';
+import { fetchTranscriptAsString, getVideoDurationFromTranscript } from '../lib/utils';
 import { loadSummarizationChain } from "langchain/chains";
 import { z } from "zod";
 
@@ -30,12 +29,18 @@ const formattingGuidelines = `
         - Use $$ for display math
 
     2. Make use of markdown features such as:
-    - Lists with - or * for related points
+    - Praragraphs 
+    - Lists 
     - Ensure Tables are used for structured data or for comparing concepts
     - **Bold** for emphasis
     - Blockquotes for tips and key takeaways. Blockqoutes should not be more than 50 words.
     - Code blocks with language specification
     - Use horizontal rules (---) to separate major sections
+
+    3.Content Structure Requirements
+    - Use H2 (##) for main sub-headings
+    - Use H3 (###) for subsections within each main section to organize content clearly
+    - Create logical H3 subsections to break down complex topics into digestible parts
 `
 ;
 
@@ -44,13 +49,13 @@ function basePrompt(formatting: string, previousSubHeadings: string, currentSubH
     return `
 # Instructions
 
-You are an expert content writer and educator tasked with creating comprehensive, rigorous, and well-structured notes from a video transcript. 
+You are an expert content writer and educator tasked with creating comprehensive, detailed, rigorous, and well-structured notes from a video transcript. 
 Your goal is to make complex concepts accessible while maintaining academic rigor.
 
 ## Task Overview
 Process this transcript chunk to generate part of the MAIN BODY of educational notes by:
 1. Creating clear, well-structured sub-headings
-2. Writing detailed, educational content for each section
+2. Writing detailed and comprehensive educational content for each section
 3. Deciding whether to create a new section or continue the current one
 4. Maintaining continuity between sections
 5. Maintaining academic rigor and clarity
@@ -91,7 +96,7 @@ First, think through these steps before crafting your response:
 2. Determine if this content continues the current sub-heading or introduces a new topic.
 3. If continuing, identify what new information to add to the existing section.
 4. If creating a new section, determine an appropriate heading name.
-5. Plan how to structure the content for clarity and educational value.
+5. Plan how to structure the content with appropriate H3 subsections
 6. Write detailed, well-organized content for the section, maintaining academic rigor.
 
 
@@ -112,17 +117,38 @@ First, think through these steps before crafting your response:
 
 
 ## Output Structure
-Start your response with the heading (## Heading Name) followed directly by the content.
+Start your response with the H2 heading (## Heading Name) followed by structured content with H3 subsections.
+
+Example structure:
+## Main Topic Name
+### Core Concepts
+[Content here] with detailed explanations and rich markdown formatting.
+
+## Main Topic Name
+### Core Concepts
+[Content here] with detailed explanations and rich markdown formatting.
+.
+.
+.
+and so on for each section.
 `;
 }
 
+// function to calculate chunk size based on video duration
+function getChunkSizeByDuration(durationInMinutes: number): number {
+    if (durationInMinutes <= 10) return 5000;
+    if (durationInMinutes <= 20) return 7000;
+    if (durationInMinutes <= 30) return 8000;
+    return 10000; // Default for longer videos
+}
+
 // This function generates the main body of notes from a YouTube video
-export async function generateMainBody(transcript: string): Promise<NotesStructure> {
+export async function generateMainBody(transcript: string, videoDurationMinutes?: number): Promise<NotesStructure> {
     // Create the base model
-   const baseModel = new ChatOpenAI({
+    const baseModel = new ChatOpenAI({
         openAIApiKey: process.env.OPENAI_API_KEY,
         modelName: 'gpt-4.1-mini',
-        temperature:0.0
+        temperature: 0.0
     });  
 
 
@@ -148,8 +174,11 @@ export async function generateMainBody(transcript: string): Promise<NotesStructu
         conclusion: '',
     };
 
-    const CHUNK_SIZE = 10000;
+    // Dynamic chunk size based on video duration
+    const CHUNK_SIZE = videoDurationMinutes ? getChunkSizeByDuration(videoDurationMinutes) : 10000;
     const CHUNK_OVERLAP = 200;
+    
+     
     const textSplitter = new RecursiveCharacterTextSplitter({
         chunkSize: CHUNK_SIZE,
         chunkOverlap: CHUNK_OVERLAP,
@@ -311,8 +340,11 @@ export async function generateCompleteNotes(youtubeVideoId: string): Promise<str
     // get transcript
     const transcript = await fetchTranscriptAsString(youtubeVideoId);
     
-    // Generate main body first
-    const mainNotes = await generateMainBody(transcript);
+    // Get video duration 
+    const videoDurationMinutes = await getVideoDurationFromTranscript({youtubeVideoId});
+    
+    // Generate main body with dynamic chunk size
+    const mainNotes = await generateMainBody(transcript, videoDurationMinutes);
     
     // Generate metadata using the summary
     const metadata = await generateNotesMetadata(transcript);
@@ -334,7 +366,7 @@ export async function generateCompleteNotes(youtubeVideoId: string): Promise<str
 
 
 
- 
+
 
 
 
