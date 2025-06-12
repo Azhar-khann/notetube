@@ -21,9 +21,7 @@ import { useState } from "react"
 import { useToast } from "@/app/external/hooks/use-toast";
 import { ReloadIcon } from "@radix-ui/react-icons"
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-
-
-
+import { useRouter } from 'next/navigation'
 
 export function AddCollection() {
   const [open, setOpen] = useState(false)
@@ -52,20 +50,16 @@ export function AddCollection() {
       </DialogContent>
     </Dialog>
   )
-   
 }
-
 
 interface Errors {
   name?: string
 }
 
-
 function FileForm({setOpen}: {setOpen: (isOpen: boolean) => void}, className: React.ComponentProps<"form">) {
-
-
     const { toast } = useToast();
     const queryClient = useQueryClient();
+    const router = useRouter();
     
     const [title, setTitle] = React.useState('');
     const [description, setDescription] = React.useState('');
@@ -73,20 +67,23 @@ function FileForm({setOpen}: {setOpen: (isOpen: boolean) => void}, className: Re
   
     const createcollectionMutation = useMutation({
       mutationFn: createCollection,
-      onSuccess: () => {
+      onSuccess: (newCollection) => {
         queryClient.invalidateQueries({ queryKey: ['collections'] });
         queryClient.invalidateQueries({ queryKey: ['user']});
         toast({
           title: "Success",
-          description: "collection created successfully",
+          description: "Collection created successfully",
         });
         setOpen(false);
         resetForm();
+        
+        // Redirect to the new collection
+        router.push(`/dashboard/${newCollection.id}`);
       },
       onError: (error) => {
         toast({
           title: "Error",
-          description: error.message || 'failed to create collection',
+          description: error.message || 'Failed to create collection',
           variant: "destructive",
         });
       },
@@ -95,7 +92,7 @@ function FileForm({setOpen}: {setOpen: (isOpen: boolean) => void}, className: Re
     const validateInputs = () => {
       const errors: Errors = {};
       if (!title.trim()) {
-        errors.name = "collection name is required.";
+        errors.name = "Collection name is required.";
       }
       setErrors(errors);
       return Object.keys(errors).length === 0;
@@ -117,7 +114,6 @@ function FileForm({setOpen}: {setOpen: (isOpen: boolean) => void}, className: Re
       }
     };
 
-
   return (
     <form className={cn("grid items-start gap-4", className)} onSubmit={handleSubmit}>
       <div className="grid gap-2">
@@ -126,7 +122,7 @@ function FileForm({setOpen}: {setOpen: (isOpen: boolean) => void}, className: Re
         {errors.name && <p className="text-red-500 text-sm">{errors.name}</p>}
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="collectionDesc">Collection Description</Label>
+        <Label htmlFor="collectionDesc">Collection Description (Optional)</Label>
         <Input id="collectionDesc" placeholder="Enter collection description" onChange={(e) => setDescription(e.target.value)}/>
       </div>
       {createcollectionMutation.isPending ?
@@ -137,7 +133,6 @@ function FileForm({setOpen}: {setOpen: (isOpen: boolean) => void}, className: Re
           :
           <Button type="submit"  variant={"outline"} className="hover:bg-gray-100 transition-all duration-300 ease-in-out w-3/6 mx-auto">Create</Button>
       }
-      
     </form>
   )
 }
