@@ -320,6 +320,23 @@ export default function Home() {
                 and achieve your goals.
           </p>
 
+          {/* Video Walkthrough */}
+          <div className="mt-12 w-full max-w-4xl mx-auto">
+            <div className="text-center mb-3">
+              <p className="text-gray-500 text-sm md:text-base">Watch this quick walkthrough to see how Notetube transforms your YouTube learning experience</p>
+            </div>
+            
+            <div className="relative rounded-xl overflow-hidden shadow-2xl border border-gray-200">
+              <iframe 
+                src="https://www.youtube.com/embed/2KoP_GJKAX8"
+                title="Notetube Walkthrough"
+                className="w-full aspect-video"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          </div>
+
         </div>
 
 
@@ -483,7 +500,7 @@ export default function Home() {
                 <div className="flex items-start">
                 <div className="mr-4 mt-1 bg-indigo-100 p-2 rounded-lg">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                     </svg>
                 </div>
                 <div>
@@ -559,7 +576,7 @@ export default function Home() {
                     </div>
                     <div className="flex items-center gap-2 mt-3 text-xs text-gray-600">
                     <svg className="h-4 w-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h2a2 2 0 002-2z" />
                     </svg>
                     <span>Target Date: 22/11/2025</span>
                     </div>
