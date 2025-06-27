@@ -12,6 +12,8 @@ import { Pagination } from "@/app/components/Pagination";
 import { useState, useEffect } from 'react';
 import { collection } from "@/lib/apicalls";
 import { LearningGoal } from './learningGoal';
+import { useUser } from '@clerk/nextjs';
+import { OnboardingBanner } from "./onboarding/ui/OnboardingBanner";
 // Import widget components
 import { QuickStats } from './widgets/QuickStats';  
 import { PinnedCollection } from './widgets/PinnedCollection';
@@ -19,6 +21,11 @@ import { LearningActivity } from './widgets/LearningActivity';
 import { Topics } from './widgets/Topics';
 
 export default function Dashboard() {
+
+    // Get user public metadata and check if user needs onboarding
+    const { user: currentUser } = useUser();
+    const showOnboarding = !currentUser?.publicMetadata?.onboardingComplete;
+
     // UI state
     const [searchTerm, setSearchTerm] = useState('');
     const [sortBy, setSortBy] = useState('recent');
@@ -139,6 +146,9 @@ export default function Dashboard() {
             </div>
             </div>
         </div>
+
+        {/* Onboarding Banner - only show if not completed */}
+        {showOnboarding && <OnboardingBanner />}
         
         <div className="mb-10">
             <div className="flex items-center justify-between mb-4">
