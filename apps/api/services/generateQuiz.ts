@@ -238,8 +238,8 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
        2. "What the next video is gonna be about?"
        3. "What the previous video is about?"
        4. "What is the speaker's name in the video?"
-    • Instead, target questions on concepts, methods, and technical details discussed in the video.
-    • Follow the examples below as guidance:
+       Instead, target questions on concepts, methods, and technical details discussed in the video.
+
 
 
     STRICT FORMATTING RULES:
@@ -298,13 +298,10 @@ export async function generateQuiz(youtube_video_id: string, videoId: string, di
     }
 
     // validation and fixing of KaTeX math formatting
-    const validatedQuestions = await validateAndFixQuizMath(questions);
- 
+    let validatedQuestions = await validateAndFixQuizMath(questions);
 
-    questions.forEach((q: any, idx: number) => {
-      q.id = idx + 1;
-      q.userAnswer = null;
-    });
+    // RANDOMIZE ANSWER POSITIONS - This guarantees randomization!
+    validatedQuestions = randomizeAnswerPositions(validatedQuestions);
 
     return validatedQuestions;
 }
@@ -378,4 +375,37 @@ async function validateAndFixQuizMath(questions: any[]): Promise<any[]> {
       // If validation fails, return the original questions
       return questions;
     }
+}
+
+
+
+function randomizeAnswerPositions(questions: any[]): any[] {
+  return questions.map(question => {
+    // Get the correct answer text
+    const correctAnswerText = question.choices[question.correctAnswer].choice;
+    
+    // Create array of all choice texts
+    const choiceTexts = question.choices.map((c: any) => c.choice);
+    
+    // Shuffle using Fisher-Yates algorithm
+    for (let i = choiceTexts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [choiceTexts[i], choiceTexts[j]] = [choiceTexts[j], choiceTexts[i]];
+    }
+    
+    // Find new position of correct answer
+    const newCorrectIndex = choiceTexts.findIndex((text: string) => text === correctAnswerText);
+    
+    // Rebuild choices array with shuffled order
+    const shuffledChoices = choiceTexts.map((text: string, index: number) => ({
+      choiceIndex: index,
+      choice: text
+    }));
+    
+    return {
+      ...question,
+      choices: shuffledChoices,
+      correctAnswer: newCorrectIndex
+    };
+  });
 }
