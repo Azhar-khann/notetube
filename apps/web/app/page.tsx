@@ -17,6 +17,7 @@ export default function Home() {
         <main>
             {/* Hero Section with Simplified Learning Interface Preview */}
         <div className="flex flex-col overflow-hidden h-full w-full bg-white bg-[radial-gradient(#f0f0f0_1px,transparent_1px)] [background-size:16px_16px]">
+            <div className="hidden lg:block">
             <ContainerScroll
                 titleComponent={
                 <>
@@ -205,6 +206,36 @@ export default function Home() {
                 </div>
                 </div>
             </ContainerScroll>
+            </div>
+
+            {/* Mobile/Tablet Hero with YouTube Video (≤1024px) */}
+            <div className="lg:hidden px-4 py-12">
+                <div className="text-center mb-8">
+                    <h1 className="text-base sm:text-lg font-normal text-gray-800 mb-4">
+                        Transforming <span className='font-bold'>Youtube</span> into a <span className='font-bold bg-gray-100 p-1 rounded-md animate-pulse'>Complete Learning System</span>
+                    </h1>
+                    <h2 className="text-4xl md:text-5xl font-bold leading-tight text-black">
+                        The Future of <span className="text-red-700">YouTube</span> Learning
+                    </h2>
+                </div>
+                
+                {/* YouTube Video */}
+                <div className="w-full max-w-3xl mx-auto">
+                    <div className="text-center mb-4">
+                        <p className="text-gray-500 text-sm sm:text-base">Watch this quick walkthrough to see how Notetube transforms your YouTube learning experience</p>
+                    </div>
+                    
+                    <div className="relative rounded-xl overflow-hidden shadow-2xl border border-gray-200">
+                        <iframe 
+                            src="https://www.youtube.com/embed/2KoP_GJKAX8"
+                            title="Notetube Walkthrough"
+                            className="w-full aspect-video"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                        />
+                    </div>
+                </div>
+            </div>
         </div>
 
 
@@ -232,7 +263,7 @@ export default function Home() {
           </p>
 
           {/* Video Walkthrough */}
-          <div className="mt-12 w-full max-w-4xl mx-auto">
+          <div className="hidden lg:block mt-12 w-full max-w-4xl mx-auto">
             <div className="text-center mb-3">
               <p className="text-gray-500 text-sm md:text-base">Watch this quick walkthrough to see how Notetube transforms your YouTube learning experience</p>
             </div>
