@@ -5,6 +5,7 @@ import ReactQueryProvider from "./reactQueryProvider";
 import {ClerkProvider} from '@clerk/nextjs'
 import AuthProvider from "./AuthProvider";
 import { Analytics } from '@vercel/analytics/next';
+import Script from 'next/script'; 
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -30,7 +31,6 @@ export const metadata: Metadata = {
   }
 };
 
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -46,7 +46,22 @@ export default function RootLayout({
             <ReactQueryProvider>
             {children}
             <Analytics debug={false}/>
-            </ReactQueryProvider> 
+            </ReactQueryProvider>
+            
+            {/* Microsoft Clarity */}
+            <Script
+              id="clarity-script"
+              strategy="afterInteractive"
+            >
+              {`
+                (function(c,l,a,r,i,t,y){
+                    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+                })(window, document, "clarity", "script", "sf6a11u7yz");
+              `}
+            </Script>
+            
         </body>
         </html>
         </AuthProvider>

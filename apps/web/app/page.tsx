@@ -22,7 +22,7 @@ export default function Home() {
                 titleComponent={
                 <>
                     <h1 className="text-[13px] mt-8 sm:mt-2 md:mt-0 sm:text-lg md:text-xl lg:text-xl font-normal text-gray-800 w-[95%] sm:w-[90%] mx-auto px-4 sm:px-0">
-                    Transforming <span className='font-bold'>Youtube</span> into a <span className='font-bold bg-gray-100 p-1 rounded-md animate-pulse'>Complete Learning System</span><br />
+                    Transforming <span className='font-bold'>Youtube</span> into a <span className='font-bold bg-gray-100 p-1 rounded-md'>Complete Learning System</span><br />
                     <span  className="text-2xl  md:text-[6rem] font-bold mt-1 leading-none text-black">
                         The Future of <span className="text-red-700">YouTube</span> Learning
                     </span>
