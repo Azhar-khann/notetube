@@ -22,9 +22,9 @@ export default function Home() {
                 titleComponent={
                 <>
                     <h1 className="text-[13px] mt-8 sm:mt-2 md:mt-0 sm:text-lg md:text-xl lg:text-xl font-normal text-gray-800 w-[95%] sm:w-[90%] mx-auto px-4 sm:px-0">
-                    Transforming <span className='font-bold'>Youtube</span> into a <span className='font-bold bg-gray-100 p-1 rounded-md'>Complete Learning System</span><br />
+                    Transforming <span className='font-bold'>Youtube</span> into your <span className='font-bold bg-gray-100 p-1 rounded-md'>Personal Learning Hub</span><br />
                     <span  className="text-2xl  md:text-[6rem] font-bold mt-1 leading-none text-black">
-                        The Future of <span className="text-red-700">YouTube</span> Learning
+                        Stop Learning from <span className="text-red-700">YouTube</span> Like it&apos;s 2005
                     </span>
                     </h1>
                 </>
@@ -212,10 +212,10 @@ export default function Home() {
             <div className="lg:hidden px-4 py-12">
                 <div className="text-center mb-8">
                     <h1 className="text-base sm:text-lg font-normal text-gray-800 mb-4">
-                        Transforming <span className='font-bold'>Youtube</span> into a <span className='font-bold bg-gray-100 p-1 rounded-md animate-pulse'>Complete Learning System</span>
+                        Transforming <span className='font-bold'>Youtube</span> into your <span className='font-bold bg-gray-100 p-1 rounded-md'>Personal Learning Hub</span>
                     </h1>
                     <h2 className="text-4xl md:text-5xl font-bold leading-tight text-black">
-                        The Future of <span className="text-red-700">YouTube</span> Learning
+                        Stop Learning from  <span className="text-red-700">YouTube</span> Like it&apos;s 2005
                     </h2>
                 </div>
                 
@@ -248,8 +248,8 @@ export default function Home() {
             What is <span className="max-w-md rounded-3xl px-2 bg-gradient-to-b from-blue-300 to-pink-300 dark:from-blue-800 dark:to-purple-800 mx-1"> Notetube</span>? 
           </h2>
           <p className="lg:max-w-4xl md:max-w-2xl w-[80%] mt-4 mx-auto text-sm md:text-lg text-neutral-700 dark:text-neutral-400 text-center">
-            Notetube transforms <span className="text-red-600 font-semibold">YouTube</span> into a <span className="font-bold bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">
-                complete learning system</span> by combining <span className="font-semibold text-purple-700">
+            Notetube transforms <span className="text-red-600 font-semibold">YouTube</span> into <span className="font-bold bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">
+                your personal learning hub</span> by combining <span className="font-semibold text-purple-700">
                 organizational tools</span> with <span className="font-semibold text-blue-700">AI assistance</span>. Create 
                 <span className='font-semibold text-amber-600'> structured collections</span>, track progress with interactive dashboards, and set learning goals—all 
                 enhanced by <span className="font-semibold text-green-700">AI-generated notes</span>, 
@@ -312,7 +312,7 @@ export default function Home() {
                 <div className="mt-5 pt-5 border-t border-gray-100">
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-500">Perfect for courses</span>
-                    <span className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">collection System</span>
+                    <span className="bg-blue-100 text-blue-800 text-xs px-1 sm:px-2 py-1 rounded-full">collection System</span>
                   </div>
                 </div>
               </div>
@@ -579,7 +579,7 @@ export default function Home() {
 
 
         {/* Timestamp Notes Feature Highlight */}
-        <div className="py-20 bg-white my-24 bg-[radial-gradient(#f7e9d5_1px,transparent_1px)] [background-size:16px_16px]">
+        <div className="py-20 bg-white lg:my-10 bg-[radial-gradient(#f7e9d5_1px,transparent_1px)] [background-size:16px_16px]">
         <div className="container mx-auto px-4">
             <div className="text-center mb-16">
             <h2 className="text-3xl md:text-6xl font-normal mb-4">
@@ -642,153 +642,201 @@ export default function Home() {
             </div>
         </div>
         </div>
-
+ 
 
 
 
         
+        
+        
+        
         {/* How It Works Section */}
-        <div className="py-20 bg-white " id="howitworks">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-5xl font-bold mb-4">How Notetube Works</h2>
-              <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-                Transform any YouTube video into your personal study guide in just a few steps
-              </p>
+        <div className="py-12 md:py-20 bg-white" id="howitworks">
+        <div className="container mx-auto px-4">
+            <div className="text-center mb-12 md:mb-16">
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 md:mb-4">How Notetube Works</h2>
+            <p className="text-base md:text-xl text-gray-600 max-w-3xl mx-auto px-2">
+                Create organized learning experiences from YouTube videos in just a few simple steps
+            </p>
             </div>
             
             <div className="max-w-4xl mx-auto">
-              {/* Step 1 */}
-              <div className="flex flex-col md:flex-row items-start mb-12 relative">
-                <div className="md:w-1/3 mb-4 md:mb-0 md:pr-8">
-                  <div className="flex items-center">
-                    <div className="w-10 h-10 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold text-lg">
-                      1
+            {/* Step 1 - Create Collection */}
+            <div className="flex flex-col md:flex-row items-start mb-8 md:mb-12 relative">
+                <div className="w-full md:w-1/3 mb-4 md:mb-0 md:pr-8">
+                <div className="flex items-center">
+                    <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold text-sm md:text-lg flex-shrink-0">
+                    1
                     </div>
-                    <h3 className="text-xl font-semibold ml-3">Paste YouTube Link</h3>
-                  </div>
+                    <h3 className="text-lg md:text-xl font-semibold ml-3">Create a Collection</h3>
                 </div>
-                <div className="md:w-2/3 bg-gray-50 p-6 rounded-xl border border-gray-100 shadow-sm">
-                  <p className="text-gray-600 mb-4">
-                    Simply copy and paste the URL of any educational YouTube video you want to study. Our AI will analyze the content automatically.
-                  </p>
-                  <div className="bg-white border border-gray-200 rounded-lg p-3 flex items-center">
-                    <input 
-                      type="text" 
-                      value="https://www.youtube.com/watch?v=CS4cs9xpXxE"
-                      readOnly
-                      className="flex-1 bg-transparent outline-none text-sm text-gray-600"
-                    />
-                    <button className="ml-2 text-xs bg-gray-800 text-white px-3 py-1 rounded">
-                      Analyze
-                    </button>
-                  </div>
                 </div>
-                {/* Connector Line */}
-                <div className="absolute left-5 top-16 bottom-0 w-[1px] bg-blue-200 hidden md:block"></div>
-              </div>
-              
-              {/* Step 2 */}
-              <div className="flex flex-col md:flex-row items-start mb-12 relative">
-                <div className="md:w-1/3 mb-4 md:mb-0 md:pr-8">
-                  <div className="flex items-center">
-                    <div className="w-10 h-10 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold text-lg">
-                      2
-                    </div>
-                    <h3 className="text-xl font-semibold ml-3">Organize Content</h3>
-                  </div>
-                </div>
-                <div className="md:w-2/3 bg-gray-50 p-6 rounded-xl border border-gray-100 shadow-sm">
-                  <p className="text-gray-600 mb-4">
-                    Create collections to keep your learning materials organized by course, subject, or skill. Structure your learning journey your way.
-                  </p>
-                  <div className="flex flex-wrap gap-3">
-                    <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center text-sm">
-                      <FolderOpen className="h-4 w-4 text-yellow-500 mr-2" />
-                      History 101
-                    </div>
-                    <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center text-sm">
-                      <FolderOpen className="h-4 w-4 text-green-500 mr-2" />
-                      Web Development
-                    </div>
-                    <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center text-sm">
-                      <FolderOpen className="h-4 w-4 text-blue-500 mr-2" />
-                      Language Learning
-                    </div>
-                  </div>
-                </div>
-                {/* Connector Line */}
-                <div className="absolute left-5 top-16 bottom-0 w-[1px] bg-blue-200 hidden md:block"></div>
-              </div>
-              
-              {/* Step 3 */}
-              <div className="flex flex-col md:flex-row items-start mb-12 relative">
-                <div className="md:w-1/3 mb-4 md:mb-0 md:pr-8">
-                  <div className="flex items-center">
-                    <div className="w-10 h-10 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold text-lg">
-                      3
-                    </div>
-                    <h3 className="text-xl font-semibold ml-3">Learn Interactively</h3>
-                  </div>
-                </div>
-                <div className="md:w-2/3 bg-gray-50 p-6 rounded-xl border border-gray-100 shadow-sm">
-                  <p className="text-gray-600 mb-4">
-                    Ask questions about specific video parts, generate notes, test yourself with quizzes, and review key concepts.
-                  </p>
-                  <div className="bg-white border border-gray-200 rounded-lg p-4">
+                <div className="w-full md:w-2/3 bg-gray-50 p-4 md:p-6 rounded-xl border border-gray-100 shadow-sm">
+                <p className="text-sm md:text-base text-gray-600 mb-4">
+                    Start by creating a collection to organize your learning journey. Name it after a course, skill, or topic you want to master.
+                </p>
+                <div className="bg-white border border-gray-200 rounded-lg p-3 md:p-4">
                     <div className="flex items-center mb-3">
-                      <div className="w-8 h-8 bg-gray-100 p-5 rounded-full flex items-center justify-center text-gray-600 mr-3">
-                        You
-                      </div>
-                      <p className="text-sm text-gray-700">Can you explain the concept at 14:32 about backpropagation?</p>
+                    <FolderOpen className="h-4 w-4 md:h-5 md:w-5 text-blue-500 mr-2 md:mr-3 flex-shrink-0" />
+                    <div className="min-w-0">
+                        <h4 className="font-medium text-xs md:text-sm">History 101: Ancient Civilizations</h4>
+                        <p className="text-xs text-gray-500">Explore the rise and fall of ancient empires</p>
                     </div>
-                    <div className="flex items-center">
-                      <div className="w-8 h-8 p-5 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 mr-3">
-                        AI
-                      </div>
-                      <p className="text-sm text-gray-700">Backpropagation is an algorithm used in neural networks that...</p>
                     </div>
-                  </div>
-                </div>
-                {/* Connector Line */}
-                <div className="absolute left-5 top-16 bottom-0 w-[1px] bg-blue-200 hidden md:block"></div>
-              </div>
-              
-              {/* Step 4 */}
-              <div className="flex flex-col md:flex-row items-start">
-                <div className="md:w-1/3 mb-4 md:mb-0 md:pr-8">
-                  <div className="flex items-center">
-                    <div className="w-10 h-10 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold text-lg">
-                      4
+                    <div className="flex flex-wrap gap-1 md:gap-2">
+                    <span className="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded">Ancient Egypt</span>
+                    <span className="px-2 py-1 bg-green-50 text-green-700 text-xs rounded">Roman Empire</span>
+                    <span className="px-2 py-1 bg-yellow-50 text-yellow-700 text-xs rounded">Greece</span>
                     </div>
-                    <h3 className="text-xl font-semibold ml-3">Master Content</h3>
-                  </div>
                 </div>
-                <div className="md:w-2/3 bg-gray-50 p-6 rounded-xl border border-gray-100 shadow-sm">
-                  <p className="text-gray-600 mb-4">
-                    Review the summaries and detailed notes to master the content at your own pace. Export your notes for offline study.
-                  </p>
-
-                  <SignUpButton forceRedirectUrl={'/authcallback?plan=free'}>
-                    <Button className="bg-gray-800 hover:bg-gray-700 w-full justify-center text-white">
-                      Try It Now
-                      <ArrowRight className="ml-2 h-5 w-5" />
-                    </Button>
-                  </SignUpButton>
-                
                 </div>
-              </div>
+                {/* Connector Line - Hidden on mobile */}
+                <div className="absolute left-4 md:left-5 top-12 md:top-16 bottom-0 w-[1px] bg-blue-200 hidden md:block"></div>
             </div>
-          </div>
+            
+            {/* Step 2 - Add Videos */}
+            <div className="flex flex-col md:flex-row items-start mb-8 md:mb-12 relative">
+                <div className="w-full md:w-1/3 mb-4 md:mb-0 md:pr-8">
+                <div className="flex items-center">
+                    <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold text-sm md:text-lg flex-shrink-0">
+                    2
+                    </div>
+                    <h3 className="text-lg md:text-xl font-semibold ml-3">Add YouTube Videos</h3>
+                </div>
+                </div>
+                <div className="w-full md:w-2/3 bg-gray-50 p-4 md:p-6 rounded-xl border border-gray-100 shadow-sm">
+                <p className="text-sm md:text-base text-gray-600 mb-4">
+                    Add YouTube videos to your collection by simply pasting their URLs. Build a structured learning path with all the content you need.
+                </p>
+                <div className="space-y-3">
+                    <div className="bg-white border border-gray-200 rounded-lg p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input 
+                        type="text" 
+                        value="https://www.youtube.com/watch?v=UB1O30fR-EE"
+                        readOnly
+                        className="flex-1 bg-transparent outline-none text-xs text-gray-600 min-w-0"
+                    />
+                    <button className="text-xs bg-gray-800 text-white px-3 py-1.5 sm:py-1 rounded whitespace-nowrap">
+                        Add Video
+                    </button>
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center text-xs text-gray-500 gap-1 sm:gap-4">
+                    <span className="flex items-center">
+                        <span className="w-2 h-2 bg-green-500 rounded-full mr-1"></span>
+                        3 videos added
+                    </span>
+                    <span>Ready for AI analysis</span>
+                    </div>
+                </div>
+                </div>
+                {/* Connector Line - Hidden on mobile */}
+                <div className="absolute left-4 md:left-5 top-12 md:top-16 bottom-0 w-[1px] bg-blue-200 hidden md:block"></div>
+            </div>
+            
+            {/* Step 3 - Perfect Learning Environment */}
+            <div className="flex flex-col md:flex-row items-start mb-8 md:mb-12 relative">
+                <div className="w-full md:w-1/3 mb-4 md:mb-0 md:pr-8">
+                <div className="flex items-center">
+                    <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold text-sm md:text-lg flex-shrink-0">
+                    3
+                    </div>
+                    <h3 className="text-lg md:text-xl font-semibold ml-3">Enter Learning Mode</h3>
+                </div>
+                </div>
+                <div className="w-full md:w-2/3 bg-gray-50 p-4 md:p-6 rounded-xl border border-gray-100 shadow-sm">
+                <p className="text-sm md:text-base text-gray-600 mb-4">
+                    Access your perfect learning environment where you can watch, learn, and interact with AI assistance all in one place.
+                </p>
+                <div className="bg-white border border-gray-200 rounded-lg p-3 md:p-4">
+                    <div className="flex justify-center mb-3">
+                    <div className="flex flex-wrap justify-center gap-1 sm:gap-2 md:gap-4 bg-gray-100 p-1 rounded-lg">
+                        <span className="px-2 md:px-3 py-1 text-xs font-medium text-gray-600">Notes</span>
+                        <span className="px-2 md:px-3 py-1 text-xs font-medium bg-black text-white rounded">Chat</span>
+                        <span className="px-2 md:px-3 py-1 text-xs font-medium text-gray-600">Quiz</span>
+                        <span className="px-2 md:px-3 py-1 text-xs font-medium text-gray-600">Summary</span>
+                    </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div className="flex items-center p-2 border rounded">
+                        <MessageSquare className="h-3 w-3 text-blue-500 mr-2 flex-shrink-0" />
+                        <span>Ask AI Questions</span>
+                    </div>
+                    <div className="flex items-center p-2 border rounded">
+                        <FileText className="h-3 w-3 text-green-500 mr-2 flex-shrink-0" />
+                        <span>Generate Notes</span>
+                    </div>
+                    <div className="flex items-center p-2 border rounded">
+                        <HelpCircle className="h-3 w-3 text-purple-500 mr-2 flex-shrink-0" />
+                        <span>Take Quizzes</span>
+                    </div>
+                    <div className="flex items-center p-2 border rounded">
+                        <BarChart2 className="h-3 w-3 text-orange-500 mr-2 flex-shrink-0" />
+                        <span>Get Summaries</span>
+                    </div>
+                    </div>
+                </div>
+                </div>
+                {/* Connector Line - Hidden on mobile */}
+                <div className="absolute left-4 md:left-5 top-12 md:top-16 bottom-0 w-[1px] bg-blue-200 hidden md:block"></div>
+            </div>
+            
+            {/* Step 4 - Track & Set Goals */}
+            <div className="flex flex-col md:flex-row items-start">
+                <div className="w-full md:w-1/3 mb-4 md:mb-0 md:pr-8">
+                <div className="flex items-center">
+                    <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold text-sm md:text-lg flex-shrink-0">
+                    4
+                    </div>
+                    <h3 className="text-lg md:text-xl font-semibold ml-3">Track & Set Goals</h3>
+                </div>
+                </div>
+                <div className="w-full md:w-2/3 bg-gray-50 p-4 md:p-6 rounded-xl border border-gray-100 shadow-sm">
+                <p className="text-sm md:text-base text-gray-600 mb-4">
+                    Use our comprehensive dashboard to set learning goals, track your daily activity, and monitor your progress across all collections.
+                </p>
+                <div className="bg-white border border-gray-200 rounded-lg p-3 md:p-4 mb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-1">
+                    <span className="text-sm font-medium">Current Goal: History 101</span>
+                    <span className="text-xs text-green-600">On Track</span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                    <div className="flex items-center text-xs text-gray-600">
+                        <svg className="h-4 w-4 text-blue-500 mr-1 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h2a2 2 0 002-2z" />
+                        </svg>
+                        Activity Tracker
+                    </div>
+                    <div className="flex items-center text-xs text-gray-600">
+                        <svg className="h-4 w-4 text-green-500 mr-1 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Goal Setting
+                    </div>
+                    </div>
+                </div>
+
+                <SignUpButton forceRedirectUrl={'/authcallback?plan=free'}>
+                    <Button className="bg-gray-800 hover:bg-gray-700 w-full justify-center text-white text-sm md:text-base">
+                    Start Learning Now
+                    <ArrowRight className="ml-2 h-4 w-4 md:h-5 md:w-5" />
+                    </Button>
+                </SignUpButton>
+                </div>
+            </div>
+            </div>
         </div>
+        </div>
+        
+        
+
         
 
 
-
+        {/* Testimonials Section */}
         <div className="py-20 bg-white">
             <div className="container mx-auto px-4">
                 <div className="text-center mb-16">
-                <h2 className="text-3xl md:text-4xl font-bold mb-4">Loved by Students and Learners</h2>
+                <h2 className="text-3xl md:text-4xl font-bold mb-4">Loved by Curious Learners</h2>
                 <p className="text-xl text-gray-600 max-w-3xl mx-auto">
                     See what people are saying about Notetube
                 </p>
@@ -799,12 +847,12 @@ export default function Home() {
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
                     <div className="mb-6 border-l-4 border-blue-200 pl-4">
                     <h4 className="font-semibold text-lg">Sarah J.</h4>
-                    <p className="text-sm text-gray-600">Computer Science Student</p>
+                    <p className="text-sm text-gray-600">Small Business Owner</p>
                     </div>
                     <blockquote className="relative">
                     <span className="absolute top-0 left-0 text-gray-200 text-6xl leading-none transform -translate-y-1/2">&quot;</span>
                     <p className="text-gray-700 relative z-10 pl-6 pt-3">
-                      Notetube transformed how I learn from coding tutorials. The detailed notes and quizzes helped me retain information so much better.
+                      Notetube transformed how I learn from business and marketing tutorials. The detailed notes and quizzes helped me retain information so much better.
                     </p>
                     </blockquote> 
                     <div className="mt-4 text-right">
@@ -818,7 +866,7 @@ export default function Home() {
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
                     <div className="mb-6 border-l-4 border-green-200 pl-4">
                     <h4 className="font-semibold text-lg">Mark T.</h4>
-                    <p className="text-sm text-gray-600">Self-learner</p>
+                    <p className="text-sm text-gray-600">Lifelong Learner</p>
                     </div>
                     <blockquote className="relative">
                     <span className="absolute top-0 left-0 text-gray-200 text-6xl leading-none transform -translate-y-1/2">&quot;</span>

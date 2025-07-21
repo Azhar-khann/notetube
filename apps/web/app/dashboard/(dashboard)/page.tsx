@@ -19,6 +19,7 @@ import { QuickStats } from './widgets/QuickStats';
 import { PinnedCollection } from './widgets/PinnedCollection';
 import { LearningActivity } from './widgets/LearningActivity';
 import { Topics } from './widgets/Topics';
+import { MobileWarningModal } from "./mobileWarningModal";
 
 export default function Dashboard() {
 
@@ -94,6 +95,11 @@ export default function Dashboard() {
     const { subscription, status, collectionCount} = user;
 
     return (
+
+        <>
+        <MobileWarningModal />
+        
+        {/* Main Dashboard Layout */}
         <div className="max-w-7xl 2xl:max-w-[85%] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
         {/* Dashboard Header */}
         <div className="mb-10">
@@ -259,5 +265,8 @@ export default function Dashboard() {
             </div>
         }
         </div>
+
+        </>
+        
     );
 }
