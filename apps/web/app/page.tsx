@@ -247,6 +247,21 @@ export default function Home() {
           <h2 className=" text-center bg-gradient-to-b  to-neutral-700 dark:from-neutral-600 dark:to-white text-4xl md:text-6xl lg:text-7xl font-sans py-2 md:py-10 relative z-20 font-bold tracking-tight">
             What is <span className="max-w-md rounded-3xl px-2 bg-gradient-to-b from-blue-300 to-pink-300 dark:from-blue-800 dark:to-purple-800 mx-1"> Notetube</span>? 
           </h2>
+
+          {/* Product Hunt Badge Section */}
+            <div className="flex justify-center mt-6 sm:mt-3 mb-6">
+            <a href="https://www.producthunt.com/products/notetube-3?embed=true&utm_source=badge-featured&utm_medium=badge&utm_source=badge-notetube&#0045;3" target="_blank" rel="noopener noreferrer">
+                <img 
+                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=995517&theme=light&t=1753113926477" 
+                alt="Notetube - Transform YouTube into Your Personal Learning Hub | Product Hunt" 
+                style={{width: '250px', height: '54px'}} 
+                width="250" 
+                height="54"
+                className="hover:scale-105 transition-transform shadow-lg rounded-lg"
+                />
+            </a>
+            </div>
+           
           <p className="lg:max-w-4xl md:max-w-2xl w-[80%] mt-4 mx-auto text-sm md:text-lg text-neutral-700 dark:text-neutral-400 text-center">
             Notetube transforms <span className="text-red-600 font-semibold">YouTube</span> into <span className="font-bold bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">
                 your personal learning hub</span> by combining <span className="font-semibold text-purple-700">
