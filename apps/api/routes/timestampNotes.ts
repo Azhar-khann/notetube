@@ -12,8 +12,8 @@ const TimestampNoteSchema = z.object({
       /^(\d+:[0-5]\d:[0-5]\d|[0-9]:[0-5]\d|[0-5]\d:[0-5]\d)$/, 
       "Timestamp must be in one of these formats: M:SS (0:30), MM:SS (25:00), or H:MM:SS (1:20:20)"
     ),
-  title: z.string().optional(),
-  content: z.string().min(1, "Note content cannot be empty"),
+  title: z.string().min(1, "Note title cannot be empty"), // required with validation
+  content: z.string().optional(), // optional
   created_at: z.string().optional(), // Will be set by server for new notes
 });
 const NotesArraySchema = z.array(TimestampNoteSchema);
@@ -49,7 +49,7 @@ router.get('/', tryCatchWrapper(async (req, res) => {
   const notes = await getTimestampNotes(videoId);
   const sortedNotes = sortTimestampNotesByNewest(notes);
   return res.json(sortedNotes);
-}));
+})); 
 
 
 
@@ -74,7 +74,7 @@ router.post('/', tryCatchWrapper(async (req, res) => {
         error: 'Validation failed: The notes contain formatting errors', 
         details: validationResult.error.errors
     });
-  }
+  } 
   
   // Process notes: add IDs and timestamps for new notes
   const processedNotes = notes.map((note:TimestampNote) => {
