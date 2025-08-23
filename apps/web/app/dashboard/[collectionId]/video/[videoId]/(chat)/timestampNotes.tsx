@@ -12,9 +12,10 @@ interface TimestampNotesProps {
   videoId: string;
   collectionId: string;
   handleTimestampClick: (timeInSeconds: number) => void;
+  getCurrentTime: () => Promise<number>;
 }
 
-export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: TimestampNotesProps) {
+export function TimestampNotes({ videoId, collectionId, handleTimestampClick, getCurrentTime }: TimestampNotesProps) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   
@@ -34,11 +35,16 @@ export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: 
   // State to control dialog open/close
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  // Add state to track which note is being deleted
+  // state to track which note is being deleted
   const [deletingNoteId, setDeletingNoteId] = useState<string | null>(null);
 
-  // Add new state for timestamp error
+  // state for timestamp error
   const [timestampError, setTimestampError] = useState<string | null>(null);
+
+  const TITLE_MAX_LENGTH = 80; // Maximum characters for title
+
+  // Add state for title error
+  const [titleError, setTitleError] = useState<string | null>(null);
 
   // Fetch time stamp notes from API
   const { data: notes = [], isLoading } = useQuery({
@@ -106,11 +112,42 @@ export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: 
     }));
   };
 
+  // Helper function to convert seconds to timestamp format
+  const secondsToTimestamp = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+    
+    if (hours > 0) {
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    } else {
+      return `${minutes}:${secs.toString().padStart(2, '0')}`;
+    }
+  };
+
   // Handle opening dialog for adding a new note
-  const handleAddNote = () => {
+  const handleAddNote = async () => {
     setDialogMode("add");
+
+    let currentTimestamp = "0:00";
+    
+    // Test getCurrentTime function
+    try {
+      const currentTime = await getCurrentTime();
+      console.log("Current video time:", currentTime);
+      console.log("Current time type:", typeof currentTime);
+      
+      // Convert to timestamp format if we got a valid time
+      if (currentTime > 0) {
+        currentTimestamp = secondsToTimestamp(currentTime);
+        console.log("Formatted timestamp:", currentTimestamp);
+      }
+    } catch (error) {
+      console.error("Error getting current time:", error);
+    }
+
     setCurrentNote({
-      timestamp: "0:00", // Use string format
+      timestamp: currentTimestamp, // Use the current time or fallback to "0:00"
       title: "",
       content: ""
     });
@@ -124,32 +161,50 @@ export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: 
     setDialogOpen(true);
   };
 
+  
+
+  // Add title validation function
+  const validateTitle = (title: string): string => {
+    setTitleError(null);
+    
+    if (title.length >= TITLE_MAX_LENGTH) {
+      return title.substring(0, TITLE_MAX_LENGTH); // Truncate to max length
+    }
+    
+    if (title.trim().length === 0) {
+      setTitleError("Title cannot be empty or whitespace");
+    }
+    
+    return title;
+  };
+
   // Handle saving a note (add or edit)
   const handleSaveNote = () => {
-        if (!currentNote.content?.trim()) return;
-        let updatedNotes: TimestampNote[];
-        
-        if (dialogMode === "add") {
-        // For adding, we send the new note to the server without an ID
-        // The server will generate an ID
+    // Simple validation - title is required
+    const trimmedTitle = currentNote.title?.trim();
+    if (!trimmedTitle) return;
+    
+    let updatedNotes: TimestampNote[];
+    
+    if (dialogMode === "add") {
         const newNote = {
-            timestamp: currentNote.timestamp || 0,
-            title: currentNote.title?.trim() || undefined,
-            content: currentNote.content.trim(),
+        timestamp: currentNote.timestamp || 0,
+        title: trimmedTitle,
+        content: currentNote.content?.trim() || "",
         };
         updatedNotes = [...notes, newNote as TimestampNote];
-        } else {
+    } else {
         updatedNotes = notes.map(note => 
-            note.id === currentNote.id ? { 
-                ...note, 
-                timestamp: currentNote.timestamp || note.timestamp,
-                title: currentNote.title?.trim() || undefined,
-                content: currentNote.content?.trim() || note.content,
-            } : note
+        note.id === currentNote.id ? { 
+            ...note, 
+            timestamp: currentNote.timestamp || note.timestamp,
+            title: trimmedTitle,
+            content: currentNote.content?.trim() || "",
+        } : note
         );
-        }
-        // Save the entire collection of notes
-        saveNotesMutation.mutate({collectionId,videoId,notes: updatedNotes});
+    }
+    
+    saveNotesMutation.mutate({collectionId, videoId, notes: updatedNotes});
     };
 
   // Handle deleting a note 
@@ -173,6 +228,8 @@ export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: 
     );
   };
 
+  
+
   return (
     <div className="flex flex-col h-full">
       {/* Note input header */}
@@ -184,6 +241,7 @@ export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: 
                 // Reset timestamp error when dialog closes
                 if (!open) {
                 setTimestampError(null);
+                setTitleError(null); // Reset title error when dialog closes
                 }
             }}>
             <DialogTrigger asChild>
@@ -228,14 +286,29 @@ export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: 
                 </div>
                 
                 <div className="flex items-center gap-4">
-                  <label className="text-sm font-medium w-20">Title:</label>
-                  <input
-                    type="text"
-                    value={currentNote.title || ""}
-                    onChange={(e) => setCurrentNote(prev => ({ ...prev, title: e.target.value }))}
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md"
-                    placeholder="Optional title for your note"
-                  />
+                  <label className="text-sm font-medium w-20">Title: <span className="text-red-500">*</span></label>
+                  <div className="flex-1">
+                    <input
+                      type="text"
+                      value={currentNote.title || ""}
+                      onChange={(e) => setCurrentNote(prev => ({ 
+                        ...prev, 
+                        title: validateTitle(e.target.value) 
+                      }))}
+                      className={`w-full px-3 py-2 border border-gray-300 rounded-md`}
+                      placeholder="Enter a title for your note (required)"
+                      maxLength={TITLE_MAX_LENGTH}
+                      required
+                    />
+                    <div className="flex justify-between items-center mt-1">
+                      <div className="text-xs">
+                        {titleError && <span className="text-red-500">{titleError}</span>}
+                      </div>
+                      <div className={`text-xs ${(currentNote.title?.length || 0) > TITLE_MAX_LENGTH * 0.8 ? 'text-amber-600' : 'text-gray-500'}`}>
+                        {currentNote.title?.length || 0}/{TITLE_MAX_LENGTH}
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 
                 <div className="flex gap-4">
@@ -244,7 +317,7 @@ export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: 
                     value={currentNote.content || ""}
                     onChange={(e) => setCurrentNote(prev => ({ ...prev, content: e.target.value }))}
                     className="flex-1 px-3 py-2 border border-gray-300 rounded-md min-h-[100px]"
-                    placeholder="Write your note here..."
+                    placeholder="Optional additional notes..."
                   />
                 </div>
               </div>
@@ -255,7 +328,12 @@ export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: 
                 </DialogClose>
                 <Button 
                   onClick={handleSaveNote}
-                  disabled={!currentNote.content?.trim() || saveNotesMutation.isPending || timestampError !== null}
+                  disabled={
+                    currentNote.title?.trim().length === 0 ||
+                    saveNotesMutation.isPending || 
+                    timestampError !== null ||
+                    titleError !== null
+                    }
                   className="bg-amber-600 hover:bg-amber-700 text-white"
                 >
                   {saveNotesMutation.isPending ? (
@@ -302,30 +380,30 @@ export function TimestampNotes({ videoId, collectionId, handleTimestampClick }: 
                   </button>
                   
                   <div className="flex-1 min-w-0">
-                    {note.title && (
-                      <h4 className="font-medium text-gray-800 mb-1">{note.title}</h4>
-                    )}
+                    <h4 className="font-medium text-gray-800 mb-1 break-words">{note.title}</h4>
                     
-                    <div className="text-gray-700">
-                      {expandedNotes[note.id] || note.content.length <= 120 ? (
-                        <p>{note.content}</p>
-                      ) : (
-                        <p>{note.content.substring(0, 120)}...</p>
-                      )}
-                      
-                      {note.content.length > 120 && (
-                        <button 
-                          onClick={() => toggleNoteExpansion(note.id)}
-                          className="text-amber-600 hover:text-amber-800 text-sm flex items-center mt-1"
-                        >
-                          {expandedNotes[note.id] ? (
-                            <>Show less <ChevronUp className="h-3 w-3 ml-1" /></>
-                          ) : (
-                            <>Show more <ChevronDown className="h-3 w-3 ml-1" /></>
-                          )}
-                        </button>
-                      )}
-                    </div>
+                    {note.content && (
+                      <div className="text-gray-700">
+                        {expandedNotes[note.id] || note.content.length <= 120 ? (
+                          <p className="break-words">{note.content}</p>
+                        ) : (
+                          <p className="break-words">{note.content.substring(0, 120)}...</p>
+                        )}
+                        
+                        {note.content.length > 120 && (
+                          <button 
+                            onClick={() => toggleNoteExpansion(note.id)}
+                            className="text-amber-600 hover:text-amber-800 text-sm flex items-center mt-1"
+                          >
+                            {expandedNotes[note.id] ? (
+                              <>Show less <ChevronUp className="h-3 w-3 ml-1" /></>
+                            ) : (
+                              <>Show more <ChevronDown className="h-3 w-3 ml-1" /></>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                   
                   <div className="flex flex-col space-y-1 ml-2">
