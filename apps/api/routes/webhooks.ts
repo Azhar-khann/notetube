@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { verifyWebhook } from '@clerk/express/webhooks';
-import { createUser, updateUserSubscription, createUserSubscription } from "../lib/db";
+import { createUser, createUserSubscription, updateUserSubscription } from './user/db';
 import crypto from 'crypto';
+import logger from '../lib/logger';
 
 const router = Router();
 
@@ -10,6 +11,7 @@ const router = Router();
 
 // Clerk webhook handler
 router.post('/clerk', async (req, res) => {
+  logger.info('Received Clerk webhook');
     try {
       // Verify the webhook using Clerk's built-in function
       const evt = await verifyWebhook(req);
@@ -29,7 +31,7 @@ router.post('/clerk', async (req, res) => {
       res.status(200).send('Webhook received');
       return
     } catch (err) {
-      console.error('Error verifying webhook:', err);
+      logger.error('Error verifying webhook:', err);
       res.status(400).send('Error verifying webhook');
       return
     }
@@ -108,10 +110,10 @@ router.post('/lemonsqueezy', async (req, res) => {
         break;
 
       default:
-        console.log(`Unhandled event type: ${eventName}`);
+        logger.info(`Unhandled event type: ${eventName}`);
     }  
   } catch (error) {
-    console.error('Error processing webhook:', error);
+    logger.error('Error processing webhook:', error);
     res.status(500).json({ error: 'Webhook processing failed' });
     return;
   }

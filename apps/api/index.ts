@@ -1,22 +1,29 @@
 import express from 'express';
 import dotenv from 'dotenv';
 dotenv.config();
-import usersRouter from './routes/user';
-import collectionsRouter from './routes/collections';
-import videosRouter from './routes/videos';
-import keypointsRouter from './routes/keypoints'
-import messagesRouter from './routes/messages';
-import quizRouter from './routes/quiz'
-import notesRouter from './routes/notes'
-import summaryRouter from './routes/summary'
+import logger from './lib/logger';
+
+
+
 import cors from 'cors';
 import { requireAuth } from '@clerk/express'
-import goalsRouter from './routes/learningGoals';
-import webhooksRouter from './routes/webhooks'; 
-import timestampNotesRouter from './routes/timestampNotes';
- 
-const app = express();
+import webhooksRouter from './routes/webhooks';
+import userRouter from './routes/user/route';
+import categoriesRouter from './routes/categories/routes';
+import CollectionsRouter from './routes/collections/route';
+import VideosRouter from './routes/videos/route';
+import notificationsRouter from './routes/notifications/routes';
+import roadmapRouter from './routes/roadmap/routes';
+import timestampNotesRouter from './routes/timeStampNotes/route';
+import messagesRouter from './routes/messages/route';
+import breakdownRouter from './routes/breakdown/routes';
+import quizRouter from './routes/quiz/routes'; // NEW implementation
+import readingsRouter from './routes/readings/routes';
+import notesRouter from './routes/notes/routes';
+import goalsRouter from './routes/goals/routes';
 
+const app = express();
+ 
 app.use('/webhooks', express.raw({ type: 'application/json' }), webhooksRouter);
 
 app.use(cors({
@@ -40,22 +47,28 @@ app.use(requireAuth())
 
 
 app.use(express.json());
-app.use('/user', usersRouter);
+app.use('/user', userRouter);
+app.use('/categories', categoriesRouter);
+app.use('/collections', CollectionsRouter);
+app.use('/videos', VideosRouter);
 app.use('/goals', goalsRouter);
-app.use('/collections', collectionsRouter);
-app.use('/collections/:collectionId/videos', videosRouter);
-app.use('/collections/:collectionId/videos/:videoId/keypoints', keypointsRouter);
-app.use('/collections/:collectionId/videos/:videoId/timeStampNotes', timestampNotesRouter);
-app.use('/collections/:collectionId/videos/:videoId/messages', messagesRouter);
-app.use('/collections/:collectionId/videos/:videoId/quiz', quizRouter);
-app.use('/collections/:collectionId/videos/:videoId/notes', notesRouter);
-app.use('/collections/:collectionId/videos/:videoId/summary', summaryRouter);
- 
+app.use('/notifications', notificationsRouter);
+app.use('/roadmaps', roadmapRouter);
+app.use('/', timestampNotesRouter);
+app.use('/', messagesRouter);
+app.use('/', breakdownRouter);
+app.use('/', quizRouter); // Quiz routes: GET/POST /videos/:videoId/quiz
+app.use('/', readingsRouter); // Readings routes: GET/POST /videos/:videoId/readings
+app.use('/', notesRouter); // Notes routes: GET/PUT /videos/:videoId/notes
+
+
+
+
 
 
 
 const port = process.env.PORT || 3001;
 app.listen(port, () => {
-    console.log(`Server is running on port ${port}...`);
+    logger.info(`Server is running on port ${port}...`);
 })
   

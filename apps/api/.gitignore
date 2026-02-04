@@ -1,3 +1,4 @@
 node_modules/
 .env
-.sql
+dist/
+.DS_Store
