@@ -25,12 +25,12 @@ const notoSerif = Noto_Serif({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
-  title: "Notetube ",
-  description: "Notetube is an AI-powered learning platform that helps you organize, understand, and master YouTube content with notes, quizzes, chat, and summaries.",
-  keywords: "YouTube learning, Youtube university, AI learning assistant, interactive learning, video learning, educational tools, YouTube notes",
+  title: "Notetube | Turn YouTube into Your Personal Learning Hub",
+  description: "Stop passive watching. Start active learning. Notetube organizes YouTube videos into collections and provides AI-powered breakdowns, quizzes, timestamped notes, and learning paths to help you master any subject.",
+  keywords: "YouTube learning, AI learning platform, video breakdowns, YouTube quizzes, timestamped notes, learning paths, progress tracking, YouTube collections, educational tools",
   openGraph: {
-    title: "Notetube | Your AI Learning Companion for YouTube",
-    description: "Transform passive YouTube watching into active learning with AI-powered notes, quizzes, and personalized assistance.",
+    title: "Notetube | Turn YouTube into Your Personal Learning Hub",
+    description: "Stop passive watching. Start active learning. Organize videos into collections, get AI breakdowns, take timestamped notes, and track your progress.",
     type: "website",
     locale: "en_US",
   }
@@ -65,8 +65,8 @@ export default function RootLayout({
               })(window, document, "clarity", "script", "sf6a11u7yz");
             `}
           </Script>
-          <Script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js" strategy="afterInteractive" />
-          <Script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/copy-tex.js" strategy="afterInteractive" />
+          <script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js"></script>
+          <script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/copy-tex.js"></script>
           
           
           
