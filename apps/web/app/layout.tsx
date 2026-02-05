@@ -65,8 +65,8 @@ export default function RootLayout({
               })(window, document, "clarity", "script", "sf6a11u7yz");
             `}
           </Script>
-          <script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js"></script>
-          <script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/copy-tex.js"></script>
+          <Script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js" strategy="afterInteractive" />
+          <Script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/copy-tex.js" strategy="afterInteractive" />
           
           
           
