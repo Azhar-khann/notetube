@@ -1,0 +1,31 @@
+import  Sidebar  from "./components/Sidebar";
+import { cn } from "@/lib/utils";
+import { Toaster } from "../external/components/toaster";
+
+
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+        <div className={cn(
+            "flex flex-col md:flex-row bg-[#f9f5ed73] dark:bg-neutral-800  min-h-screen border border-neutral-200 dark:border-neutral-700"
+        )}>
+            {/* Sidebar: Hidden on mobile, visible on md+ */}
+            <div className="md:w-64 lg:w-72 md:fixed md:left-0 md:top-0 md:h-screen md:overflow-y-auto xl:ml-4 2xl:ml-24">
+              <Sidebar />
+            </div>
+
+            {/* Right Content Area: Full width on mobile, offset on desktop */}
+            <div className="flex-1 md:ml-64 lg:ml-72 2xl:ml-80  overflow-y-auto">
+              <div className="p-4 md:p-6 lg:p-10 min-h-screen">
+                {children}
+              </div>
+            </div>
+        </div>
+
+        <Toaster />
+    </>
+    
+    
+  );
+}

@@ -40,6 +40,12 @@ export async function redirectToLemonSqueezyCheckout({userId}: {userId: string})
   });
 
   const checkout = await response.json();
+
+  if (!response.ok || !checkout.data) {
+    console.error('LemonSqueezy API error:', checkout);
+    throw new Error(checkout.errors?.[0]?.detail || 'Failed to create checkout');
+  }
+
   return checkout.data.attributes.url;
 }
 

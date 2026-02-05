@@ -2,6 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
+
+
 .scrollbar-w-2::-webkit-scrollbar {
     width: 0.45rem;
     height: 0.25rem;
@@ -47,7 +49,7 @@
   }
 
 
-/* Add to globals.css */
+
 .radix-scroll-area-thumb {
   background-color: var(--scrollbar-thumb, rgb(203 213 225));
   border-radius: 9999px;
@@ -64,4 +66,58 @@
   width: 10px;
   border-radius: 9999px;
   padding: 2px;
+}
+
+.lesson-scroll::-webkit-scrollbar {
+  width: 1px;
+}
+.lesson-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lesson-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 1px;
+}
+.group:hover .lesson-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,0.18);
+}
+.lesson-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.group:hover .lesson-scroll {
+  scrollbar-color: rgba(0,0,0,0.25) transparent;
+}
+
+
+
+.background {
+  background-color: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+.button-color{
+  background-color: #c6613f;
+}
+
+@layer utilities {
+  .font-serif {
+    font-family: var(--font-noto-serif);
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.5s ease-out;
 }

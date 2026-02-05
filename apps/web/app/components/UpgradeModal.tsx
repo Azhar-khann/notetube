@@ -1,0 +1,141 @@
+'use client'
+import { X, List, Zap, Library, PlayCircle } from 'lucide-react';
+import { redirectToLemonSqueezyCheckout } from '@/lib/lemonsqueezy';
+import { useState } from 'react';
+
+interface UpgradeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  reason: 'video-limit' | 'playlist-access' | 'general-upgrade';
+  userId: string;
+}
+
+export default function UpgradeModal({ isOpen, onClose, reason, userId }: UpgradeModalProps) {
+  const [isRedirecting, setIsRedirecting] = useState(false);
+
+  if (!isOpen) return null;
+
+  const handleUpgrade = async () => {
+    if (!userId) {
+      console.error('User ID is required for checkout');
+      return;
+    }
+    
+    console.log('Initiating upgrade process for user:', userId);
+    setIsRedirecting(true);
+    try {
+      const checkoutUrl = await redirectToLemonSqueezyCheckout({ userId });
+      window.location.href = checkoutUrl;
+    } catch (error) {
+      console.error('Failed to redirect to checkout:', error);
+      setIsRedirecting(false);
+    }
+  };
+
+  const getMessage = () => {
+    if (reason === 'video-limit') {
+      return {
+        title: "You've reached your video limit",
+        description: "Free plan allows only 1 video. Upgrade to Pro for unlimited videos and playlists!",
+      };
+    }
+    if (reason === 'playlist-access') {
+      return {
+        title: "Playlists are a Pro feature",
+        description: "Upgrade to Pro to add entire YouTube playlists and unlock unlimited videos!",
+      };
+    }
+    return {
+      title: "Upgrade to Pro",
+      description: "Unlock unlimited videos, playlists, and more with a Pro subscription!",
+    };
+  };
+
+  const message = getMessage();
+
+  return (
+    <>
+      {/* Modal Overlay */}
+      <div 
+        className="fixed inset-0 bg-black/50 z-50 animate-in fade-in duration-200"
+        onClick={onClose}
+      />
+
+      {/* Modal Content */}
+      <div className="fixed inset-0 z-50 overflow-y-auto">
+        <div className="flex min-h-full items-center justify-center p-4">
+          <div 
+            className="relative w-full max-w-lg rounded-3xl shadow-2xl animate-in zoom-in-95 duration-200 p-8 bg-[#f9f5ed]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button 
+              onClick={onClose}
+              className="absolute top-6 right-6 p-2 hover:bg-white/50 rounded-full transition-colors"
+            >
+              <X className="w-5 h-5 text-gray-500" />
+            </button>
+
+            {/* Content */}
+            <div className="text-center">
+              {/* Icon */}
+              <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto">
+                <Zap className="w-10 h-10 text-gray-600" strokeWidth={1.5}/>
+              </div>
+
+              {/* Title */}
+              <h2 className="text-2xl font-medium font-serif text-gray-600 mb-3">
+                {message.title}
+              </h2>
+              
+              {/* Description */}
+              <p className="text-gray-600 text-sm w-[80%] mx-auto mb-8">
+                {message.description}
+              </p>
+
+              {/* Pro Features */}
+              <div className="p-6 mb-8 text-left">
+                <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-gray-600" strokeWidth={1.5}/>
+                  Pro Features
+                </h3>
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-3">
+                    <PlayCircle className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" strokeWidth={1.5}/>
+                    <div>
+                      <div className="font-medium text-gray-600 text-sm">Unlimited Videos</div>
+                      <div className="text-sm text-gray-600">Add as many videos as you want</div>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <List className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" strokeWidth={1.5}/>
+                    <div>
+                      <div className="font-medium text-gray-600 text-sm">Full Playlists</div>
+                      <div className="text-sm text-gray-600">Import entire YouTube playlists instantly</div>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <Library className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" strokeWidth={1.5}/>
+                    <div>
+                      <div className="font-medium text-gray-600 text-sm">Grow Your Library</div>
+                      <div className="text-sm text-gray-600">Build an unlimited collection of videos</div>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              {/* CTA Button */}
+              <button
+                onClick={handleUpgrade}
+                disabled={isRedirecting || !userId}
+                className="w-[45%] mx-auto px-2 py-3 button-color text-white rounded-full font-medium hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isRedirecting ? 'Redirecting...' : 'Upgrade to Pro ✨'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

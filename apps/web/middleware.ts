@@ -1,23 +1,20 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server';
 
-const isProtectedRoute = createRouteMatcher(['/dashboard(.*)'])
-
+const isPublicRoute = createRouteMatcher(['/', '/pricing', '/authcallback'])
 export default clerkMiddleware(async (auth, req) => {
+  const { userId } = await auth();
 
+  // Redirect authenticated users from / to /dashboard
+  if (userId && req.nextUrl.pathname === '/') {
+    const dashboardUrl = new URL('/dashboard', req.url);
+    return NextResponse.redirect(dashboardUrl);
+  }
 
-    if (isProtectedRoute(req)) await auth.protect()
-
-    const { userId } = await auth();
-
-    // Redirect signed-in users to /dashboard if they're accessing the root page or public routes
-    if (userId && req.nextUrl.pathname === '/') {
-        const dashboardUrl = new URL('/dashboard', req.url);
-        return NextResponse.redirect(dashboardUrl);
-    }
-
-
-
+  // Protect all routes except public routes
+  if (!isPublicRoute(req)) {
+    await auth.protect();
+  }
 })
 
 export const config = {
