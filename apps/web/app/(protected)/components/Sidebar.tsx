@@ -2,23 +2,11 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Target, User, LogOut, Home, BookOpen, Book, Menu, X, Loader2, Map } from 'lucide-react';
+import { Bell, Target, User as UserIcon, LogOut, Home, BookOpen, Book, Menu, X, Loader2, Map } from 'lucide-react';
 import { useClerk, useAuth } from '@clerk/nextjs';
 import { useQuery } from '@tanstack/react-query';
-
-interface UserData {
-  id: string;
-  clerkId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  created_at: string;
-  subscription: 'free' | 'pro';
-  status: string;
-  lemonsqueezy_customer_id: string;
-  videosAdded?: number;
-  streak: number; 
-}
+import { fetchUser } from '@/app/(protected)/library/apiCalls';
+import { User } from '@/app/types';
 
 interface Notification {
   id: string;
@@ -37,27 +25,12 @@ export function Sidebar_customized() {
   const { getToken } = useAuth();
 
   // Fetch user data
-  const { data: userData, isLoading: isLoadingUser } = useQuery<UserData>({
+  const { data: userData, isLoading: isLoadingUser } = useQuery<User>({
     queryKey: ['userData'],
     queryFn: async () => {
       const token = await getToken();
       if (!token) throw new Error('No authentication token');
-      
-      const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-      const res = await fetch(`${baseUrl}/user`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || 'Failed to fetch user data');
-      }
-
-      return res.json();
+      return fetchUser(token);
     },
   });
 
@@ -132,7 +105,7 @@ export function Sidebar_customized() {
     {
       href: '/profile',
       label: 'Profile',
-      icon: User,
+      icon: UserIcon,
     },
     {
       href: '/guide',

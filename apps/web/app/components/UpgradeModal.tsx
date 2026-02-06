@@ -1,7 +1,8 @@
 'use client'
 import { X, List, Zap, Library, PlayCircle } from 'lucide-react';
 import { redirectToLemonSqueezyCheckout } from '@/lib/lemonsqueezy';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -12,8 +13,13 @@ interface UpgradeModalProps {
 
 export default function UpgradeModal({ isOpen, onClose, reason, userId }: UpgradeModalProps) {
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!isOpen || !mounted) return null;
 
   const handleUpgrade = async () => {
     if (!userId) {
@@ -53,16 +59,16 @@ export default function UpgradeModal({ isOpen, onClose, reason, userId }: Upgrad
 
   const message = getMessage();
 
-  return (
+  return createPortal(
     <>
       {/* Modal Overlay */}
-      <div 
-        className="fixed inset-0 bg-black/50 z-50 animate-in fade-in duration-200"
+      <div
+        className="fixed inset-0 bg-black/50 z-[100] animate-in fade-in duration-200"
         onClick={onClose}
       />
 
       {/* Modal Content */}
-      <div className="fixed inset-0 z-50 overflow-y-auto">
+      <div className="fixed inset-0 z-[101] overflow-y-auto">
         <div className="flex min-h-full items-center justify-center p-4">
           <div 
             className="relative w-full max-w-lg rounded-3xl shadow-2xl animate-in zoom-in-95 duration-200 p-8 bg-[#f9f5ed]"
@@ -136,6 +142,7 @@ export default function UpgradeModal({ isOpen, onClose, reason, userId }: Upgrad
           </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }

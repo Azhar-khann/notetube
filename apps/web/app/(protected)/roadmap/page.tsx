@@ -10,6 +10,8 @@ import RoadmapCard from './components/roadmapCard';
 import { useToast } from '@/app/external/hooks/use-toast';
 import { formatDate } from '@/lib/utils';
 import { useAuth } from '@clerk/nextjs';
+import { fetchUser } from '@/app/(protected)/library/apiCalls';
+import { User } from '@/app/types';
 
 export default function AILearningPage() {
   const router = useRouter();
@@ -17,6 +19,16 @@ export default function AILearningPage() {
   const { toast } = useToast();
   const { getToken } = useAuth();
   const [inputValue, setInputValue] = useState('');
+
+  // Get user data (shares cache with Sidebar)
+  const { data: userData } = useQuery<User>({
+    queryKey: ['userData'],
+    queryFn: async () => {
+      const token = await getToken();
+      if (!token) throw new Error('No authentication token');
+      return fetchUser(token);
+    },
+  });
 
   // Fetch saved roadmaps
   const { data: savedRoadmaps = [], isLoading } = useQuery<RoadmapCardType[]>({
@@ -63,7 +75,7 @@ export default function AILearningPage() {
         <div className="text-center mt-4 sm:mt-8 md:mt-16 mb-8 sm:mb-10 md:mb-12">
           <div className="flex items-center justify-center gap-2 sm:gap-3 mb-3 sm:mb-4">
             <h1 className="text-2xl sm:text-4xl md:text-5xl  font-light text-gray-600 mb-2 sm:mb-3 md:mb-4">
-              {new Date().getHours() < 12 ? 'Good Morning' : new Date().getHours() < 18 ? 'Good Afternoon' : 'Good Evening'}, Azhar <span className="text-yellow-600 font-bold">!</span>
+              {new Date().getHours() < 12 ? 'Good Morning' : new Date().getHours() < 18 ? 'Good Afternoon' : 'Good Evening'}{userData?.firstName ? `, ${userData.firstName}` : ''} <span className="text-yellow-600 font-bold">!</span>
             </h1>
           </div>
           <p className="text-sm sm:text-base md:text-md text-gray-500 max-w-sm sm:max-w-xl md:max-w-2xl mx-auto px-4">
