@@ -111,7 +111,7 @@ export function HeroSection() {
               </button>
             </SignUpButton>
             <a
-              href="#demo"
+              href="#how-it-works"
               className="inline-flex items-center justify-center gap-2 text-stone-700 px-6 py-3 rounded-lg text-sm border border-stone-300 hover:border-stone-400 transition-colors"
             >
               See how it works
