@@ -2,7 +2,6 @@ import { ChatOpenAI } from '@langchain/openai';
 import type { TopicWithChapters, QuizTopicInternal, QuestionWithCorrectAnswer } from '../types';
 import { LLMTopicQuestionsSchema } from '../types';
 import { randomizeAnswerPositions } from './randomizeAnswers';
-import { escapeLatexForJson, fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
 import logger from '../../../lib/logger';
 
 /**
@@ -99,30 +98,19 @@ RETURN ONLY JSON:
   const response = await llm.invoke(prompt);
   const content = response.content.toString().trim();
 
-  // Parse JSON (following pattern from breakdown services)
+  // Parse JSON - extract from first { to last } (skip code block regex to avoid
+  // matching inner code blocks in quiz questions like ```python...```)
   let parsedResponse;
   try {
-    const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-    let jsonString = jsonMatch ? jsonMatch[1] : content;
+    const firstBrace = content.indexOf('{');
+    const lastBrace = content.lastIndexOf('}');
+    let jsonString = content;
 
-    if (!jsonMatch) {
-      const firstBrace = jsonString.indexOf('{');
-      const lastBrace = jsonString.lastIndexOf('}');
-
-      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-        jsonString = jsonString.substring(firstBrace, lastBrace + 1);
-      }
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      jsonString = content.substring(firstBrace, lastBrace + 1);
     }
 
-    jsonString = jsonString.trim();
-
-    // Escape backslashes in LaTeX expressions only (preserves valid JSON escapes like \")
-    jsonString = escapeLatexForJson(jsonString);
-
     parsedResponse = JSON.parse(jsonString);
-
-    // Fix doubled backslashes in LaTeX expressions
-    parsedResponse = fixLatexBackslashesInObject(parsedResponse);
 
     // Normalize correctAnswer values (handle 1-based indexing from LLM)
     if (parsedResponse.questions && Array.isArray(parsedResponse.questions)) {

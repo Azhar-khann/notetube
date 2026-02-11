@@ -1,7 +1,6 @@
 import { ChatOpenAI } from '@langchain/openai';
 import { getBreakdownTitle } from '../db';
 import { LLMQuizTitleSchema } from '../types';
-import { escapeLatexForJson, fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
 import logger from '../../../lib/logger';
 
 /**
@@ -90,14 +89,7 @@ RETURN ONLY JSON:
     }
 
     jsonString = jsonString.trim();
-
-    // Escape backslashes in LaTeX expressions only (preserves valid JSON escapes like \")
-    jsonString = escapeLatexForJson(jsonString);
-
     parsedResponse = JSON.parse(jsonString);
-
-    // Fix doubled backslashes in LaTeX expressions
-    parsedResponse = fixLatexBackslashesInObject(parsedResponse);
   } catch (parseError) {
     logger.error('Failed to parse quiz title:', content);
     throw new Error('Failed to parse quiz title from LLM');
