@@ -21,7 +21,7 @@ export async function generateTopicQuestions(
   const llm = new ChatOpenAI({
     apiKey: process.env.OPENAI_API_KEY,
     model: 'gpt-4.1-mini',
-    temperature: 0.3 // Slight creativity for variety
+    temperature: 0 // Slight creativity for variety
   });
 
   // Prepare context from chapters (limit to prevent token overflow)
