@@ -138,7 +138,8 @@ export async function generateVideoBreakdown(
         0,
         1,
         null,
-        llm
+        llm,
+        duration
       );
       return breakdown;
     }
@@ -161,7 +162,8 @@ export async function generateVideoBreakdown(
         i,
         chunks.length,
         previousSummary,
-        llm
+        llm,
+        duration
       );
 
       chunkBreakdowns.push(chunkBreakdown);
@@ -198,7 +200,8 @@ async function generateChunkBreakdown(
   chunkIndex: number,
   totalChunks: number,
   previousSummary: string | null,
-  llm: ChatOpenAI
+  llm: ChatOpenAI,
+  videoDuration: number
 ): Promise<VideoBreakdown> {
   const formattedTranscript = formatTranscript(chunk);
   const chunkStartSeconds = Math.floor(chunk[0].startMs / 1000);
@@ -227,11 +230,14 @@ async function generateChunkBreakdown(
     summaryInstruction = `Create an "overallSummary" that provides a comprehensive overview of the video's content and key takeaways.`;
   }
 
-  const prompt = `You are an expert educational content analyzer. Analyze this video transcript and create a structured deatiled breakdown organized by TOPICS.
+  const videoDurationMinutes = Math.floor(videoDuration / 60);
+
+  const prompt = `You are an expert educational content analyzer. Analyze this video transcript and create a structured detailed breakdown organized by TOPICS.
 
 Video Information:
 Title: "${videoTitle}"
-Segment Duration: ~${chunkDurationMinutes} minutes${contextInfo}
+Total Video Duration: ${videoDurationMinutes} minutes (${videoDuration} seconds)
+Current Segment: ${chunkStartSeconds}s - ${chunkEndSeconds}s (~${chunkDurationMinutes} minutes)${contextInfo}
 
 Transcript with Timestamps:
 ${formattedTranscript}
@@ -251,9 +257,21 @@ Instructions:
 Guidelines:
 - Topics should represent major themes or subject areas
 - Chapters within topics should be substantial (typically 2+ minutes each)
-- Ensure chapters don't overlap and cover the full segment duration
 - Times MUST be in SECONDS
 ${totalChunks > 1 ? '- Continue topic and chapter numbering naturally from previous parts' : ''}
+
+CRITICAL COVERAGE REQUIREMENTS:
+- Chapters MUST cover the ENTIRE video from start (0s) to end (${videoDuration}s)
+- The first chapter MUST start at 0 seconds
+- The final chapter MUST end at ${videoDuration} seconds
+- There must be NO gaps between chapters - each chapter's startTime must equal the previous chapter's endTime
+- ALL transcript content must be covered - do not skip or omit any portions
+
+TOPIC ORGANIZATION REQUIREMENTS:
+- Create multiple distinct topics - do NOT put too many chapters under a single topic
+- Each topic should have 2-5 chapters maximum
+- When a topic grows beyond 5 chapters, split it into more specific sub-topics
+- Topics should represent clear thematic divisions in the content
 
 Return ONLY valid JSON:
 {
@@ -264,10 +282,16 @@ Return ONLY valid JSON:
       "description": "What this topic covers",
       "chapters": [
         {
-          "title": "Chapter title",
-          "startTime": ${chunkStartSeconds},
-          "endTime": ${chunkStartSeconds + 180},
+          "title": "First chapter title",
+          "startTime": 0,
+          "endTime": 180,
           "summary": "Detailed chapter summary"
+        },
+        {
+          "title": "Last chapter title",
+          "startTime": ...,
+          "endTime": ${videoDuration},
+          "summary": "Final chapter - must end at video duration"
         }
       ]
     }
