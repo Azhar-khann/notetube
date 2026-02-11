@@ -1,7 +1,7 @@
 import { ChatOpenAI } from '@langchain/openai';
 import { getBreakdownTitle } from '../db';
 import { LLMQuizTitleSchema } from '../types';
-import { fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
+import { escapeLatexForJson, fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
 import logger from '../../../lib/logger';
 
 /**
@@ -91,8 +91,8 @@ RETURN ONLY JSON:
 
     jsonString = jsonString.trim();
 
-    // Escape backslashes in LaTeX expressions before parsing
-    jsonString = jsonString.replace(/\\/g, '\\\\');
+    // Escape backslashes in LaTeX expressions only (preserves valid JSON escapes like \")
+    jsonString = escapeLatexForJson(jsonString);
 
     parsedResponse = JSON.parse(jsonString);
 

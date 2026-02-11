@@ -1,4 +1,33 @@
 /**
+ * Escape backslashes in LaTeX expressions for JSON parsing
+ * Converts \command to \\command inside $...$ and $$...$$ delimiters
+ * This must be called BEFORE JSON.parse() to handle LaTeX in LLM responses
+ *
+ * Examples:
+ * - "$\frac{1}{2}$" becomes "$\\frac{1}{2}$" (valid for JSON.parse)
+ * - "$$\sum_{i=1}^{n}$$" becomes "$$\\sum_{i=1}^{n}$$"
+ *
+ * Unlike the blanket replace(/\\/g, '\\\\'), this preserves valid JSON escapes
+ * like \" (escaped quotes) that appear outside LaTeX delimiters.
+ *
+ * @param jsonString Raw JSON string that may contain unescaped LaTeX
+ * @returns String with escaped backslashes in LaTeX, safe for JSON.parse
+ */
+export function escapeLatexForJson(jsonString: string): string {
+  // First, escape display math ($$...$$) - must come before inline to avoid conflicts
+  let escaped = jsonString.replace(/\$\$([^$]+)\$\$/g, (_match, latex) => {
+    return `$$${latex.replace(/\\/g, '\\\\')}$$`;
+  });
+
+  // Then, escape inline math ($...$)
+  escaped = escaped.replace(/\$([^$]+)\$/g, (_match, latex) => {
+    return `$${latex.replace(/\\/g, '\\\\')}$`;
+  });
+
+  return escaped;
+}
+
+/**
  * Fix doubled backslashes in LaTeX expressions
  * Converts \\command to \command inside $...$ and $$...$$ delimiters
  *

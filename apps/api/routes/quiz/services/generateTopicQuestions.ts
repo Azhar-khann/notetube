@@ -2,7 +2,7 @@ import { ChatOpenAI } from '@langchain/openai';
 import type { TopicWithChapters, QuizTopicInternal, QuestionWithCorrectAnswer } from '../types';
 import { LLMTopicQuestionsSchema } from '../types';
 import { randomizeAnswerPositions } from './randomizeAnswers';
-import { fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
+import { escapeLatexForJson, fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
 import logger from '../../../lib/logger';
 
 /**
@@ -116,8 +116,8 @@ RETURN ONLY JSON:
 
     jsonString = jsonString.trim();
 
-    // Escape backslashes in LaTeX expressions before parsing
-    jsonString = jsonString.replace(/\\/g, '\\\\');
+    // Escape backslashes in LaTeX expressions only (preserves valid JSON escapes like \")
+    jsonString = escapeLatexForJson(jsonString);
 
     parsedResponse = JSON.parse(jsonString);
 
