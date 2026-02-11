@@ -75,6 +75,11 @@ FORMATTING REQUIREMENTS:
 - DO NOT use display LaTeX ($$...$$)
 - Each question has EXACTLY 4 choices
 
+ANSWER INDEX:
+- correctAnswer is the 0-BASED index of the correct choice (0, 1, 2, or 3 ONLY)
+- Index 0 = first choice, Index 1 = second choice, Index 2 = third choice, Index 3 = fourth choice
+- NEVER use 4 or higher - maximum valid value is 3
+
 RETURN ONLY JSON:
 {
   "questions": [
@@ -84,9 +89,9 @@ RETURN ONLY JSON:
         "Choice A with **emphasis**",
         "Choice B with $math$",
         "Choice C",
-        "Choice D"
+        "Choice D (this is the correct answer)"
       ],
-      "correctAnswer": 2
+      "correctAnswer": 3
     }
   ]
 }`;
@@ -118,6 +123,21 @@ RETURN ONLY JSON:
 
     // Fix doubled backslashes in LaTeX expressions
     parsedResponse = fixLatexBackslashesInObject(parsedResponse);
+
+    // Normalize correctAnswer values (handle 1-based indexing from LLM)
+    if (parsedResponse.questions && Array.isArray(parsedResponse.questions)) {
+      parsedResponse.questions = parsedResponse.questions.map((q: { correctAnswer?: number }) => {
+        if (typeof q.correctAnswer === 'number' && (q.correctAnswer < 0 || q.correctAnswer > 3)) {
+          // LLM likely returned 1-based index (4 means 4th choice = index 3)
+          const corrected = Math.max(0, Math.min(3, q.correctAnswer > 3 ? q.correctAnswer - 1 : q.correctAnswer));
+          logger.warn(
+            `[generateTopicQuestions] LLM returned out-of-range correctAnswer=${q.correctAnswer}, normalized to ${corrected}`
+          );
+          return { ...q, correctAnswer: corrected };
+        }
+        return q;
+      });
+    }
   } catch (parseError) {
     logger.error(`Failed to parse questions for topic: "${topic.topic}"`, content);
     throw new Error(`Failed to parse questions for topic: ${topic.topic}`);
