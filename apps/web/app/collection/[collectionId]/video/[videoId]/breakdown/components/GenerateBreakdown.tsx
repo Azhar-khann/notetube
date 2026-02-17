@@ -1,12 +1,15 @@
 'use client'
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { BookOpen, Lightbulb, BarChart3, Rocket } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@clerk/nextjs';
 import { generateBreakdown } from '../apiCalls';
+import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { useToast } from '@/app/external/hooks/use-toast';
 import { IconBook2 } from '@tabler/icons-react';
+
+const FILL_DURATION = 32; // seconds
 
 interface GenerateBreakdownProps {
   videoId: string;
@@ -16,6 +19,7 @@ export default function GenerateBreakdown({ videoId }: GenerateBreakdownProps) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { getToken } = useAuth();
+  const [barAnimating, setBarAnimating] = useState(false);
 
   const generateBreakdownMutation = useMutation({
     mutationFn: async () => {
@@ -31,7 +35,6 @@ export default function GenerateBreakdown({ videoId }: GenerateBreakdownProps) {
       queryClient.invalidateQueries({ queryKey: ['breakdown', videoId] });
     },
     onError: (error) => {
-        console.log('onError triggered:', error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to generate breakdown.",
@@ -40,9 +43,67 @@ export default function GenerateBreakdown({ videoId }: GenerateBreakdownProps) {
     }
   });
 
-  const handleGenerateBreakdown = () => {
-    generateBreakdownMutation.mutate();
-  };
+  // Poll for active breakdown task (detects resumed generation after refresh)
+  const { data: activeTasks, isLoading: isLoadingTasks } = useQuery({
+    queryKey: ['generation-tasks', 'breakdown', videoId],
+    queryFn: async () => {
+      const token = await getToken();
+      if (!token) return { tasks: [] };
+      return fetchActiveTasks(token, 'breakdown', videoId);
+    },
+    gcTime: 0,
+    refetchInterval: (query) => {
+      const tasks = query.state.data?.tasks || [];
+      return tasks.some((t: { status: string }) => t.status === 'processing') ? 3000 : false;
+    },
+  });
+
+  // Poll for active process_video task (video still processing)
+  const { data: processVideoTasks } = useQuery({
+    queryKey: ['generation-tasks', 'process_video', videoId],
+    queryFn: async () => {
+      const token = await getToken();
+      if (!token) return { tasks: [] };
+      return fetchActiveTasks(token, 'process_video', videoId);
+    },
+    refetchInterval: (query) => {
+      const tasks = query.state.data?.tasks || [];
+      return tasks.some((t: { status: string }) => t.status === 'processing') ? 3000 : false;
+    },
+  });
+
+  const isVideoProcessing = !!processVideoTasks?.tasks?.find((t: { status: string }) => t.status === 'processing');
+  const activeTask = activeTasks?.tasks?.find((t: { status: string }) => t.status === 'processing');
+  const isGenerating = generateBreakdownMutation.isPending || !!activeTask;
+  const isDisabled = isGenerating || isVideoProcessing || isLoadingTasks;
+  const effectiveStartTime = activeTask ? new Date(activeTask.createdAt).getTime() : null;
+
+  // Detect completion from polling (backend finished while we were away)
+  useEffect(() => {
+    const completedTask = activeTasks?.tasks?.find((t: { status: string }) => t.status === 'completed');
+    if (completedTask && !generateBreakdownMutation.isPending) {
+      queryClient.invalidateQueries({ queryKey: ['breakdown', videoId] });
+      toast({ title: "Breakdown Generated!", description: "Your video breakdown is ready." });
+    }
+  }, [activeTasks]);
+
+  // Double-rAF animation
+  useEffect(() => {
+    if (!isGenerating) { setBarAnimating(false); return; }
+    setBarAnimating(false);
+    let id1: number, id2: number;
+    id1 = requestAnimationFrame(() => {
+      id2 = requestAnimationFrame(() => setBarAnimating(true));
+    });
+    return () => { cancelAnimationFrame(id1); cancelAnimationFrame(id2); };
+  }, [isGenerating]);
+
+  // Bar calculations
+  const elapsedSec = effectiveStartTime ? (Date.now() - effectiveStartTime) / 1000 : 0;
+  const elapsedPercent = Math.min(95, (elapsedSec / FILL_DURATION) * 95);
+  const remainingSec = Math.max(0.5, FILL_DURATION - elapsedSec);
+  const barWidth = barAnimating ? '95%' : `${elapsedPercent}%`;
+  const barTransition = barAnimating ? `width ${remainingSec}s ease-out` : 'none';
 
   return (
     <div className="flex items-center justify-center min-h-[calc(100vh-300px)]">
@@ -88,20 +149,27 @@ export default function GenerateBreakdown({ videoId }: GenerateBreakdownProps) {
           {/* Generate Button */}
           <div className="pt-4">
             <button
-              onClick={handleGenerateBreakdown}
-              disabled={generateBreakdownMutation.isPending}
-              className={`
-                px-8 py-3.5 rounded-full font-medium transition-all duration-200
-                flex items-center gap-2 mx-auto
-                ${generateBreakdownMutation.isPending
-                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
-                  : 'button-color text-white hover:shadow-lg hover:scale-105 active:scale-100'
-                }
-              `}
+              onClick={() => generateBreakdownMutation.mutate()}
+              disabled={isDisabled}
+              className={`px-8 py-3.5 rounded-full font-medium transition-all duration-200 flex items-center gap-2 mx-auto text-white ${
+                isDisabled
+                  ? 'button-color opacity-80 cursor-not-allowed'
+                  : 'button-color hover:shadow-lg hover:scale-105 active:scale-100'
+              }`}
             >
-              {generateBreakdownMutation.isPending ? (
+              {isLoadingTasks ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  <span>Loading...</span>
+                </>
+              ) : isVideoProcessing ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  <span>Video is processing...</span>
+                </>
+              ) : isGenerating ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
                   <span>Generating Breakdown...</span>
                 </>
               ) : (
@@ -111,12 +179,21 @@ export default function GenerateBreakdown({ videoId }: GenerateBreakdownProps) {
                 </>
               )}
             </button>
-            
-            
+
+            {isGenerating && (
+              <div className="w-full max-w-xs mx-auto mt-4">
+                <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div
+                    className="h-full button-color rounded-full"
+                    style={{ width: barWidth, transition: barTransition }}
+                  />
+                </div>
+              </div>
+            )}
+
             <p className="text-xs text-gray-500 mt-3">
             This may take a few moments
             </p>
-            
           </div>
         </div>
       </div>

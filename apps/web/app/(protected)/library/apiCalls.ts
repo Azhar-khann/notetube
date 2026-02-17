@@ -1,4 +1,4 @@
-import { Category, Collection, CollectionFormData, CategoryFormData, AddVideoFormData, AddPlaylistFormData, AddVideoResponse, AddPlaylistResponse } from "./types";
+import { Category, Collection, CollectionFormData, CategoryFormData, AddVideoFormData, AddPlaylistFormData } from "./types";
 import { User } from "@/app/types";
 
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
@@ -170,7 +170,10 @@ export async function addCategory(
 }
 
 // Add single video to collection
-export async function addVideo(token: string, data: AddVideoFormData): Promise<AddVideoResponse> {
+export async function addVideo(
+  token: string,
+  data: AddVideoFormData,
+): Promise<{ taskId: string }> {
   const res = await fetch(`${baseUrl}/videos/add-video`, {
     method: "POST",
     headers: {
@@ -187,12 +190,14 @@ export async function addVideo(token: string, data: AddVideoFormData): Promise<A
     const errorData = await res.json();
     throw new Error(errorData.message || 'Failed to add video');
   }
-  const result = await res.json();
-  return result as AddVideoResponse;
+  return res.json();
 }
 
 // Add playlist to category
-export async function addPlaylist(token: string, data: AddPlaylistFormData): Promise<AddPlaylistResponse> {
+export async function addPlaylist(
+  token: string,
+  data: AddPlaylistFormData,
+): Promise<{ taskId: string }> {
   const res = await fetch(`${baseUrl}/videos/add-playlist`, {
     method: "POST",
     headers: {
@@ -209,6 +214,5 @@ export async function addPlaylist(token: string, data: AddPlaylistFormData): Pro
     const errorData = await res.json();
     throw new Error(errorData.message || 'Failed to add playlist');
   }
-  const result = await res.json();
-  return result as AddPlaylistResponse;
+  return res.json();
 }

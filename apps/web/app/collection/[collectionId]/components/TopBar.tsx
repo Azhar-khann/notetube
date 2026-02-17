@@ -14,9 +14,10 @@ interface TopBarProps {
   videos: Video[];
   tabs: Tab[];
   setMobileSidebarOpen: (v: boolean) => void;
+  currentVideoProcessed?: boolean;
 }
 
-export default function TopBar({ videos, tabs, setMobileSidebarOpen }: TopBarProps) {
+export default function TopBar({ videos, tabs, setMobileSidebarOpen, currentVideoProcessed = true }: TopBarProps) {
   const params = useParams();
   const pathname = usePathname();
   
@@ -60,24 +61,40 @@ export default function TopBar({ videos, tabs, setMobileSidebarOpen }: TopBarPro
 
       {!isStudyGuide && currentVideoId && (
         <div className="flex items-center gap-1 sm:gap-2 md:gap-4 p-0.5 sm:p-1 overflow-x-auto scrollbar-hide">
-          {tabs.map((tab) => (
-            <Link
-              key={tab.id}
-              href={
-                tab.id === 'lesson' 
-                  ? `/collection/${collectionId}/video/${currentVideoId}`
-                  : `/collection/${collectionId}/video/${currentVideoId}/${tab.id}`
-              }
-              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex-shrink-0 ${
-                currentTab === tab.id
-                  ? 'button-color text-white shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              <tab.icon className="w-4 h-4 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">{tab.label}</span>
-            </Link>
-          ))}
+          {tabs.map((tab) => {
+            const isDisabled = !currentVideoProcessed && tab.id !== 'lesson';
+
+            if (isDisabled) {
+              return (
+                <span
+                  key={tab.id}
+                  className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap flex-shrink-0 opacity-40 cursor-not-allowed text-gray-400"
+                >
+                  <tab.icon className="w-4 h-4 sm:w-4 sm:h-4" />
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </span>
+              );
+            }
+
+            return (
+              <Link
+                key={tab.id}
+                href={
+                  tab.id === 'lesson'
+                    ? `/collection/${collectionId}/video/${currentVideoId}`
+                    : `/collection/${collectionId}/video/${currentVideoId}/${tab.id}`
+                }
+                className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex-shrink-0 ${
+                  currentTab === tab.id
+                    ? 'button-color text-white shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <tab.icon className="w-4 h-4 sm:w-4 sm:h-4" />
+                <span className="hidden sm:inline">{tab.label}</span>
+              </Link>
+            );
+          })}
         </div>
       )}
 

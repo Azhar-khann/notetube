@@ -56,3 +56,4 @@ export interface AddPlaylistResponse {
   pendingProcessing: number;
   skipped: number;          // Videos without transcripts
 }
+

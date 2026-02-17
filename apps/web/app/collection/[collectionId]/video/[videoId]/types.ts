@@ -25,6 +25,7 @@ export interface Video {
   completed: boolean;
   watchProgress: number; // in seconds
   topics: Topic[];
+  status: 'unprocessed' | 'processing' | 'processed';
 }
 
 

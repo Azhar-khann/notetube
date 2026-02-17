@@ -1,5 +1,5 @@
 'use client'
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, X, CirclePlus, ChevronDown, Check, Sparkles, Loader2 } from 'lucide-react';
@@ -7,6 +7,7 @@ import { IconPlus } from '@tabler/icons-react';
 import { addVideo, addPlaylist, fetchUser, fetchCategories } from '../(protected)/library/apiCalls';
 import { Category, AddVideoFormData, AddPlaylistFormData } from '../(protected)/library/types';
 import { User } from '@/app/types';
+import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { useToast } from '@/app/external/hooks/use-toast';
 import UpgradeModal from '@/app/components/UpgradeModal';
 import { useRouter } from 'next/navigation';
@@ -14,6 +15,30 @@ import { useAuth } from '@clerk/nextjs';
 
 
 type ContentType = 'video' | 'playlist';
+
+interface StepDef {
+    id: string;
+    label: string;
+    /** How many seconds the bar takes to fill to ~85% when active */
+    fillDuration: number;
+}
+
+const VIDEO_STEPS: StepDef[] = [
+    { id: 'fetching_details', label: 'Fetching video details', fillDuration: 9 },
+    { id: 'generating_breakdown', label: 'Analyzing video content', fillDuration: 48 },
+    { id: 'generating_chapters', label: 'Generating chapters', fillDuration: 18 },
+    { id: 'generating_description', label: 'Creating video summary', fillDuration: 3 },
+    { id: 'creating_collection', label: 'Setting up collection', fillDuration: 5 },
+    { id: 'saving', label: 'Saving video', fillDuration: 2 },
+];
+
+const PLAYLIST_STEPS: StepDef[] = [
+    { id: 'fetching_playlist', label: 'Fetching playlist details', fillDuration: 9 },
+    { id: 'creating_collection', label: 'Setting up collection', fillDuration: 5 },
+    { id: 'processing_first_video', label: 'Processing first video', fillDuration: 60 },
+    { id: 'adding_remaining_videos', label: 'Adding remaining videos', fillDuration: 15 },
+    { id: 'saving', label: 'Finalizing playlist', fillDuration: 2 },
+];
 
 interface AddVideoButtonProps {
     variant?: 'icon' | 'button' | 'sidebar';
@@ -38,11 +63,47 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     const [playlistLink, setPlaylistLink] = useState('');
     const [selectedCollectionId, setSelectedCollectionId] = useState('');
     const [selectedCategoryId, setSelectedCategoryId] = useState('');
+    const [currentStepId, setCurrentStepId] = useState<string | null>(null);
+    const [stepStartTime, setStepStartTime] = useState<number>(0);
+    // Controls whether the active bar animates (false = elapsed%, true = 85%)
+    const [barAnimating, setBarAnimating] = useState(false);
+    const isRestoringFromTaskRef = useRef(false);
 
     // Ensure component is mounted (for portal)
     useEffect(() => {
         setMounted(true);
     }, []);
+
+    // Record when a new step starts (skip if restoring from task — timestamp already set)
+    useEffect(() => {
+        if (currentStepId) {
+            if (isRestoringFromTaskRef.current) {
+                isRestoringFromTaskRef.current = false;
+            } else {
+                setStepStartTime(Date.now());
+            }
+        }
+    }, [currentStepId]);
+
+    // Trigger bar animation: first frame renders at elapsed%, second frame transitions to 85%
+    // Re-triggers on step change AND modal reopen so the bar resumes correctly
+    useEffect(() => {
+        if (!currentStepId || !showModal) {
+            setBarAnimating(false);
+            return;
+        }
+        setBarAnimating(false);
+        let id1: number, id2: number;
+        id1 = requestAnimationFrame(() => {
+            id2 = requestAnimationFrame(() => {
+                setBarAnimating(true);
+            });
+        });
+        return () => {
+            cancelAnimationFrame(id1);
+            cancelAnimationFrame(id2);
+        };
+    }, [currentStepId, showModal]);
 
     // Fetch user data - REQUIRED
     const { data: user, isLoading: isUserLoading, error: userError } = useQuery<User>({
@@ -89,22 +150,12 @@ export default function AddVideoButton({ variant = 'icon', className, collection
             if (!token) throw new Error('No authentication token');
             return addVideo(token, data);
         },
-        onSuccess: (response) => {
-            queryClient.invalidateQueries({ queryKey: ['categories'] });
-            queryClient.invalidateQueries({ queryKey: ['collection-videos', response.collectionId] });
-            queryClient.invalidateQueries({ queryKey: ['user'] });
-            
-            toast({
-                title: "Success",
-                description: "Video added successfully. Redirecting...",
-            });
-            
-            handleClose();
-            
-            // Route to the video page
-            router.push(`/collection/${response.collectionId}/video/${response.videoId}`);
+        onSuccess: () => {
+            setCurrentStepId('fetching_details');
+            queryClient.invalidateQueries({ queryKey: ['generation-tasks', 'add_video'] });
         },
         onError: (error) => {
+            setCurrentStepId(null);
             toast({
                 title: "Error",
                 description: error instanceof Error ? error.message : "Failed to add video.",
@@ -120,26 +171,12 @@ export default function AddVideoButton({ variant = 'icon', className, collection
             if (!token) throw new Error('No authentication token');
             return addPlaylist(token, data);
         },
-        onSuccess: (response) => {
-            queryClient.invalidateQueries({ queryKey: ['categories'] });
-            queryClient.invalidateQueries({ queryKey: ['user'] });
-            
-            // Invalidate collection-videos for the target collection
-            if (response.videosAdded > 0) {
-                queryClient.invalidateQueries({ queryKey: ['collection-videos', response.collectionId] });
-            }
-            
-            toast({
-                title: "Success",
-                description: "Playlist added successfully. Redirecting to first video...",
-            });
-            
-            handleClose();
-            
-            // Route to the first video in the playlist
-            router.push(`/collection/${response.collectionId}/video/${response.videoId}`);
+        onSuccess: () => {
+            setCurrentStepId('fetching_playlist');
+            queryClient.invalidateQueries({ queryKey: ['generation-tasks', 'add_video'] });
         },
         onError: (error) => {
+            setCurrentStepId(null);
             toast({
                 title: "Error",
                 description: error instanceof Error ? error.message : "Failed to add playlist.",
@@ -149,6 +186,11 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     });
 
     const handleAddVideo = () => {
+        // If already processing, just reopen modal to show progress
+        if (isPending) {
+            setShowModal(true);
+            return;
+        }
         // Check if free user has reached limit
         if (hasReachedLimit) {
             setUpgradeReason('video-limit');
@@ -177,13 +219,17 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     };
 
     const handleClose = () => {
-        setVideoLink('');
-        setPlaylistLink('');
-        setSelectedCollectionId('');
-        setSelectedCategoryId('');
-        setContentType('video');
         setShowModal(false);
         setShowDropdown(false);
+        // Only reset form state when not processing
+        if (!isPending) {
+            setVideoLink('');
+            setPlaylistLink('');
+            setSelectedCollectionId('');
+            setSelectedCategoryId('');
+            setContentType('video');
+            setCurrentStepId(null);
+        }
     };
 
     const handleContentTypeChange = (type: ContentType) => {
@@ -244,7 +290,83 @@ export default function AddVideoButton({ variant = 'icon', className, collection
         return colorMap[subject.toLowerCase() as keyof typeof colorMap] || 'bg-gray-100 text-gray-600';
     };
 
-    const isPending = addVideoMutation.isPending || addPlaylistMutation.isPending;
+    // Poll for active add_video/add_playlist tasks (detects resumed progress after refresh/navigation)
+    const { data: activeTasks } = useQuery({
+        queryKey: ['generation-tasks', 'add_video'],
+        queryFn: async () => {
+            const token = await getToken();
+            if (!token) return { tasks: [] };
+            const [videoTasks, playlistTasks] = await Promise.all([
+                fetchActiveTasks(token, 'add_video'),
+                fetchActiveTasks(token, 'add_playlist'),
+            ]);
+            return { tasks: [...(videoTasks.tasks || []), ...(playlistTasks.tasks || [])] };
+        },
+        refetchInterval: (query) => {
+            const tasks = query.state.data?.tasks || [];
+            return tasks.some((t: { status: string }) => t.status === 'processing') ? 2000 : false;
+        },
+    });
+
+    const activeVideoTask = activeTasks?.tasks?.find((t: { status: string }) => t.status === 'processing');
+    const completedVideoTask = activeTasks?.tasks?.find((t: { status: string; result: unknown }) => t.status === 'completed' && t.result);
+    const erroredVideoTask = activeTasks?.tasks?.find((t: { status: string }) => t.status === 'error');
+    const isPending = addVideoMutation.isPending || addPlaylistMutation.isPending || !!activeVideoTask || !!currentStepId;
+
+    // Redirect when task completes (covers both same-session and resumed-after-refresh)
+    useEffect(() => {
+        if (completedVideoTask?.result && !addVideoMutation.isPending && !addPlaylistMutation.isPending) {
+            const { videoId, collectionId } = completedVideoTask.result as { videoId: string; collectionId: string };
+            setCurrentStepId(null);
+            queryClient.invalidateQueries({ queryKey: ['categories'] });
+            queryClient.invalidateQueries({ queryKey: ['user'] });
+            queryClient.invalidateQueries({ queryKey: ['collection-videos', collectionId] });
+            toast({ title: "Success", description: "Video added successfully. Redirecting..." });
+
+            // Reset form
+            setVideoLink('');
+            setPlaylistLink('');
+            setSelectedCollectionId('');
+            setSelectedCategoryId('');
+            setContentType('video');
+            setShowModal(false);
+            setShowDropdown(false);
+
+            router.push(`/collection/${collectionId}/video/${videoId}`);
+        }
+    }, [completedVideoTask]);
+
+    // Detect failed tasks from polling and show error toast
+    useEffect(() => {
+        if (erroredVideoTask && !addVideoMutation.isPending && !addPlaylistMutation.isPending) {
+            setCurrentStepId(null);
+            toast({
+                title: "Error",
+                description: (erroredVideoTask as { errorMessage?: string }).errorMessage || "Processing failed.",
+                variant: "destructive",
+            });
+        }
+    }, [erroredVideoTask]);
+
+    // Restore step progress from DB task (use server timestamp to preserve elapsed time)
+    useEffect(() => {
+        if (activeVideoTask && !addVideoMutation.isPending && !addPlaylistMutation.isPending) {
+            if (activeVideoTask.currentStep) {
+                isRestoringFromTaskRef.current = true;
+                setStepStartTime(new Date(activeVideoTask.updatedAt).getTime());
+                setCurrentStepId(activeVideoTask.currentStep);
+            }
+            if (activeVideoTask.type === 'add_playlist') setContentType('playlist');
+        }
+    }, [activeVideoTask?.currentStep]);
+
+    // Warn before leaving page during processing
+    useEffect(() => {
+        if (!isPending) return;
+        const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+        window.addEventListener('beforeunload', handler);
+        return () => window.removeEventListener('beforeunload', handler);
+    }, [isPending]);
 
     // Loading/error states
     if (isUserLoading) {
@@ -423,7 +545,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
                 </div>
 
                 {/* Free Plan Banner */}
-                {isFreeUser && (
+                {isFreeUser && !isPending && (
                     <div className="mb-5 p-3 bg-orange-50 border border-orange-200 rounded-xl">
                         <p className="text-xs text-orange-800">
                             <Sparkles className="w-3 h-3 inline mr-1" />
@@ -442,175 +564,228 @@ export default function AddVideoButton({ variant = 'icon', className, collection
                     </div>
                 )}
 
-                <div className="space-y-5">
-                    {/* Content Type Selection */}
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-3">
-                            What would you like to add? <span className="text-red-500">*</span>
-                        </label>
-                        <div className="grid grid-cols-2 gap-3">
-                            <button
-                                onClick={() => handleContentTypeChange('video')}
-                                className={`p-4 rounded-lg border transition-all ${
-                                    contentType === 'video'
-                                        ? 'border-orange-500'
-                                        : 'border-gray-300 hover:border-gray-400'
-                                }`}
-                            >
-                                <div className="text-sm font-semibold text-gray-900">Single Video</div>
-                                <div className="text-xs text-gray-500 mt-1">Add one video</div>
-                            </button>
-                            <button
-                                onClick={() => handleContentTypeChange('playlist')}
-                                disabled={!canAddPlaylist}
-                                className={`p-4 rounded-lg border transition-all relative ${
-                                    contentType === 'playlist'
-                                        ? 'border-orange-500'
-                                        : !canAddPlaylist
-                                        ? 'border-gray-300 opacity-60 cursor-not-allowed'
-                                        : 'border-gray-300 hover:border-gray-400'
-                                }`}
-                            >
-                                <div className="text-sm font-semibold text-gray-900 flex justify-center items-center gap-1">
-                                    Playlist
-                                    {!canAddPlaylist && (
-                                        <span className="text-orange-500">
-                                            <Sparkles className="w-3 h-3" />
+                {isPending ? (
+                    /* Processing Progress View — per-step bars */
+                    <div className="py-4 space-y-4">
+                        {(contentType === 'video' ? VIDEO_STEPS : PLAYLIST_STEPS).map((step) => {
+                            const steps = contentType === 'video' ? VIDEO_STEPS : PLAYLIST_STEPS;
+                            const currentIdx = steps.findIndex(s => s.id === currentStepId);
+                            const stepIdx = steps.indexOf(step);
+
+                            const status: 'completed' | 'active' | 'pending' =
+                                currentStepId === null ? 'pending' :
+                                stepIdx < currentIdx ? 'completed' :
+                                stepIdx === currentIdx ? 'active' : 'pending';
+
+                            // Calculate elapsed progress for the active step
+                            const elapsedSec = (status === 'active' && stepStartTime)
+                                ? (Date.now() - stepStartTime) / 1000 : 0;
+                            const elapsedPercent = Math.min(95, (elapsedSec / step.fillDuration) * 95);
+                            const remainingSec = Math.max(0.5, step.fillDuration - elapsedSec);
+
+                            // Bar width: completed=100%, active starts at elapsed% then animates to 95%, pending=0%
+                            const barWidth =
+                                status === 'completed' ? '100%' :
+                                status === 'active' ? (barAnimating ? '95%' : `${elapsedPercent}%`) : '0%';
+
+                            // Transition: completed snaps fast, active fills over remaining time, pending none
+                            const barTransition =
+                                status === 'completed' ? 'width 0.4s ease-out' :
+                                (status === 'active' && barAnimating) ? `width ${remainingSec}s ease-out` : 'none';
+
+                            return (
+                                <div key={step.id} className="space-y-1.5">
+                                    <div className="flex items-center gap-2">
+                                        {status === 'completed' ? (
+                                            <div className="w-4 h-4 rounded-full bg-orange-500 flex items-center justify-center flex-shrink-0">
+                                                <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />
+                                            </div>
+                                        ) : status === 'active' ? (
+                                            <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin flex-shrink-0" />
+                                        ) : (
+                                            <div className="w-4 h-4 rounded-full border-2 border-gray-300 flex-shrink-0" />
+                                        )}
+                                        <span className={`text-xs ${
+                                            status === 'completed' ? 'text-gray-500' :
+                                            status === 'active' ? 'text-gray-800 font-medium' :
+                                            'text-gray-400'
+                                        }`}>
+                                            {step.label}
                                         </span>
-                                    )}
+                                    </div>
+                                    <div className="ml-[22px] bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                                        <div
+                                            className="button-color h-1.5 rounded-full"
+                                            style={{ width: barWidth, transition: barTransition }}
+                                        />
+                                    </div>
                                 </div>
-                                <div className="text-xs text-gray-500 mt-1">
-                                    {!canAddPlaylist ? 'Pro only' : 'Add multiple videos'}
-                                </div>
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* YouTube Link Input */}
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                            YouTube {contentType === 'video' ? 'Video' : 'Playlist'} Link <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                            type="text"
-                            value={contentType === 'video' ? videoLink : playlistLink}
-                            onChange={(e) => {
-                                if (contentType === 'video') {
-                                    setVideoLink(e.target.value);
-                                } else {
-                                    setPlaylistLink(e.target.value);
-                                }
-                            }}
-                            className="w-full bg-transparent border-b border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:border-orange-600 transition-colors placeholder:text-gray-400"
-                            placeholder={contentType === 'video' 
-                                ? "https://www.youtube.com/watch?v=..." 
-                                : "https://www.youtube.com/playlist?list=..."}
-                        />
-                    </div>
-
-                    {/* Optional Dropdown Selection */}
-                    {shouldShowDropdown && (
-                        <div className="relative">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Where would you like to add?
-                            </label>
-
-                            <button
-                                type="button"
-                                onClick={() => setShowDropdown(!showDropdown)}
-                                disabled={categories.length === 0}
-                                className={`w-full border-b border-gray-300 px-4 py-3 text-sm text-left flex items-center justify-between transition-all ${
-                                    categories.length === 0
-                                        ? 'opacity-50 cursor-not-allowed'
-                                        : 'hover:border-orange-400 focus:border-orange-500 focus:outline-none'
-                                }`}
-                            >
-                                <span className={(selectedCollectionId || selectedCategoryId) ? 'text-gray-900' : 'text-gray-400'}>
-                                    {getSelectedName()}
-                                </span>
-                                <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${showDropdown ? 'rotate-180' : ''}`} />
-                            </button>
-
-                            {showDropdown && (
-                                <>
-                                <div className="fixed inset-0 z-10" onClick={() => setShowDropdown(false)} />
-                                <div className="absolute bg-[#f9f5ed] -bottom-full mt-3 left-0 right-0 border border-gray-200 rounded-2xl shadow-lg max-h-60 overflow-y-auto z-20">
-                                    {categories.map((category) => (
-                                        <div key={category.id} className='p-2'>
-                                            <button
-                                                onClick={() => handleSelectCategory(category.id)}
-                                                className="w-full px-4 py-3 rounded-3xl text-left hover:bg-orange-100 transition-colors flex items-center justify-between border-b border-gray-100"
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <div
-                                                        className="w-2.5 h-2.5 rounded-full"
-                                                        style={{ backgroundColor: category.color }}
-                                                    />
-                                                    <span className="text-sm font-medium text-gray-900">{category.name}</span>
-                                                    <span className="text-xs text-gray-500">(Category)</span>
-                                                </div>
-                                                {selectedCategoryId === category.id && (
-                                                    <Check className="w-4 h-4 text-orange-600" />
-                                                )}
-                                            </button>
-                                            
-                                            {category.collections.length > 0 && (
-                                                <div className="p-2">
-                                                    {category.collections.map((collection) => (
-                                                        <button
-                                                            key={collection.id}
-                                                            onClick={() => handleSelectCollection(collection.id)}
-                                                            className="w-full px-4 py-2.5 text-left hover:bg-orange-100 rounded-3xl transition-colors flex items-center justify-between"
-                                                        >
-                                                            <div className="flex items-center gap-2 flex-1 min-w-0">
-                                                                <span className="text-sm text-gray-700 truncate">
-                                                                    {collection.title}
-                                                                </span>
-                                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${getSubjectColorClasses(collection.subject)} flex-shrink-0`}>
-                                                                    {collection.subject}
-                                                                </span>
-                                                            </div>
-                                                            {selectedCollectionId === collection.id && (
-                                                                <Check className="w-4 h-4 text-orange-600 flex-shrink-0 ml-2" />
-                                                            )}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-                                </>
-                            )}
-                        </div>
-                    )}
-                </div>
-
-                {/* Action Button */}
-                <div className="mt-6 flex flex-col items-center">
-                    <button
-                        onClick={handleSave}
-                        disabled={!isFormValid || isPending}
-                        className="button-color hover:bg-orange-700 text-white px-12 py-3 rounded-full text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors shadow-sm"
-                    >
-                        {isPending ? (
-                            <>
-                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                <span>Adding...</span>
-                            </>
-                        ) : (
-                            <>
-                                <CirclePlus className="w-4 h-4" />
-                                <span>Add</span>
-                            </>
-                        )}
-                    </button>
-                    {isPending && (
-                        <p className="text-xs text-gray-500 mt-3">
+                            );
+                        })}
+                        <p className="text-xs text-gray-400 text-center pt-2">
                             This may take a few moments
                         </p>
-                    )}
-                </div>
+                    </div>
+                ) : (
+                    /* Normal Form View */
+                    <>
+                    <div className="space-y-5">
+                        {/* Content Type Selection */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-3">
+                                What would you like to add? <span className="text-red-500">*</span>
+                            </label>
+                            <div className="grid grid-cols-2 gap-3">
+                                <button
+                                    onClick={() => handleContentTypeChange('video')}
+                                    className={`p-4 rounded-lg border transition-all ${
+                                        contentType === 'video'
+                                            ? 'border-orange-500'
+                                            : 'border-gray-300 hover:border-gray-400'
+                                    }`}
+                                >
+                                    <div className="text-sm font-semibold text-gray-900">Single Video</div>
+                                    <div className="text-xs text-gray-500 mt-1">Add one video</div>
+                                </button>
+                                <button
+                                    onClick={() => handleContentTypeChange('playlist')}
+                                    disabled={!canAddPlaylist}
+                                    className={`p-4 rounded-lg border transition-all relative ${
+                                        contentType === 'playlist'
+                                            ? 'border-orange-500'
+                                            : !canAddPlaylist
+                                            ? 'border-gray-300 opacity-60 cursor-not-allowed'
+                                            : 'border-gray-300 hover:border-gray-400'
+                                    }`}
+                                >
+                                    <div className="text-sm font-semibold text-gray-900 flex justify-center items-center gap-1">
+                                        Playlist
+                                        {!canAddPlaylist && (
+                                            <span className="text-orange-500">
+                                                <Sparkles className="w-3 h-3" />
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="text-xs text-gray-500 mt-1">
+                                        {!canAddPlaylist ? 'Pro only' : 'Add multiple videos'}
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* YouTube Link Input */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                YouTube {contentType === 'video' ? 'Video' : 'Playlist'} Link <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={contentType === 'video' ? videoLink : playlistLink}
+                                onChange={(e) => {
+                                    if (contentType === 'video') {
+                                        setVideoLink(e.target.value);
+                                    } else {
+                                        setPlaylistLink(e.target.value);
+                                    }
+                                }}
+                                className="w-full bg-transparent border-b border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:border-orange-600 transition-colors placeholder:text-gray-400"
+                                placeholder={contentType === 'video'
+                                    ? "https://www.youtube.com/watch?v=..."
+                                    : "https://www.youtube.com/playlist?list=..."}
+                            />
+                        </div>
+
+                        {/* Optional Dropdown Selection */}
+                        {shouldShowDropdown && (
+                            <div className="relative">
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Where would you like to add?
+                                </label>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDropdown(!showDropdown)}
+                                    disabled={categories.length === 0}
+                                    className={`w-full border-b border-gray-300 px-4 py-3 text-sm text-left flex items-center justify-between transition-all ${
+                                        categories.length === 0
+                                            ? 'opacity-50 cursor-not-allowed'
+                                            : 'hover:border-orange-400 focus:border-orange-500 focus:outline-none'
+                                    }`}
+                                >
+                                    <span className={(selectedCollectionId || selectedCategoryId) ? 'text-gray-900' : 'text-gray-400'}>
+                                        {getSelectedName()}
+                                    </span>
+                                    <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${showDropdown ? 'rotate-180' : ''}`} />
+                                </button>
+
+                                {showDropdown && (
+                                    <>
+                                    <div className="fixed inset-0 z-10" onClick={() => setShowDropdown(false)} />
+                                    <div className="absolute bg-[#f9f5ed] -bottom-full mt-3 left-0 right-0 border border-gray-200 rounded-2xl shadow-lg max-h-60 overflow-y-auto z-20">
+                                        {categories.map((category) => (
+                                            <div key={category.id} className='p-2'>
+                                                <button
+                                                    onClick={() => handleSelectCategory(category.id)}
+                                                    className="w-full px-4 py-3 rounded-3xl text-left hover:bg-orange-100 transition-colors flex items-center justify-between border-b border-gray-100"
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        <div
+                                                            className="w-2.5 h-2.5 rounded-full"
+                                                            style={{ backgroundColor: category.color }}
+                                                        />
+                                                        <span className="text-sm font-medium text-gray-900">{category.name}</span>
+                                                        <span className="text-xs text-gray-500">(Category)</span>
+                                                    </div>
+                                                    {selectedCategoryId === category.id && (
+                                                        <Check className="w-4 h-4 text-orange-600" />
+                                                    )}
+                                                </button>
+
+                                                {category.collections.length > 0 && (
+                                                    <div className="p-2">
+                                                        {category.collections.map((collection) => (
+                                                            <button
+                                                                key={collection.id}
+                                                                onClick={() => handleSelectCollection(collection.id)}
+                                                                className="w-full px-4 py-2.5 text-left hover:bg-orange-100 rounded-3xl transition-colors flex items-center justify-between"
+                                                            >
+                                                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                                    <span className="text-sm text-gray-700 truncate">
+                                                                        {collection.title}
+                                                                    </span>
+                                                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${getSubjectColorClasses(collection.subject)} flex-shrink-0`}>
+                                                                        {collection.subject}
+                                                                    </span>
+                                                                </div>
+                                                                {selectedCollectionId === collection.id && (
+                                                                    <Check className="w-4 h-4 text-orange-600 flex-shrink-0 ml-2" />
+                                                                )}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Action Button */}
+                    <div className="mt-6 flex flex-col items-center">
+                        <button
+                            onClick={handleSave}
+                            disabled={!isFormValid || isPending}
+                            className="button-color hover:bg-orange-700 text-white px-12 py-3 rounded-full text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors shadow-sm"
+                        >
+                            <CirclePlus className="w-4 h-4" />
+                            <span>Add</span>
+                        </button>
+                    </div>
+                    </>
+                )}
             </div>
         </div>
     ) : null;

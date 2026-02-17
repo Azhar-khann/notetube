@@ -141,7 +141,7 @@ export default function Sidebar({
                     return (
                       <Link
                         key={video.id}
-                        href={`/collection/${collectionId}/video/${video.id}?processed=${processed}`}
+                        href={`/collection/${collectionId}/video/${video.id}`}
                         className={`group w-full transition-all duration-200 block ${
                           expanded 
                             ? `rounded-xl p-3 ${
@@ -289,7 +289,7 @@ export default function Sidebar({
                   return (
                     <Link
                       key={video.id}
-                      href={`/collection/${collectionId}/video/${video.id}?processed=${processed}`}
+                      href={`/collection/${collectionId}/video/${video.id}`}
                       onClick={() => setMobileSidebarOpen(false)}
                       className={`group w-full transition-all duration-200 block rounded-xl p-3 ${
                         active 

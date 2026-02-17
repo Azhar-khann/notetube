@@ -130,6 +130,7 @@ export default function NavigationWrapper({ children }: CollectionWrapperProps) 
           videos={videosData.videos}
           tabs={TABS}
           setMobileSidebarOpen={setMobileSidebarOpen}
+          currentVideoProcessed={videosData.videos.find(v => v.id === params.videoId)?.processed ?? true}
         />
 
         <div className="px-4 sm:px-6 lg:pl-8 py-6 sm:py-8 lg:py-10 space-y-6 sm:space-y-8 lg:space-y-10 ">
