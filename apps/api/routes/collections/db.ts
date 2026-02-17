@@ -165,7 +165,7 @@ export async function getCollectionVideos(
       youtubeId: videos.youtubeVideoId,
       completed: videos.completed,
       watchProgress: videos.watchProgress,
-      processed: sql<boolean>`CASE WHEN ${videos.breakdown} IS NOT NULL THEN true ELSE false END`,
+      processed: sql<boolean>`CASE WHEN ${videos.status} = 'processed' THEN true ELSE false END`,
     })
     .from(videos)
     .where(eq(videos.collectionId, collectionId))

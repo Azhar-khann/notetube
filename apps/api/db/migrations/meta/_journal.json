@@ -8,6 +8,13 @@
       "when": 1770021206476,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1771251202815,
+      "tag": "0001_soft_fenris",
+      "breakpoints": true
     }
   ]
 }

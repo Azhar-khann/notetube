@@ -62,14 +62,6 @@ router.post(
       return res.status(404).json({ error: 'Video not found' });
     }
 
-    // Check if video has been processed
-    if (!video.breakdown) {
-      return res.status(400).json({
-        error: 'Video not processed yet',
-        message: 'This video has not been processed yet. Please wait for processing to complete.'
-      });
-    }
-
     // Only accept user messages
     if (!isUserMessage) {
       return res.status(400).json({ error: 'Only user messages can be sent' });
@@ -82,7 +74,7 @@ router.post(
     const selectedTopicIndices = await selectRelevantTopics(
       message,
       conversationHistory,
-      video.breakdown
+      video.breakdown!
     );
 
     logger.info(`Selected ${selectedTopicIndices.length} topics for message "${message.substring(0, 50)}..."`);
@@ -99,7 +91,7 @@ router.post(
       const responseGenerator = streamChatResponse(
         message,
         conversationHistory,
-        video.breakdown,
+        video.breakdown!,
         selectedTopicIndices
       );
 

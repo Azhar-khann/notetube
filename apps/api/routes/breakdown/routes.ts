@@ -12,6 +12,7 @@ import {
 } from './db';
 import { generateBreakdown } from './services/generateBreakdown';
 import { generateSubtopicDetails } from './services/generateSubtopicDetails';
+import { createTask, completeTask, failTask, getActiveTasks } from '../generation-tasks/db';
 
 const router = Router();
 
@@ -63,14 +64,24 @@ router.post(
 
     logger.info(`[POST /breakdown/generate] Starting generation for video: ${videoId}`);
 
+    // Prevent duplicate generation
+    const existingTasks = await getActiveTasks(req.user!.id, 'breakdown', videoId);
+    if (existingTasks.some(t => t.status === 'processing')) {
+      return res.status(409).json({ error: 'Generation already in progress' });
+    }
+
+    const taskId = await createTask(req.user!.id, 'breakdown', videoId);
+
     // Get source breakdown data
     const videoData = await getVideoBreakdownData(videoId, req.user!.id);
 
     if (!videoData) {
+      await failTask(taskId, 'Video not found');
       return res.status(404).json({ error: 'Video not found' });
     }
 
     if (!videoData.breakdown) {
+      await failTask(taskId, 'Source breakdown not available');
       return res.status(400).json({
         error: 'Source breakdown not available',
         message:
@@ -78,25 +89,31 @@ router.post(
       });
     }
 
-    // Generate breakdown with LLM enhancements
-    const startTime = Date.now();
-    const breakdown = await generateBreakdown(
-      videoData.title,
-      videoData.duration,
-      videoData.breakdown
-    );
-    const generationTime = Date.now() - startTime;
+    try {
+      // Generate breakdown with LLM enhancements
+      const startTime = Date.now();
+      const breakdown = await generateBreakdown(
+        videoData.title,
+        videoData.duration,
+        videoData.breakdown
+      );
+      const generationTime = Date.now() - startTime;
 
-    // Cache the result 
-    await saveBreakdown(videoId, req.user!.id, breakdown);
+      // Cache the result
+      await saveBreakdown(videoId, req.user!.id, breakdown);
+      await completeTask(taskId);
 
-    logger.info(
-      `[POST /breakdown/generate] Breakdown generated and cached in ${generationTime}ms`
-    );
+      logger.info(
+        `[POST /breakdown/generate] Breakdown generated and cached in ${generationTime}ms`
+      );
 
-    return res.status(201).json({
-      breakdown
-    });
+      return res.status(201).json({
+        breakdown
+      });
+    } catch (error) {
+      await failTask(taskId, error instanceof Error ? error.message : 'Generation failed');
+      throw error;
+    }
   })
 );
 

@@ -5,6 +5,7 @@ import logger from '../../lib/logger';
 import { getVideoBreakdownData, getQuiz, saveQuiz, updateQuizSubmission } from './db';
 import { generateQuiz } from './services/generateQuiz';
 import { submitQuizSchema } from './types';
+import { createTask, completeTask, failTask, getActiveTasks } from '../generation-tasks/db';
 
 const router = Router();
 
@@ -69,14 +70,24 @@ router.post(
 
     logger.info(`[POST /quiz/generate] Starting for video: ${videoId}`);
 
+    // Prevent duplicate generation
+    const existingTasks = await getActiveTasks(req.user!.id, 'quiz', videoId);
+    if (existingTasks.some(t => t.status === 'processing')) {
+      return res.status(409).json({ error: 'Generation already in progress' });
+    }
+
+    const taskId = await createTask(req.user!.id, 'quiz', videoId);
+
     // Get source breakdown data
     const videoData = await getVideoBreakdownData(videoId, req.user!.id);
 
     if (!videoData) {
+      await failTask(taskId, 'Video not found');
       return res.status(404).json({ error: 'Video not found' });
     }
 
     if (!videoData.breakdown) {
+      await failTask(taskId, 'Breakdown not available');
       return res.status(400).json({
         error: 'Breakdown not available',
         message:
@@ -86,35 +97,42 @@ router.post(
 
     // Verify breakdown has topics
     if (!videoData.breakdown.topics || videoData.breakdown.topics.length === 0) {
+      await failTask(taskId, 'Insufficient content');
       return res.status(400).json({
         error: 'Insufficient content',
         message: 'Video breakdown has no topics to generate questions from.'
       });
     }
 
-    // Generate quiz with LLM
-    const startTime = Date.now();
-    const quiz = await generateQuiz(videoData.title, videoData.breakdown, videoId, req.user!.id);
-    const generationTime = Date.now() - startTime;
+    try {
+      // Generate quiz with LLM
+      const startTime = Date.now();
+      const quiz = await generateQuiz(videoData.title, videoData.breakdown, videoId, req.user!.id);
+      const generationTime = Date.now() - startTime;
 
-    // Cache the result (UPSERT)
-    await saveQuiz(videoId, req.user!.id, quiz);
+      // Cache the result (UPSERT)
+      await saveQuiz(videoId, req.user!.id, quiz);
+      await completeTask(taskId);
 
-    logger.info(`[POST /quiz/generate] Generated and cached in ${generationTime}ms`);
+      logger.info(`[POST /quiz/generate] Generated and cached in ${generationTime}ms`);
 
-    // Return quiz without correct answers (prevent cheating)
-    const quizResponse = {
-      ...quiz,
-      topics: quiz.topics.map((topic) => ({
-        ...topic,
-        questions: topic.questions.map((q) => {
-          const { correctAnswer, ...questionWithoutAnswer } = q as any;
-          return questionWithoutAnswer;
-        })
-      }))
-    };
+      // Return quiz without correct answers (prevent cheating)
+      const quizResponse = {
+        ...quiz,
+        topics: quiz.topics.map((topic) => ({
+          ...topic,
+          questions: topic.questions.map((q) => {
+            const { correctAnswer, ...questionWithoutAnswer } = q as any;
+            return questionWithoutAnswer;
+          })
+        }))
+      };
 
-    return res.status(201).json(quizResponse);
+      return res.status(201).json(quizResponse);
+    } catch (error) {
+      await failTask(taskId, error instanceof Error ? error.message : 'Generation failed');
+      throw error;
+    }
   })
 );
 

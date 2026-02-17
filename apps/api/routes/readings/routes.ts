@@ -11,6 +11,7 @@ import {
 } from './db';
 import { generateReadings } from './services/generateReadings';
 import { updateReadingStatusSchema, ReadingsResponse } from './types';
+import { createTask, completeTask, failTask, getActiveTasks } from '../generation-tasks/db';
 
 const router = Router();
 
@@ -53,14 +54,24 @@ router.post(
 
     logger.info(`[POST /readings/generate] Starting for video: ${videoId}`);
 
+    // Prevent duplicate generation
+    const existingTasks = await getActiveTasks(req.user!.id, 'readings', videoId);
+    if (existingTasks.some(t => t.status === 'processing')) {
+      return res.status(409).json({ error: 'Generation already in progress' });
+    }
+
+    const taskId = await createTask(req.user!.id, 'readings', videoId);
+
     // Get source breakdown data
     const videoData = await getVideoBreakdownData(videoId, req.user!.id);
 
     if (!videoData) {
+      await failTask(taskId, 'Video not found');
       return res.status(404).json({ error: 'Video not found' });
     }
 
     if (!videoData.breakdown) {
+      await failTask(taskId, 'Breakdown not available');
       return res.status(400).json({
         error: 'Breakdown not available',
         message:
@@ -69,24 +80,31 @@ router.post(
     }
 
     if (!videoData.breakdown.topics || videoData.breakdown.topics.length === 0) {
+      await failTask(taskId, 'Insufficient content');
       return res.status(400).json({
         error: 'Insufficient content',
         message: 'Video breakdown has no topics to find readings for.'
       });
     }
 
-    // Generate readings with parallel web search
-    const startTime = Date.now();
-    const readings = await generateReadings(videoData.title, videoData.breakdown);
-    const generationTime = Date.now() - startTime;
+    try {
+      // Generate readings with parallel web search
+      const startTime = Date.now();
+      const readings = await generateReadings(videoData.title, videoData.breakdown);
+      const generationTime = Date.now() - startTime;
 
-    // Cache the result (UPSERT)
-    await saveReadings(videoId, req.user!.id, readings);
+      // Cache the result (UPSERT)
+      await saveReadings(videoId, req.user!.id, readings);
+      await completeTask(taskId);
 
-    logger.info(`[POST /readings/generate] Generated and cached in ${generationTime}ms`);
+      logger.info(`[POST /readings/generate] Generated and cached in ${generationTime}ms`);
 
-    const response: ReadingsResponse = { readings };
-    return res.status(201).json(response);
+      const response: ReadingsResponse = { readings };
+      return res.status(201).json(response);
+    } catch (error) {
+      await failTask(taskId, error instanceof Error ? error.message : 'Generation failed');
+      throw error;
+    }
   })
 );
 

@@ -76,10 +76,36 @@ export const videos = pgTable('videos', {
   completed: boolean('completed').notNull().default(false),
   breakdown: jsonb('breakdown'),
   topics: jsonb('topics'),
+  status: varchar('status', { length: 20 }).notNull().default('processed'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
 });
+
+// ============================================
+// TASK TRACKING
+// ============================================
+
+export const generationTasks = pgTable(
+  'generation_tasks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: varchar('type', { length: 50 }).notNull(),
+    videoId: uuid('video_id'),
+    currentStep: varchar('current_step', { length: 100 }),
+    status: varchar('status', { length: 20 }).notNull().default('processing'),
+    result: jsonb('result'),
+    errorMessage: text('error_message'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
+  },
+  (t) => [
+    index('idx_generation_tasks_user_status').on(t.userId, t.status),
+  ]
+);
 
 // ============================================
 // LEARNING FEATURES

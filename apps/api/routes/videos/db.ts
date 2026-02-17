@@ -132,6 +132,7 @@ export async function createVideo(
       completed: false,
       breakdown,
       topics,
+      status: 'processed',
       createdAt: sql`CURRENT_TIMESTAMP`,
       updatedAt: sql`CURRENT_TIMESTAMP`,
     })
@@ -191,6 +192,7 @@ export async function createVideoWithoutBreakdown(
       watchProgress: 0,
       completed: false,
       breakdown: null,
+      status: 'unprocessed',
       createdAt: sql`CURRENT_TIMESTAMP`,
       updatedAt: sql`CURRENT_TIMESTAMP`,
     })
@@ -215,6 +217,7 @@ export async function updateVideoWithBreakdown(
       description,
       breakdown,
       topics,
+      status: 'processed',
       updatedAt: sql`CURRENT_TIMESTAMP`,
     })
     .where(eq(videos.id, videoId));
@@ -249,6 +252,7 @@ export async function getVideoById(
       watchProgress: videos.watchProgress,
       completed: videos.completed,
       topics: videos.topics,
+      status: videos.status,
     })
     .from(videos)
     .where(and(eq(videos.id, videoId), eq(videos.userId, userId)));
@@ -264,6 +268,7 @@ export async function getVideoById(
     completed: row.completed,
     watchProgress: row.watchProgress,
     topics: (row.topics as Topic[]) || [],
+    status: row.status as Video['status'],
   };
 }
 
@@ -286,6 +291,7 @@ export async function getVideoWithMetadata(
   duration: number;
   watchProgress: number;
   completed: boolean;
+  status: string;
 } | null> {
   const [row] = await db
     .select({
@@ -299,6 +305,7 @@ export async function getVideoWithMetadata(
       completed: videos.completed,
       breakdown: videos.breakdown,
       topics: videos.topics,
+      status: videos.status,
     })
     .from(videos)
     .where(and(eq(videos.id, videoId), eq(videos.userId, userId)));
@@ -316,5 +323,22 @@ export async function getVideoWithMetadata(
     completed: row.completed,
     breakdown: row.breakdown as VideoBreakdown | null,
     topics: row.topics as Topic[] | null,
+    status: row.status,
   };
+}
+
+/**
+ * Update the status of a video
+ */
+export async function updateVideoStatus(
+  videoId: string,
+  status: 'unprocessed' | 'processing' | 'processed'
+): Promise<void> {
+  await db
+    .update(videos)
+    .set({
+      status,
+      updatedAt: sql`CURRENT_TIMESTAMP`,
+    })
+    .where(eq(videos.id, videoId));
 }

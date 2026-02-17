@@ -110,4 +110,22 @@ export interface Video {
   completed: boolean;
   watchProgress: number; // in seconds
   topics: Topic[];
+  status: 'unprocessed' | 'processing' | 'processed';
 }
+
+// Step ID types (used by services and frontend step definitions)
+
+export type AddVideoStep =
+  | 'fetching_details'
+  | 'generating_breakdown'
+  | 'generating_chapters'
+  | 'generating_description'
+  | 'creating_collection'
+  | 'saving';
+
+export type AddPlaylistStep =
+  | 'fetching_playlist'
+  | 'creating_collection'
+  | 'processing_first_video'
+  | 'adding_remaining_videos'
+  | 'saving';

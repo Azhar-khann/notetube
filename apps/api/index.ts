@@ -21,6 +21,9 @@ import quizRouter from './routes/quiz/routes'; // NEW implementation
 import readingsRouter from './routes/readings/routes';
 import notesRouter from './routes/notes/routes';
 import goalsRouter from './routes/goals/routes';
+import generationTasksRouter from './routes/generation-tasks/routes';
+import { cleanupOrphanedTasks } from './routes/generation-tasks/db';
+import { requireProcessedVideo } from './shared/middleware/requireProcessedVideo';
 
 const app = express();
  
@@ -53,22 +56,31 @@ app.use('/collections', CollectionsRouter);
 app.use('/videos', VideosRouter);
 app.use('/goals', goalsRouter);
 app.use('/notifications', notificationsRouter);
-app.use('/roadmaps', roadmapRouter);
+app.use('/roadmaps', roadmapRouter); 
 app.use('/', timestampNotesRouter);
+// Block requests to these routes if the video is not yet processed
+app.use(
+    ['/videos/:videoId/messages', '/videos/:videoId/breakdown',
+     '/videos/:videoId/quiz', '/videos/:videoId/readings', '/videos/:videoId/notes'],
+    requireProcessedVideo as any
+);
 app.use('/', messagesRouter);
 app.use('/', breakdownRouter);
 app.use('/', quizRouter); // Quiz routes: GET/POST /videos/:videoId/quiz
 app.use('/', readingsRouter); // Readings routes: GET/POST /videos/:videoId/readings
 app.use('/', notesRouter); // Notes routes: GET/PUT /videos/:videoId/notes
+app.use('/generation-tasks', generationTasksRouter);
 
 
-
+ 
 
 
 
 
 const port = process.env.PORT || 3001;
-app.listen(port, () => {
+app.listen(port, async () => {
+    const cleaned = await cleanupOrphanedTasks();
+    if (cleaned > 0) logger.info(`Cleaned up ${cleaned} orphaned processing tasks`);
     logger.info(`Server is running on port ${port}...`);
 })
   

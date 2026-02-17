@@ -4,28 +4,18 @@ import { tryCatchWrapper } from '../../lib/utils';
 import logger from '../../lib/logger';
 
 import { createVideoSchema, createPlaylistSchema, updateVideoProgressSchema } from './types';
-import type { AddVideoResponse, AddPlaylistResponse } from './types';
 import {
-  getOrCreateUncategorisedCategory,
-  createVideoCollection,
-  verifyCollectionOwnership,
-  createVideo,
-  createVideoWithoutBreakdown,
-  updateCollectionActivity,
   getVideoById,
   getVideoWithMetadata,
-  updateVideoProgress
+  updateVideoProgress,
+  updateVideoStatus
 } from './db';
 import { processVideo } from './services/processVideo';
+import { addVideoProcess } from './services/addVideoProcess';
+import { addPlaylistProcess } from './services/addPlaylistProcess';
 import { checkVideoLimit } from '../videos/middleware';
 import { extractYoutubeId, extractPlaylistId } from './services/extractIds';
-import { fetchVideoDetails, fetchPlaylistDetails } from './services/fetchDetails';
-import { generateVideoBreakdown } from './services/generateVideoBreakdown';
-import { generateVideoDescription } from './services/generateVideoDescription';
-import { generateCollectionInfo } from './services/generateCollectionInfo';
-import { generateSimplifiedChapters } from './services/generateSimplifiedChapters';
-import { determineSubject } from '../../shared/services/determineSubject';
-import { triggerSubjectRecalculation } from './services/subjectRecalculation';
+import { createTask, completeTask, failTask, getActiveTasks } from '../generation-tasks/db';
 
 
 const router = Router();
@@ -35,7 +25,7 @@ router.use(requireAuth as any);
 /**
  * GET /videos/:id
  * Get a single video with its details
- * If video is not processed, process it synchronously before returning
+ * If video is unprocessed, triggers async processing and returns immediately
  */
 router.get('/:id', tryCatchWrapper(async (req: AuthRequest, res) => {
   const { id } = req.params;
@@ -50,31 +40,39 @@ router.get('/:id', tryCatchWrapper(async (req: AuthRequest, res) => {
     });
   }
 
-  // Check if video is processed (has breakdown and topics)
-  const isProcessed = videoMetadata.breakdown !== null && videoMetadata.topics !== null;
+  // If unprocessed, trigger async processing and return immediately
+  if (videoMetadata.status === 'unprocessed') {
+    logger.info(`Video ${id} is unprocessed, triggering async processing...`);
 
-  if (!isProcessed) {
-    // Video not processed - process it now (synchronously)
-    logger.info(`Video ${id} not processed, processing now...`);
+    // Update status to 'processing'
+    await updateVideoStatus(id, 'processing');
 
-    try {
-      await processVideo(
-        videoMetadata.youtubeId,
-        videoMetadata.id,
-        req.user!.id,
-        videoMetadata.collectionId
-      );
-      logger.info(`Successfully processed video ${id}`);
-    } catch (error) {
-      logger.error(`Failed to process video ${id}:`, error);
-      return res.status(500).json({
-        error: 'Processing error',
-        message: 'An error occurred while processing the video. Please try again later.'
+    // Create a generation task for tracking
+    const taskId = await createTask(req.user!.id, 'process_video', id);
+
+    // Fire-and-forget: process in background
+    processVideo(
+      videoMetadata.youtubeId,
+      videoMetadata.id,
+      req.user!.id,
+      taskId
+    )
+      .then(() => {
+        completeTask(taskId);
+        logger.info(`Successfully processed video ${id} (async)`);
+      })
+      .catch(async (error) => {
+        logger.error(`Failed to process video ${id} (async):`, error);
+        await failTask(taskId, error instanceof Error ? error.message : 'Processing failed');
+        await updateVideoStatus(id, 'unprocessed');
       });
-    }
+
+    // Return video immediately with processing status
+    const video = await getVideoById(id, req.user!.id);
+    return res.json(video);
   }
 
-  // Get and return the processed video
+  // For 'processing' or 'processed' videos, return current state
   const video = await getVideoById(id, req.user!.id);
 
   if (!video) {
@@ -89,7 +87,7 @@ router.get('/:id', tryCatchWrapper(async (req: AuthRequest, res) => {
 
 
 /**
- * PATCH /videos/:id/progress
+ * PUT /videos/:id/progress
  * Update video watch progress and completion status
  * Blocks progress updates on unprocessed videos
  */
@@ -110,10 +108,8 @@ router.put('/:id/progress', tryCatchWrapper(async (req: AuthRequest, res) => {
     });
   }
 
-  // Check if video is processed (has breakdown and topics)
-  const isProcessed = videoMetadata.breakdown !== null && videoMetadata.topics !== null;
-
-  if (!isProcessed) {
+  // Check if video is processed
+  if (videoMetadata.status !== 'processed') {
     return res.status(422).json({
       error: 'Video not processed',
       message: 'Cannot track progress on unprocessed video. Please view the video first to trigger processing.'
@@ -137,200 +133,57 @@ router.put('/:id/progress', tryCatchWrapper(async (req: AuthRequest, res) => {
 
 
 /**
- * POST /videos
+ * POST /videos/add-video
  * Add a new video with automatic AI breakdown
- * Workflow:
- * 1. Extract and validate YouTube ID
- * 2. Fetch video details from Scrape Creators API
- * 3. Generate AI breakdown (chapters and summary)
- * 4. Generate keypoints from chapters
- * 5. Generate video description
- * 6. Determine or create collection
- * 7. Create video record with complete data
- * 8. Update collection activity
  *
- * All processing is SYNCHRONOUS - video is only created after all LLM processing succeeds
+ * Validates input synchronously, then fires off background processing.
+ * Returns 202 with taskId immediately. Frontend polls generation-tasks for progress.
  */
-router.post('/add-video',checkVideoLimit, tryCatchWrapper( async (req: AuthRequest, res) => {
-    logger.info('Adding video for userId:', req.user!.id);
+router.post('/add-video', checkVideoLimit, tryCatchWrapper(async (req: AuthRequest, res) => {
+  const validated = createVideoSchema.parse(req.body);
+  const { youtubeVideoLink, collectionId, categoryId } = validated;
 
-    // 1. Validate request body
-    const validated = createVideoSchema.parse(req.body);
-    const { youtubeVideoLink, collectionId, categoryId } = validated;
+  // Extract YouTube ID
+  const youtubeVideoId = extractYoutubeId(youtubeVideoLink);
+  if (!youtubeVideoId) {
+    return res.status(400).json({
+      error: 'Invalid YouTube URL',
+      message: 'Please provide a valid YouTube video URL (youtube.com/watch?v=..., youtu.be/..., or youtube.com/embed/...)'
+    });
+  }
 
-    // 2. Extract YouTube ID
-    const youtubeVideoId = extractYoutubeId(youtubeVideoLink);
-    if (!youtubeVideoId) {
-      return res.status(400).json({
-        error: 'Invalid YouTube URL',
-        message:
-          'Please provide a valid YouTube video URL (youtube.com/watch?v=..., youtu.be/..., or youtube.com/embed/...)'
-      });
-    }
+  // Prevent duplicate active task
+  const existingTasks = await getActiveTasks(req.user!.id, 'add_video');
+  if (existingTasks.some(t => t.status === 'processing')) {
+    return res.status(409).json({ error: 'A video is already being added' });
+  }
 
-    logger.info('Extracted YouTube video ID:', youtubeVideoId);
+  // Create task and fire-and-forget
+  const taskId = await createTask(req.user!.id, 'add_video');
+  logger.info(`[POST /add-video] Task ${taskId} created for YouTube ID: ${youtubeVideoId}`);
 
-    // 3. Fetch video details from Scrape Creators API
-    let videoDetails;
-    try {
-      videoDetails = await fetchVideoDetails(youtubeVideoId);
-    } catch (error) {
-      logger.error('Failed to fetch video details:', error);
-      return res.status(424).json({
-        error: 'Failed to fetch video details',
-        message:
-          error instanceof Error
-            ? error.message
-            : 'Unable to fetch video information from YouTube'
-      });
-    }
+  addVideoProcess(req.user!.id, youtubeVideoId, taskId, collectionId, categoryId)
+    .catch(async (error) => {
+      logger.error('[POST /add-video] Background processing failed:', error);
+      await failTask(taskId, error instanceof Error ? error.message : 'An unexpected error occurred');
+    });
 
-    logger.info('Fetched video details')
-
-    // 4. Validate 4-hour maximum duration
-    const MAX_DURATION_SECONDS = 4 * 60 * 60; // 4 hours = 14,400 seconds
-    if (videoDetails.duration > MAX_DURATION_SECONDS) {
-      return res.status(400).json({
-        error: 'Video too long',
-        message: 'Videos longer than 4 hours are not supported. Please choose a shorter video.',
-        duration: videoDetails.duration,
-        maxDuration: MAX_DURATION_SECONDS
-      });
-    }
-
-    // 5. Generate AI breakdown (MUST succeed - blocking)
-    logger.info('generating video breakdown for videoId:', youtubeVideoId);
-    let breakdown;
-    try {
-      breakdown = await generateVideoBreakdown(
-        videoDetails.transcript,
-        videoDetails.title,
-        videoDetails.duration
-      );
-    } catch (error) {
-      logger.error('Failed to generate video breakdown:', error);
-      return res.status(500).json({
-        error: 'Processing error',
-        message: 'An error occurred while processing the video. Please try again later.'
-      });
-    }
-
-    logger.info('Generated breakdown completed');
-    // 6. Generate simplified chapters from topics (MUST succeed - blocking)
-    let topics;
-    try {
-      topics = await generateSimplifiedChapters(breakdown.topics);
-    } catch (error) {
-      logger.error('Failed to generate simplified chapters:', error);
-      return res.status(500).json({
-        error: 'Processing error',
-        message: 'An error occurred while processing the video. Please try again later.'
-      });
-    }
-
-    logger.info('Generated simplified chapters completed');
-
-    // 7. Generate video description from summary (MUST succeed - blocking)
-    let description;
-    try {
-      description = await generateVideoDescription(breakdown.overallSummary);
-    } catch (error) {
-      logger.error('Failed to generate video description:', error);
-      return res.status(500).json({
-        error: 'Processing error',
-        message: 'An error occurred while processing the video. Please try again later.'
-      });
-    }
-
-    logger.info('Generated video description completed');
-
-    // 6. Determine collection
-    let finalCollectionId: string;
-
-    if (collectionId) {
-      // Scenario 1: User provided collection ID - verify ownership
-      const ownsCollection = await verifyCollectionOwnership(req.user!.id, collectionId);
-      if (!ownsCollection) {
-        return res.status(403).json({
-          error: 'Forbidden',
-          message: 'You do not have access to this collection'
-        });
-      }
-      finalCollectionId = collectionId;
-    } else {
-      // Need to create a new collection
-      let targetCategoryId: string;
-
-      if (categoryId) {
-        // Scenario 2: User provided category ID - use it
-        targetCategoryId = categoryId;
-      } else {
-        // Scenario 3: No collection or category - use Uncategorised
-        targetCategoryId = await getOrCreateUncategorisedCategory(req.user!.id);
-      }
-
-      // Generate collection info using LLM
-      const collectionInfo = await generateCollectionInfo(
-        videoDetails.title,
-        videoDetails.description
-      );
-
-      // Determine subject using LLM
-      const subject = await determineSubject(
-        collectionInfo.title,
-        collectionInfo.description
-      );
-
-      // Create new collection
-      finalCollectionId = await createVideoCollection(
-        req.user!.id,
-        targetCategoryId,
-        collectionInfo.title,
-        collectionInfo.description,
-        subject
-      );
-    }
-
-    // 7. Create video in database with ALL complete data
-    const videoId = await createVideo(
-      req.user!.id,
-      finalCollectionId,
-      youtubeVideoId,
-      videoDetails.title,
-      description,
-      videoDetails.duration,
-      breakdown,
-      topics
-    );
-
-    // 8. Update collection last_activity
-    await updateCollectionActivity(finalCollectionId);
-
-    // 9. Trigger async subject recalculation for EXISTING collections only
-    if (collectionId) {
-      triggerSubjectRecalculation(finalCollectionId);
-    }
-
-    // 10. Return success response
-    const response: AddVideoResponse = {
-      videoId,
-      collectionId: finalCollectionId
-    };
-
-    return res.status(201).json(response);
-  })
-);
+  return res.status(202).json({ taskId });
+}));
 
 
-
+/**
+ * POST /videos/add-playlist
+ * Add a playlist with automatic AI processing of first video
+ *
+ * Validates input synchronously, then fires off background processing.
+ * Returns 202 with taskId immediately. Frontend polls generation-tasks for progress.
+ */
 router.post('/add-playlist', checkVideoLimit, tryCatchWrapper(async (req: AuthRequest, res) => {
-  logger.info('Adding playlist for userId:', req.user!.id);
-
-  // 1. Validate request body
   const validated = createPlaylistSchema.parse(req.body);
   const { youtubePlaylistLink, collectionId, categoryId } = validated;
 
-  // 2. Extract playlist ID
+  // Extract playlist ID
   const playlistId = extractPlaylistId(youtubePlaylistLink);
   if (!playlistId) {
     return res.status(400).json({
@@ -339,166 +192,23 @@ router.post('/add-playlist', checkVideoLimit, tryCatchWrapper(async (req: AuthRe
     });
   }
 
-  logger.info('Extracted YouTube playlist ID:', playlistId);
+  // Prevent duplicate active task
+  const existingTasks = await getActiveTasks(req.user!.id, 'add_playlist');
+  if (existingTasks.some(t => t.status === 'processing')) {
+    return res.status(409).json({ error: 'A playlist is already being added' });
+  }
 
-  // 3. Fetch playlist details
-  let playlistData;
-  try {
-    playlistData = await fetchPlaylistDetails(playlistId);
-  } catch (error) {
-    logger.error('Failed to fetch playlist details:', error);
-    return res.status(424).json({
-      error: 'Failed to fetch playlist details',
-      message: error instanceof Error ? error.message : 'Unable to fetch playlist information'
+  // Create task and fire-and-forget
+  const taskId = await createTask(req.user!.id, 'add_playlist');
+  logger.info(`[POST /add-playlist] Task ${taskId} created for playlist ID: ${playlistId}`);
+
+  addPlaylistProcess(req.user!.id, playlistId, taskId, collectionId, categoryId)
+    .catch(async (error) => {
+      logger.error('[POST /add-playlist] Background processing failed:', error);
+      await failTask(taskId, error instanceof Error ? error.message : 'An unexpected error occurred');
     });
-  }
 
-  if (!playlistData.videos || playlistData.videos.length === 0) {
-    return res.status(400).json({
-      error: 'Empty playlist',
-      message: 'This playlist has no videos'
-    });
-  }
-
-  // 4. Validate 4-hour maximum duration for all videos
-  const MAX_DURATION_SECONDS = 4 * 60 * 60;
-  const validVideos = playlistData.videos.filter(v => v.duration <= MAX_DURATION_SECONDS);
-  
-  if (validVideos.length === 0) {
-    return res.status(400).json({
-      error: 'No valid videos',
-      message: 'All videos in this playlist exceed the 4-hour limit'
-    });
-  }
-
-  // 5. Determine collection
-  let finalCollectionId: string;
-
-  if (collectionId) {
-    // User provided collection ID - verify ownership
-    const ownsCollection = await verifyCollectionOwnership(req.user!.id, collectionId);
-    if (!ownsCollection) {
-      return res.status(403).json({
-        error: 'Forbidden',
-        message: 'You do not have access to this collection'
-      });
-    }
-    finalCollectionId = collectionId;
-  } else {
-    // Create new collection based on playlist metadata
-    let targetCategoryId: string;
-
-    if (categoryId) {
-      targetCategoryId = categoryId;
-    } else {
-      targetCategoryId = await getOrCreateUncategorisedCategory(req.user!.id);
-    }
-
-    // Determine subject using playlist title and description
-    const subject = await determineSubject(playlistData.title, playlistData.description);
-
-    // Create new collection
-    finalCollectionId = await createVideoCollection(
-      req.user!.id,
-      targetCategoryId,
-      playlistData.title,
-      playlistData.description,
-      subject
-    );
-  }
-
-  // 6. Process videos
-  let firstVideoId: string | null = null;
-  let processedCount = 0;
-  let pendingCount = 0;
-  let skippedCount = 0;
-
-  // Process ONLY first video with full breakdown
-  const firstVideo = validVideos[0];
-  
-  try {
-    logger.info('Processing first video with full breakdown:', firstVideo.videoId);
-    
-    // Fetch full video details with transcript
-    const videoDetails = await fetchVideoDetails(firstVideo.videoId);
-
-    // Generate AI breakdown
-    const breakdown = await generateVideoBreakdown(
-      videoDetails.transcript,
-      videoDetails.title,
-      videoDetails.duration
-    );
-
-    // Generate simplified chapters from topics
-    const topics = await generateSimplifiedChapters(breakdown.topics);
-
-    // Generate description
-    const description = await generateVideoDescription(breakdown.overallSummary);
-
-    // Create video with complete data
-    firstVideoId = await createVideo(
-      req.user!.id,
-      finalCollectionId,
-      firstVideo.videoId,
-      videoDetails.title,
-      description,
-      videoDetails.duration,
-      breakdown,
-      topics
-    );
-
-    processedCount = 1;
-    logger.info('First video processed successfully');
-  } catch (error) {
-    logger.error(`Failed to process first video ${firstVideo.videoId}:`, error);
-    return res.status(500).json({
-      error: 'Processing error',
-      message: 'An error occurred while processing the video. Please try again later.'
-    });
-  }
-
-  // Process remaining videos - preserve order
-  logger.info(`Processing remaining ${validVideos.length - 1} videos without breakdown`);
-  
-  for (let i = 1; i < validVideos.length; i++) {
-    const video = validVideos[i];
-    
-    try {
-      await createVideoWithoutBreakdown(
-        req.user!.id,
-        finalCollectionId,
-        video.videoId,
-        video.title,      // From playlist API
-        video.duration    // From playlist API
-      );
-      pendingCount++;
-    } catch (error) {
-      logger.error(`Failed to create video ${video.videoId}:`, error);
-      skippedCount++;
-    }
-  }
-
-  logger.info(`Playlist processing complete: ${processedCount} processed, ${pendingCount} pending, ${skippedCount} skipped`);
-
-  // Update collection activity
-  await updateCollectionActivity(finalCollectionId);
-
-  // Trigger async subject recalculation for EXISTING collections only
-  if (collectionId) {
-    triggerSubjectRecalculation(finalCollectionId);
-  }
-
-  // 7. Return response
-  const response: AddPlaylistResponse = {
-    videoId: firstVideoId,
-    collectionId: finalCollectionId,
-    videosAdded: processedCount + pendingCount,
-    processedImmediately: processedCount,
-    pendingProcessing: pendingCount,
-    skipped: skippedCount
-  };
-
-  return res.status(201).json(response);
+  return res.status(202).json({ taskId });
 }));
 
 

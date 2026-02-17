@@ -1,7 +1,7 @@
 import { ChatOpenAI } from '@langchain/openai';
 import type { TopicWithChapters, MainTopic, LLMTopicEnhancement } from '../types';
 import { LLMTopicEnhancementSchema } from '../types';
-import { fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
+import { escapeLatexForJson, fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
 
 /**
  * Format seconds to timestamp string (MM:SS)
@@ -148,9 +148,9 @@ OUTPUT FORMAT (JSON only):
 
       jsonString = jsonString.trim();
       
-      // Fix: Escape backslashes in LaTeX expressions before parsing
-      // This handles cases like $\Theta(n)$, $\log n$, $\sum_{i=1}^{n}$
-      jsonString = jsonString.replace(/\\/g, '\\\\');
+      // Escape backslashes only inside LaTeX $...$ delimiters before parsing
+      // This preserves JSON structural escapes like \" while fixing LaTeX like $\Theta(n)$
+      jsonString = escapeLatexForJson(jsonString);
 
       parsedResponse = JSON.parse(jsonString);
 
