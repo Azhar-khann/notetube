@@ -101,7 +101,7 @@ export default function LessonContent({ collectionId, videoId }: LessonContentPr
       queryClient.invalidateQueries({ queryKey: ['video', collectionId, videoId] });
       queryClient.invalidateQueries({queryKey:['collection-videos',collectionId]})
     }
-  }, [processTasks]);
+  }, [processTasks, collectionId, queryClient, videoId]);
 
   // Function to seek to timestamp (now accepts seconds)
   const seekToTimestamp = (seconds: number) => {

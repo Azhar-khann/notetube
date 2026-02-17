@@ -93,8 +93,8 @@ export default function AddVideoButton({ variant = 'icon', className, collection
             return;
         }
         setBarAnimating(false);
-        let id1: number, id2: number;
-        id1 = requestAnimationFrame(() => {
+        let id2: number;
+        const id1 = requestAnimationFrame(() => {
             id2 = requestAnimationFrame(() => {
                 setBarAnimating(true);
             });
@@ -334,7 +334,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
 
             router.push(`/collection/${collectionId}/video/${videoId}`);
         }
-    }, [completedVideoTask]);
+    }, [completedVideoTask, addVideoMutation.isPending, addPlaylistMutation.isPending, queryClient, router, toast]);
 
     // Detect failed tasks from polling and show error toast
     useEffect(() => {
@@ -346,7 +346,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
                 variant: "destructive",
             });
         }
-    }, [erroredVideoTask]);
+    }, [erroredVideoTask, addPlaylistMutation.isPending, addVideoMutation.isPending, toast]);
 
     // Restore step progress from DB task (use server timestamp to preserve elapsed time)
     useEffect(() => {
@@ -358,7 +358,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
             }
             if (activeVideoTask.type === 'add_playlist') setContentType('playlist');
         }
-    }, [activeVideoTask?.currentStep]);
+    }, [activeVideoTask, addPlaylistMutation.isPending, addVideoMutation.isPending]);
 
     // Warn before leaving page during processing
     useEffect(() => {

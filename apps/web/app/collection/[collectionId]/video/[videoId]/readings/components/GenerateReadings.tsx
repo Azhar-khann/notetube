@@ -83,14 +83,14 @@ export default function GenerateReadings({ videoId }: GenerateReadingsProps) {
       queryClient.invalidateQueries({ queryKey: ['readings', videoId] });
       toast({ title: "Readings Generated!", description: "Your curated reading list is ready." });
     }
-  }, [activeTasks]);
+  }, [activeTasks, generateReadingsMutation.isPending, queryClient, toast, videoId]);
 
   // Double-rAF animation
   useEffect(() => {
     if (!isGenerating) { setBarAnimating(false); return; }
     setBarAnimating(false);
-    let id1: number, id2: number;
-    id1 = requestAnimationFrame(() => {
+    let id2: number;
+    const id1 = requestAnimationFrame(() => {
       id2 = requestAnimationFrame(() => setBarAnimating(true));
     });
     return () => { cancelAnimationFrame(id1); cancelAnimationFrame(id2); };

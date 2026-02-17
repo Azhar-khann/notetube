@@ -84,14 +84,14 @@ export default function GenerateQuiz({ videoId }: GenerateQuizProps) {
       queryClient.invalidateQueries({ queryKey: ['quiz', videoId] });
       toast({ title: "Quiz Generated!", description: "Your quiz is ready. Good luck!" });
     }
-  }, [activeTasks]);
+  }, [activeTasks, generateQuizMutation.isPending, queryClient, toast, videoId]);
 
   // Double-rAF animation
   useEffect(() => {
     if (!isGenerating) { setBarAnimating(false); return; }
     setBarAnimating(false);
-    let id1: number, id2: number;
-    id1 = requestAnimationFrame(() => {
+    let id2: number;
+    const id1 = requestAnimationFrame(() => {
       id2 = requestAnimationFrame(() => setBarAnimating(true));
     });
     return () => { cancelAnimationFrame(id1); cancelAnimationFrame(id2); };

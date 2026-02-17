@@ -32,13 +32,13 @@ export default function VideoProcessingLoader({ currentStep, stepUpdatedAt }: Vi
     if (currentStep) {
       setStepStartTime(stepUpdatedAt ? new Date(stepUpdatedAt).getTime() : Date.now());
       setBarAnimating(false);
-      let id1: number, id2: number;
-      id1 = requestAnimationFrame(() => {
+      let id2: number;
+      const id1 = requestAnimationFrame(() => {
         id2 = requestAnimationFrame(() => setBarAnimating(true));
       });
       return () => { cancelAnimationFrame(id1); cancelAnimationFrame(id2); };
     }
-  }, [currentStep]);
+  }, [currentStep, stepUpdatedAt]);
 
   return (
     <div className="py-4 space-y-4 ">
