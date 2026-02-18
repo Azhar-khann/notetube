@@ -25,15 +25,47 @@ const notoSerif = Noto_Serif({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
-  title: "Notetube | Turn YouTube into Your Personal Learning Hub",
-  description: "Stop passive watching. Start active learning. Notetube organizes YouTube videos into collections and provides AI-powered breakdowns, quizzes, timestamped notes, and learning paths to help you master any subject.",
-  keywords: "YouTube learning, AI learning platform, video breakdowns, YouTube quizzes, timestamped notes, learning paths, progress tracking, YouTube collections, educational tools",
+  title: {
+    default: "Notetube | Turn YouTube into a Self-Paced Educational Platform",
+    template: "%s | Notetube",
+  },
+  description: "Notetube is a self-paced YouTube education platform for solo learners. Summarize any YouTube video with AI — get breakdowns, quizzes, timestamped notes, and personalized learning paths.",
+  keywords: [
+    "youtube video summarizer",
+    "youtube summarizer",
+    "youtube education",
+    "self learning",
+    "self-paced learning",
+    "solo learners",
+    "AI video summarizer",
+    "YouTube learning platform",
+    "timestamped notes",
+    "video breakdowns",
+    "learning paths",
+    "youtube study tool",
+    "youtube timestamp",
+  ],
   openGraph: {
     title: "Notetube | Turn YouTube into Your Personal Learning Hub",
     description: "Stop passive watching. Start active learning. Organize videos into collections, get AI breakdowns, take timestamped notes, and track your progress.",
     type: "website",
     locale: "en_US",
-  }
+    siteName: "Notetube",
+    images: [
+      {
+        url: "/opengraph-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Notetube — Self-Paced YouTube Education Platform",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Notetube | Turn YouTube into Your Personal Learning Hub",
+    description: "Stop passive watching. Start active learning. Organize videos into collections, get AI breakdowns, take timestamped notes, and track your progress.",
+    images: ["/opengraph-image.jpg"],
+  },
 };
 
 export default function RootLayout({

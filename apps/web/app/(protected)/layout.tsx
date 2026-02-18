@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import  Sidebar  from "./components/Sidebar";
 import { cn } from "@/lib/utils";
 import { Toaster } from "../external/components/toaster";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 
 
