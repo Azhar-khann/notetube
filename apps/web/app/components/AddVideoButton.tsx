@@ -68,6 +68,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     // Controls whether the active bar animates (false = elapsed%, true = 85%)
     const [barAnimating, setBarAnimating] = useState(false);
     const isRestoringFromTaskRef = useRef(false);
+    const isActivelyProcessingRef = useRef(false);
 
     // Ensure component is mounted (for portal)
     useEffect(() => {
@@ -151,6 +152,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
             return addVideo(token, data);
         },
         onSuccess: () => {
+            isActivelyProcessingRef.current = true;
             setCurrentStepId('fetching_details');
             queryClient.invalidateQueries({ queryKey: ['generation-tasks', 'add_video'] });
         },
@@ -172,6 +174,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
             return addPlaylist(token, data);
         },
         onSuccess: () => {
+            isActivelyProcessingRef.current = true;
             setCurrentStepId('fetching_playlist');
             queryClient.invalidateQueries({ queryKey: ['generation-tasks', 'add_video'] });
         },
@@ -313,45 +316,48 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     const erroredVideoTask = activeTasks?.tasks?.find((t: { status: string }) => t.status === 'error');
     const isPending = addVideoMutation.isPending || addPlaylistMutation.isPending || !!activeVideoTask || !!currentStepId;
 
-    // Redirect when task completes (covers both same-session and resumed-after-refresh)
+    // Redirect when task completes (only if this instance initiated or resumed processing)
     useEffect(() => {
-        if (completedVideoTask?.result && !addVideoMutation.isPending && !addPlaylistMutation.isPending) {
-            const { videoId, collectionId } = completedVideoTask.result as { videoId: string; collectionId: string };
-            setCurrentStepId(null);
-            queryClient.invalidateQueries({ queryKey: ['categories'] });
-            queryClient.invalidateQueries({ queryKey: ['user'] });
-            queryClient.invalidateQueries({ queryKey: ['collection-videos', collectionId] });
-            toast({ title: "Success", description: "Video added successfully. Redirecting..." });
+        if (!completedVideoTask?.result || !isActivelyProcessingRef.current) return;
+        isActivelyProcessingRef.current = false;
 
-            // Reset form
-            setVideoLink('');
-            setPlaylistLink('');
-            setSelectedCollectionId('');
-            setSelectedCategoryId('');
-            setContentType('video');
-            setShowModal(false);
-            setShowDropdown(false);
+        const { videoId, collectionId } = completedVideoTask.result as { videoId: string; collectionId: string };
+        setCurrentStepId(null);
+        queryClient.invalidateQueries({ queryKey: ['categories'] });
+        queryClient.invalidateQueries({ queryKey: ['user'] });
+        queryClient.invalidateQueries({ queryKey: ['collection-videos', collectionId] });
+        toast({ title: "Success", description: "Video added successfully. Redirecting..." });
 
-            router.push(`/collection/${collectionId}/video/${videoId}`);
-        }
-    }, [completedVideoTask, addVideoMutation.isPending, addPlaylistMutation.isPending, queryClient, router, toast]);
+        // Reset form
+        setVideoLink('');
+        setPlaylistLink('');
+        setSelectedCollectionId('');
+        setSelectedCategoryId('');
+        setContentType('video');
+        setShowModal(false);
+        setShowDropdown(false);
+
+        router.push(`/collection/${collectionId}/video/${videoId}`);
+    }, [completedVideoTask, queryClient, router, toast]);
 
     // Detect failed tasks from polling and show error toast
     useEffect(() => {
-        if (erroredVideoTask && !addVideoMutation.isPending && !addPlaylistMutation.isPending) {
-            setCurrentStepId(null);
-            toast({
-                title: "Error",
-                description: (erroredVideoTask as { errorMessage?: string }).errorMessage || "Processing failed.",
-                variant: "destructive",
-            });
-        }
-    }, [erroredVideoTask, addPlaylistMutation.isPending, addVideoMutation.isPending, toast]);
+        if (!erroredVideoTask || !isActivelyProcessingRef.current) return;
+        isActivelyProcessingRef.current = false;
+
+        setCurrentStepId(null);
+        toast({
+            title: "Error",
+            description: (erroredVideoTask as { errorMessage?: string }).errorMessage || "Processing failed.",
+            variant: "destructive",
+        });
+    }, [erroredVideoTask, toast]);
 
     // Restore step progress from DB task (use server timestamp to preserve elapsed time)
     useEffect(() => {
         if (activeVideoTask && !addVideoMutation.isPending && !addPlaylistMutation.isPending) {
             if (activeVideoTask.currentStep) {
+                isActivelyProcessingRef.current = true;
                 isRestoringFromTaskRef.current = true;
                 setStepStartTime(new Date(activeVideoTask.updatedAt).getTime());
                 setCurrentStepId(activeVideoTask.currentStep);
