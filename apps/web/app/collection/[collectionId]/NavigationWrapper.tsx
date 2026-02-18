@@ -83,7 +83,7 @@ export default function NavigationWrapper({ children }: CollectionWrapperProps) 
       <div className="w-full min-h-screen">
         <div className="px-4 sm:px-6 py-3 sm:py-4">
           <Link
-            href="/learnings"
+            href="/library"
             className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-stone-200/75 transition-all"
           >
             <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
