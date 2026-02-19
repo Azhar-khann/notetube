@@ -45,14 +45,14 @@ export function Navigation() {
 
           <div className="hidden md:flex items-center gap-3">
             <SignedOut>
-              <SignInButton forceRedirectUrl={'/authcallback?plan=free'}>
+              <SignInButton forceRedirectUrl={'/dashboard'}>
                 <button className="text-stone-600 hover:text-stone-900 transition-colors text-sm px-4 py-2">
                   Log in
                 </button>
               </SignInButton>
             </SignedOut>
             <SignedOut>
-              <SignUpButton forceRedirectUrl={'/authcallback?plan=free'}>
+              <SignUpButton forceRedirectUrl={'/dashboard'}>
                 <button
                   className="text-white px-4 py-2 rounded-3xl text-sm transition-colors hover:opacity-90"
                   style={{ backgroundColor: COLORS.button }}
@@ -76,14 +76,14 @@ export function Navigation() {
           ))}
           <div className="pt-3 border-t border-stone-200 space-y-2">
             <SignedOut>
-              <SignInButton forceRedirectUrl={'/authcallback?plan=free'}>
+              <SignInButton forceRedirectUrl={'/dashboard'}>
                 <button className="w-full text-center text-stone-700 py-2 text-sm border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors">
                   Log in
                 </button>
               </SignInButton>
             </SignedOut>
             <SignedOut>
-              <SignUpButton forceRedirectUrl={'/authcallback?plan=free'}>
+              <SignUpButton forceRedirectUrl={'/dashboard'}>
                 <button className="w-full text-center text-white py-2.5 rounded-lg text-sm" style={{ backgroundColor: COLORS.button }}>
                   Get Started
                 </button>

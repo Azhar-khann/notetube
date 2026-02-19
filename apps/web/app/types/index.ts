@@ -38,4 +38,6 @@ export interface User {
   lemonsqueezy_customer_id: string;
   videosAdded?: number; // Track how many videos user has added
   streak: number; // Track user's learning streak in days
+  trialEndsAt: string | null;
+  isOnTrial: boolean;
 }

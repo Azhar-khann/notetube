@@ -21,7 +21,7 @@ export function PricingSection() {
             One plan. Everything included.
           </h2>
           <p className="text-sm sm:text-base text-stone-500">
-            Try it free with one video. Upgrade for unlimited access.
+            Start with a 7-day free trial. Full access, no charge.
           </p>
         </div>
 
@@ -45,7 +45,7 @@ export function PricingSection() {
                 </span>
               </div>
               <p className="text-sm sm:text-base text-stone-500 mt-2">
-                Cancel anytime. No questions asked.
+                7-day free trial, then $14/month. Cancel anytime.
               </p>
             </div>
 
@@ -81,38 +81,24 @@ export function PricingSection() {
             </div>
 
             {/* CTA Button */}
-            <SignUpButton forceRedirectUrl={"/authcallback?plan=pro"}>
+            <SignUpButton forceRedirectUrl={"/dashboard"}>
               <button
                 className="mx-auto px-5 py-3.5 sm:py-4 rounded-full text-white text-sm sm:text-base font-medium flex items-center justify-center gap-2 transition-all duration-300 hover:shadow-lg hover:scale-[1.02]"
                 style={{ backgroundColor: COLORS.button }}
               >
-                Start learning today
+                Start your free trial
                 <ArrowRight className="w-4 h-4" />
               </button>
             </SignUpButton>
           </div>
 
-          {/* Free tier note */}
+          {/* Trial reassurance */}
           <div className="border-t border-stone-100 bg-[#f1ebe0] px-6 sm:px-8 lg:px-10 py-4 sm:py-5">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-              <div className="flex items-start sm:items-center gap-3">
-                <div className="w-8 h-8 rounded-lg  flex items-center justify-center flex-shrink-0">
-                  <Sparkles className="w-4 h-4 text-stone-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-stone-700">
-                    Not sure yet?
-                  </p>
-                  <p className="text-xs sm:text-sm text-stone-500">
-                    Try free with 1 video — no card required
-                  </p>
-                </div>
-              </div>
-              <SignUpButton forceRedirectUrl={"/authcallback?plan=free"}>
-                <button className="text-sm font-medium text-stone-600 hover:text-stone-900 transition-colors underline underline-offset-2">
-                  Start free
-                </button>
-              </SignUpButton>
+            <div className="flex items-center justify-center gap-3">
+              <Sparkles className="w-4 h-4 text-stone-500 flex-shrink-0" />
+              <p className="text-xs sm:text-sm text-stone-500">
+                No charge for 7 days. Cancel anytime before your trial ends.
+              </p>
             </div>
           </div>
         </div>

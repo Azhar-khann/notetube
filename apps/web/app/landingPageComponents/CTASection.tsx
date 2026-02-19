@@ -14,13 +14,13 @@ export function CTASection() {
           <p className="text-stone-500/75 mb-6 max-w-lg mx-auto">
             Join learners transforming YouTube from a distraction into their most powerful learning tool.
           </p>
-          <SignUpButton forceRedirectUrl={'/authcallback?plan=free'}>
+          <SignUpButton forceRedirectUrl={'/dashboard'}>
             <button className="inline-flex items-center justify-center gap-2 text-white px-6 py-3 rounded-3xl text-sm" style={{ backgroundColor: COLORS.button }}>
-              Get Started Free
+              Start your free trial
               <ArrowRight className="w-4 h-4" />
             </button>
           </SignUpButton>
-          <p className="text-stone-500 text-sm mt-4">No credit card required</p>
+          <p className="text-stone-500 text-sm mt-4">7 days free. Cancel anytime before trial ends.</p>
         </div>
       </div>
     </AnimatedSection>

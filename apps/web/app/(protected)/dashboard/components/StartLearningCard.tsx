@@ -52,7 +52,7 @@ export default async function StartLearningCard() {
             You haven&apos;t started learning anything yet.
           </p>
           <p className="text-gray-500 text-center mb-6 max-w-sm text-sm">
-            Add videos in <Link href="/learnings" className="text-orange-500 hover:text-orange-600 font-medium">My Learning</Link> or let AI create a personalized path for you 👇
+            Add videos in <Link href="/library" className="text-orange-500 hover:text-orange-600 font-medium">My Library</Link> to get started with creating your own YouTube library 👇
           </p>
           <Link href="/library" className="button-color hover:bg-orange-600 text-white font-bold py-3 px-6 rounded-full transition-colors duration-200 flex items-center gap-2">
             <Plus className="w-5 h-5" />

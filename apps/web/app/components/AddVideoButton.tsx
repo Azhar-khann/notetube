@@ -54,7 +54,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     const router = useRouter();
     const [showModal, setShowModal] = useState(false);
     const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-    const [upgradeReason, setUpgradeReason] = useState<'video-limit' | 'playlist-access' | 'general-upgrade'>('video-limit');
+    const [upgradeReason, setUpgradeReason] = useState<'start-trial' | 'subscribe' | 'general-upgrade'>('start-trial');
     const [showDropdown, setShowDropdown] = useState(false);
     const [contentType, setContentType] = useState<ContentType>('video');
     const [mounted, setMounted] = useState(false);
@@ -129,10 +129,10 @@ export default function AddVideoButton({ variant = 'icon', className, collection
         staleTime: 5 * 60 * 1000,
     });
 
-    // Calculate these values (even if user is loading/error, to maintain hook order)
-    const isFreeUser = user?.subscription === 'free';
-    const hasReachedLimit = isFreeUser && (user?.videosAdded || 0) >= 1;
-    const canAddPlaylist = !isFreeUser;
+    // Calculate subscription state (even if user is loading/error, to maintain hook order)
+    const hasActiveSubscription = user?.subscription === 'pro' &&
+      (user?.status === 'active' || (user?.status === 'cancelled' && user?.isOnTrial));
+    const needsTrial = !hasActiveSubscription && !user?.trialEndsAt;
 
     // Validation - only link is required
     const isFormValid = useMemo(() => {
@@ -194,9 +194,9 @@ export default function AddVideoButton({ variant = 'icon', className, collection
             setShowModal(true);
             return;
         }
-        // Check if free user has reached limit
-        if (hasReachedLimit) {
-            setUpgradeReason('video-limit');
+        // Check if user has an active subscription (trial or paid)
+        if (!hasActiveSubscription) {
+            setUpgradeReason(needsTrial ? 'start-trial' : 'subscribe');
             setShowUpgradeModal(true);
             return;
         }
@@ -236,9 +236,9 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     };
 
     const handleContentTypeChange = (type: ContentType) => {
-        // Check if user is trying to select playlist
-        if (type === 'playlist' && !canAddPlaylist) {
-            setUpgradeReason('playlist-access');
+        // Check if user has active subscription for playlist access
+        if (type === 'playlist' && !hasActiveSubscription) {
+            setUpgradeReason(needsTrial ? 'start-trial' : 'subscribe');
             setShowUpgradeModal(true);
             return;
         }
@@ -523,7 +523,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
                     <Plus className="w-5 h-5" strokeWidth={2.5} />
                 </button>
                 <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 px-3 py-1 bg-gray-800 text-white text-xs rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                    Add Video {isFreeUser && `(${user.videosAdded || 0}/1)`}
+                    Add Video
                 </div>
             </div>
         );
@@ -536,9 +536,9 @@ export default function AddVideoButton({ variant = 'icon', className, collection
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-2">
                         <h3 className="text-lg font-semibold text-gray-800">Add Content</h3>
-                        {isFreeUser && (
-                            <span className="px-2 py-1 bg-orange-100 text-orange-700 text-xs rounded-full font-medium">
-                                Free Plan
+                        {user?.isOnTrial && (
+                            <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full font-medium">
+                                Trial
                             </span>
                         )}
                     </div>
@@ -550,22 +550,12 @@ export default function AddVideoButton({ variant = 'icon', className, collection
                     </button>
                 </div>
 
-                {/* Free Plan Banner */}
-                {isFreeUser && !isPending && (
-                    <div className="mb-5 p-3 bg-orange-50 border border-orange-200 rounded-xl">
-                        <p className="text-xs text-orange-800">
+                {/* Trial Banner */}
+                {user?.isOnTrial && !isPending && user?.trialEndsAt && (
+                    <div className="mb-5 p-3  border rounded-xl">
+                        <p className="text-xs text-gray-800">
                             <Sparkles className="w-3 h-3 inline mr-1" />
-                            Free plan allows 1 video.
-                            <button
-                                onClick={() => {
-                                    setShowModal(false);
-                                    setUpgradeReason(hasReachedLimit ? 'video-limit' : 'general-upgrade');
-                                    setShowUpgradeModal(true);
-                                }}
-                                className="ml-1 underline font-medium hover:text-orange-900"
-                            >
-                                Upgrade for unlimited!
-                            </button>
+                            Free trial active — ends {new Date(user.trialEndsAt).toLocaleDateString()}.
                         </p>
                     </div>
                 )}
@@ -655,25 +645,17 @@ export default function AddVideoButton({ variant = 'icon', className, collection
                                 </button>
                                 <button
                                     onClick={() => handleContentTypeChange('playlist')}
-                                    disabled={!canAddPlaylist}
                                     className={`p-4 rounded-lg border transition-all relative ${
                                         contentType === 'playlist'
                                             ? 'border-orange-500'
-                                            : !canAddPlaylist
-                                            ? 'border-gray-300 opacity-60 cursor-not-allowed'
                                             : 'border-gray-300 hover:border-gray-400'
                                     }`}
                                 >
                                     <div className="text-sm font-semibold text-gray-900 flex justify-center items-center gap-1">
                                         Playlist
-                                        {!canAddPlaylist && (
-                                            <span className="text-orange-500">
-                                                <Sparkles className="w-3 h-3" />
-                                            </span>
-                                        )}
                                     </div>
                                     <div className="text-xs text-gray-500 mt-1">
-                                        {!canAddPlaylist ? 'Pro only' : 'Add multiple videos'}
+                                        Add multiple videos
                                     </div>
                                 </button>
                             </div>

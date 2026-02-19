@@ -101,12 +101,12 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="flex flex-col sm:flex-row gap-3"
           >
-            <SignUpButton forceRedirectUrl={'/authcallback?plan=free'}>
+            <SignUpButton forceRedirectUrl={'/dashboard'}>
               <button
                 className="inline-flex items-center justify-center gap-2 text-white px-6 py-3 rounded-3xl text-sm transition-all duration-300 hover:shadow-lg hover:scale-105"
                 style={{ backgroundColor: COLORS.button }}
               >
-                Start learning for free
+                Start your free trial
                 <ArrowRight className="w-4 h-4" />
               </button>
             </SignUpButton>
@@ -130,7 +130,7 @@ export function HeroSection() {
             </div>
             <div className="flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-green-600" />
-              <span>No credit card required</span>
+              <span>Cancel anytime before trial ends</span>
             </div>
             </motion.div>
         </div>

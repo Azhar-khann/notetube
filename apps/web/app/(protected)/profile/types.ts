@@ -9,4 +9,6 @@ export interface User {
   status: string;
   lemonsqueezy_customer_id: string;
   videosAdded?: number;
+  trialEndsAt: string | null;
+  isOnTrial: boolean;
 }

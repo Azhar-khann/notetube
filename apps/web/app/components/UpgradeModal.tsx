@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 interface UpgradeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  reason: 'video-limit' | 'playlist-access' | 'general-upgrade';
+  reason: 'start-trial' | 'subscribe' | 'general-upgrade';
   userId: string;
 }
 
@@ -39,16 +39,16 @@ export default function UpgradeModal({ isOpen, onClose, reason, userId }: Upgrad
   };
 
   const getMessage = () => {
-    if (reason === 'video-limit') {
+    if (reason === 'start-trial') {
       return {
-        title: "You've reached your video limit",
-        description: "Free plan allows only 1 video. Upgrade to Pro for unlimited videos and playlists!",
+        title: "Start your free trial",
+        description: "Get 7 days of full access — unlimited videos, playlists, AI features, and more. No charge until your trial ends.",
       };
     }
-    if (reason === 'playlist-access') {
+    if (reason === 'subscribe') {
       return {
-        title: "Playlists are a Pro feature",
-        description: "Upgrade to Pro to add entire YouTube playlists and unlock unlimited videos!",
+        title: "Your trial has ended",
+        description: "Subscribe to continue adding videos and unlock all features.",
       };
     }
     return {
@@ -116,8 +116,8 @@ export default function UpgradeModal({ isOpen, onClose, reason, userId }: Upgrad
                   <li className="flex items-start gap-3">
                     <List className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" strokeWidth={1.5}/>
                     <div>
-                      <div className="font-medium text-gray-600 text-sm">Full Playlists</div>
-                      <div className="text-sm text-gray-600">Import entire YouTube playlists instantly</div>
+                      <div className="font-medium text-gray-600 text-sm">AI-Powered Features</div>
+                      <div className="text-sm text-gray-600">AI assistance, key insights, and more</div>
                     </div>
                   </li>
                   <li className="flex items-start gap-3">
@@ -136,7 +136,7 @@ export default function UpgradeModal({ isOpen, onClose, reason, userId }: Upgrad
                 disabled={isRedirecting || !userId}
                 className="w-[45%] mx-auto px-2 py-3 button-color text-white rounded-full font-medium hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isRedirecting ? 'Redirecting...' : 'Upgrade to Pro ✨'}
+                {isRedirecting ? 'Redirecting...' : reason === 'start-trial' ? 'Start Free Trial' : 'Subscribe Now'}
               </button>
             </div>
           </div>

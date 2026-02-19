@@ -1,6 +1,6 @@
 'use client'
 import React, { useState } from 'react';
-import { CreditCard, Mail, Calendar, UserCheck, Zap, AlertCircle, Loader2 } from 'lucide-react';
+import { CreditCard, Mail, Calendar, UserCheck, Zap, AlertCircle, Loader2, Clock } from 'lucide-react';
 import { IconUser } from '@tabler/icons-react';
 import ContactForm from './components/ContactForm';
 import { formatDate } from '@/lib/utils';
@@ -53,6 +53,8 @@ export default function ProfileComponent() {
     const isInactiveSubscription = displayUser.status.toLowerCase() === 'inactive';
     const lemonSqueezyCustomerId = displayUser.lemonsqueezy_customer_id;
     const hasPaidBefore = lemonSqueezyCustomerId !== null;
+    const isOnTrial = displayUser.isOnTrial;
+    const trialEndsAt = displayUser.trialEndsAt;
 
     async function handleBillingPortal() {
         if (!lemonSqueezyCustomerId) return;
@@ -153,6 +155,17 @@ export default function ProfileComponent() {
                             </div>
                         )}
 
+                        {/* Alert if on trial */}
+                        {isOnTrial && trialEndsAt && (
+                            <div className=" rounded-xl p-3 sm:p-4 flex items-start gap-2 sm:gap-3">
+                                <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-gray-500 mt-0.5 flex-shrink-0" />
+                                <div>
+                                    <h3 className="font-medium text-gray-800 mb-1 text-sm sm:text-base">Free Trial Active</h3>
+                                    <p className="text-xs sm:text-sm text-gray-700">Your trial ends on {formatDate(trialEndsAt)}. You won&apos;t be charged until then.</p>
+                                </div>
+                            </div>
+                        )}
+
                         {/* Subscription Details */}
                         <div className="p-4 sm:p-6 md:p-8  rounded-xl sm:rounded-2xl ">
                             <div className="flex items-center justify-between mb-6 sm:mb-8">
@@ -172,7 +185,7 @@ export default function ProfileComponent() {
                                         </div>
                                         <div>
                                             <div className="text-[10px] sm:text-xs uppercase tracking-wider text-gray-500">Current Plan</div>
-                                            <div className="text-base sm:text-lg font-medium text-black capitalize">{displayUser.subscription}</div>
+                                            <div className="text-base sm:text-lg font-medium text-black capitalize">{isOnTrial ? 'Pro (Trial)' : displayUser.subscription}</div>
                                         </div>
                                     </div>
                                 </div>
@@ -217,8 +230,8 @@ export default function ProfileComponent() {
                                         ) : (
                                             <Zap className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                         )}
-                                        <span className="hidden sm:inline">Upgrade to Pro</span>
-                                        <span className="sm:hidden">Upgrade</span>
+                                        <span className="hidden sm:inline">Start Free Trial</span>
+                                        <span className="sm:hidden">Free Trial</span>
                                     </button>
                                 )}
                             </div>
