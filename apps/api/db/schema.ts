@@ -29,6 +29,7 @@ export const users = pgTable('users', {
   subscription: varchar('subscription', { length: 50 }).default('free'),
   status: varchar('status', { length: 50 }).default('active'),
   lemonsqueezyCustomerId: varchar('lemonsqueezy_customer_id', { length: 350 }),
+  trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });

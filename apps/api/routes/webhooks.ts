@@ -91,7 +91,10 @@ router.post('/lemonsqueezy', async (req, res) => {
       case 'subscription_created':
         const userId = data.meta.custom_data?.user_id;
         if (!userId) throw new Error('No user_id found in subscription custom_data');
-        await createUserSubscription(userId, customerId.toString());
+        const trialEndsAt = attributes.trial_ends_at
+          ? new Date(attributes.trial_ends_at)
+          : null;
+        await createUserSubscription(userId, customerId.toString(), trialEndsAt);
         break;
  
       // Customer cancels the subscription (enters grace period)     

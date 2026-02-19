@@ -97,6 +97,8 @@ export interface User {
   lemonsqueezy_customer_id: string | null;
   videosAdded?: number;
   streak: number; // Consecutive days of video completions
+  trialEndsAt: string | null;
+  isOnTrial: boolean;
 }
 
 // Monthly learning hours types

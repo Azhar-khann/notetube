@@ -1,13 +1,13 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../../middleware/auth';
 import { getUser } from '../user/db';
-import { getUserVideoCount } from '../collections/db';
 
 /**
- * Middleware to check video limit based on user subscription
- * - Free users: 1 video max
- * - Pro (active): unlimited
- * - Pro (inactive): 1 video max
+ * Middleware to check subscription status before allowing video creation
+ * - Free users (no trial started): blocked, must start trial
+ * - Free users (trial expired): blocked, must subscribe
+ * - Pro (active): allowed (includes active trial)
+ * - Pro (cancelled but trial still active): allowed until trial ends
  */
 export async function checkVideoLimit(
   req: AuthRequest,
@@ -15,7 +15,6 @@ export async function checkVideoLimit(
   next: NextFunction
 ): Promise<void> {
   try {
-    // Get user subscription info
     const user = await getUser(req.user!.id);
 
     if (!user) {
@@ -23,27 +22,31 @@ export async function checkVideoLimit(
       return;
     }
 
-    // Get current video count
-    const videoCount = await getUserVideoCount(req.user!.id);
+    // Check if user has an active subscription (includes active trial)
+    const isTrialStillActive = user.trialEndsAt
+      ? new Date(user.trialEndsAt) > new Date()
+      : false;
 
-    // Determine if user has Pro active subscription
-    const hasActiveProSubscription =
-      user.subscription === 'pro' && user.status === 'active';
+    const hasActiveSubscription =
+      user.subscription === 'pro' &&
+      (user.status === 'active' || (user.status === 'cancelled' && isTrialStillActive));
 
-    // Check limits
-    if (!hasActiveProSubscription && videoCount >= 1) {
+    if (!hasActiveSubscription) {
+      const hasTrialExpired = user.trialEndsAt !== null;
+
       res.status(403).json({
-        error: 'Video limit reached',
-        message: 'You have reached the maximum number of videos allowed for your subscription. Upgrade to Pro for unlimited videos.',
-        currentCount: videoCount,
-        limit: 1,
+        error: 'Subscription required',
+        message: hasTrialExpired
+          ? 'Your trial has ended. Subscribe to continue adding videos.'
+          : 'Start your free 7-day trial to begin adding videos.',
         subscription: user.subscription,
-        status: user.status
+        status: user.status,
+        requiresTrial: !hasTrialExpired,
+        requiresSubscription: hasTrialExpired,
       });
       return;
     }
 
-    // User is within limits, proceed
     next();
   } catch (error) {
     console.error('Error in checkVideoLimit middleware:', error);

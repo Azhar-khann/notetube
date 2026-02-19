@@ -160,7 +160,7 @@ export async function checkAndSendDeadlineReminders(
     .from(goals)
     .where(and(
       eq(goals.userId, userId),
-      sql`${goals.targetDate} = CURRENT_DATE + 3`,
+      sql`${goals.targetDate} = CURRENT_DATE + INTERVAL '3 days'`,
       sql`(
         NOT EXISTS (SELECT 1 FROM goal_videos gv WHERE gv.goal_id = ${goals.id})
         OR EXISTS (

@@ -338,6 +338,7 @@ export async function getUser(userId: string): Promise<User | null> {
       subscription: users.subscription,
       status: users.status,
       lemonsqueezyCustomerId: users.lemonsqueezyCustomerId,
+      trialEndsAt: users.trialEndsAt,
       createdAt: users.createdAt,
       videosAdded: sql<number>`COUNT(${videos.id})::integer`,
     })
@@ -346,7 +347,7 @@ export async function getUser(userId: string): Promise<User | null> {
     .where(eq(users.id, userId))
     .groupBy(
       users.id, users.clerkId, users.email, users.firstName, users.lastName,
-      users.subscription, users.status, users.lemonsqueezyCustomerId, users.createdAt
+      users.subscription, users.status, users.lemonsqueezyCustomerId, users.trialEndsAt, users.createdAt
     );
 
   if (!row) {
@@ -355,6 +356,12 @@ export async function getUser(userId: string): Promise<User | null> {
 
   // Calculate user streak
   const streak = await calculateUserStreak(row.id);
+
+  const trialEndsAt = row.trialEndsAt instanceof Date ? row.trialEndsAt.toISOString() : null;
+  const isOnTrial = trialEndsAt !== null
+    && new Date(trialEndsAt) > new Date()
+    && row.subscription === 'pro'
+    && row.status === 'active';
 
   return {
     id: row.id,
@@ -368,6 +375,8 @@ export async function getUser(userId: string): Promise<User | null> {
     lemonsqueezy_customer_id: row.lemonsqueezyCustomerId || null,
     videosAdded: row.videosAdded || 0,
     streak,
+    trialEndsAt,
+    isOnTrial,
   };
 }
 
@@ -376,13 +385,18 @@ export async function getUser(userId: string): Promise<User | null> {
  * @param userId Internal user UUID (from custom_data in checkout)
  * @param lemonSqueezyCustomerId LemonSqueezy customer ID
  */
-export async function createUserSubscription(userId: string, lemonSqueezyCustomerId: string) {
+export async function createUserSubscription(
+  userId: string,
+  lemonSqueezyCustomerId: string,
+  trialEndsAt: Date | null = null
+) {
   return await db
     .update(users)
     .set({
       lemonsqueezyCustomerId: lemonSqueezyCustomerId,
       subscription: 'pro',
       status: 'active',
+      trialEndsAt: trialEndsAt,
     })
     .where(eq(users.id, userId))
     .returning({
@@ -390,6 +404,7 @@ export async function createUserSubscription(userId: string, lemonSqueezyCustome
       lemonsqueezyCustomerId: users.lemonsqueezyCustomerId,
       subscription: users.subscription,
       status: users.status,
+      trialEndsAt: users.trialEndsAt,
     });
 }
 

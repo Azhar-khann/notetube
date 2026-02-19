@@ -15,6 +15,13 @@
       "when": 1771251202815,
       "tag": "0001_soft_fenris",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1771493938137,
+      "tag": "0002_calm_romulus",
+      "breakpoints": true
     }
   ]
 }
