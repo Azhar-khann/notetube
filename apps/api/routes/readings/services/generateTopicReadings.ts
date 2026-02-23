@@ -74,7 +74,7 @@ RETURN JSON FORMAT:
       "source": "Website or publication name",
       "readMinutes": 5,
       "excerpt": "A 2-3 sentence excerpt or summary explaining what this reading covers and why it's valuable (50-150 words)",
-      "tags": ["tag1", "tag2", "tag3"],
+      "tags": ["tag1", "tag2", "tag3"], // exactly 3 tags
       "sourceAuthority": "high",
       "authorCredentials": "Author name and credentials if available",
       "learningOutcomes": ["What reader will learn 1", "What reader will learn 2", "What reader will learn 3"]

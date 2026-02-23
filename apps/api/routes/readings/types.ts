@@ -53,7 +53,7 @@ export const LLMReadingSchema = z.object({
   source: z.string().min(1).max(150),
   readMinutes: z.number().min(1).max(60).optional(),
   excerpt: z.string().min(20).max(600),
-  tags: z.array(z.string()).max(5).optional(),
+  tags: z.array(z.string()).transform(tags => tags.slice(0, 5)).optional(),
   sourceAuthority: z.enum(['high', 'medium', 'unknown']).optional(),
   authorCredentials: z.string().max(200).optional(),
   learningOutcomes: z.array(z.string().max(200)).max(3).optional()
