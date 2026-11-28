@@ -230,8 +230,9 @@ export async function generateStructured<S extends z.ZodType>(
 
 /**
  * Same contract as generateStructured, but lets the model use OpenAI's hosted
- * web search. Tool use and strict structured output don't combine, so the JSON
- * is extracted from text and validated (with one corrective retry).
+ * web search. The Responses API combines hosted tools with strict structured
+ * output (text.format), so the reply is schema-shaped JSON; it is still
+ * validated with Zod, with one corrective retry.
  */
 export async function generateStructuredWithWebSearch<S extends z.ZodType>(
   task: LLMTask,
@@ -239,7 +240,12 @@ export async function generateStructuredWithWebSearch<S extends z.ZodType>(
   prompt: string
 ): Promise<z.output<S>> {
   const model = modelFor(task);
-  const llm = getChatModel(task).bindTools([{ type: 'web_search' }]).withConfig({ runName: task });
+  const llm = getChatModel(task)
+    .bindTools([{ type: 'web_search' }], {
+      // Free-form JSON from gpt-4.1-mini was malformed in about half of the web-search replies.
+      response_format: { type: 'json_schema', json_schema: { name: task, schema: toStrictJsonSchema(schema), strict: true } },
+    })
+    .withConfig({ runName: task });
 
   let input: BaseMessageLike[] = [['user', prompt]];
   let issues = '';

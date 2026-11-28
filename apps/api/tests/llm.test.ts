@@ -96,19 +96,26 @@ describe('generateStructured', () => {
 });
 
 describe('generateStructuredWithWebSearch', () => {
-  it('uses the Responses API web_search tool and parses fenced JSON', async () => {
-    const requests = fakeOpenAI(['Here you go:\n```json\n{"title": "Readings", "count": 3}\n```']);
+  it('uses the Responses API web_search tool with a strict JSON schema', async () => {
+    const requests = fakeOpenAI(['{"title": "Readings", "count": 3, "note": null}']);
     const result = await generateStructuredWithWebSearch('readings', Schema, 'prompt');
 
     expect(result).toEqual({ title: 'Readings', count: 3 });
     expect(requests[0].path).toBe('/responses');
     expect(requests[0].body.tools).toEqual([{ type: 'web_search' }]);
+    // Free-form JSON from gpt-4.1-mini was often malformed; strict text.format prevents that.
+    const format = requests[0].body.text.format;
+    expect(format).toMatchObject({ type: 'json_schema', name: 'readings', strict: true });
+    expect(format.schema.required).toEqual(['title', 'count', 'note']);
+    expect(format.schema.additionalProperties).toBe(false);
   });
 
-  it('retries when the text is not JSON', async () => {
-    const requests = fakeOpenAI(['Sorry, I could not find anything.', '{"title": "Readings", "count": 1}']);
-    await generateStructuredWithWebSearch('readings', Schema, 'prompt');
+  it('retries once with the validation errors when a web-search reply breaks a Zod rule', async () => {
+    const requests = fakeOpenAI(['{"title": "Readings", "count": 9, "note": null}', '{"title": "Readings", "count": 1, "note": null}']);
+    const result = await generateStructuredWithWebSearch('readings', Schema, 'prompt');
+    expect(result.count).toBe(1);
     expect(requests).toHaveLength(2);
+    expect(JSON.stringify(requests[1].body.input)).toMatch(/failed validation/);
   });
 });
 

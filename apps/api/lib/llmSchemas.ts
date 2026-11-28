@@ -1,6 +1,7 @@
 /**
- * Every Zod schema passed to generateStructured() in the codebase, keyed by
- * the LLM task that uses it.
+ * Every Zod schema sent to OpenAI as a strict JSON Schema, i.e. passed to
+ * generateStructured() or generateStructuredWithWebSearch(), keyed by the LLM
+ * task that uses it.
  *
  * tests/strictSchemas.test.ts checks each one against OpenAI's strict-mode
  * rules, and scripts/smoke.ts sends each one to the real models. When you add a
@@ -18,6 +19,8 @@ import { LLMSimplifiedBreakdownSchema } from '../routes/videos/services/generate
 import { CollectionInfoSchema } from '../routes/videos/services/generateCollectionInfo';
 import { TopicSelectionSchema } from '../routes/messages/services/generateResponse';
 import { SubjectSchema } from '../shared/services/determineSubject';
+import { LLMTopicReadingsSchema } from '../routes/readings/types';
+import { LLMRecommendationsSchema } from '../routes/user/services/generateRecommendations';
 
 export const STRUCTURED_OUTPUT_SCHEMAS: Partial<Record<LLMTask, z.ZodType>> = {
   videoBreakdown: LLMVideoBreakdownSchema,
@@ -32,4 +35,6 @@ export const STRUCTURED_OUTPUT_SCHEMAS: Partial<Record<LLMTask, z.ZodType>> = {
   quizQuestions: LLMTopicQuestionsSchema,
   topicRouting: TopicSelectionSchema,
   roadmap: roadmapContentSchema,
+  readings: LLMTopicReadingsSchema, // with web search
+  recommendations: LLMRecommendationsSchema, // with web search
 };

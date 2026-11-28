@@ -86,7 +86,7 @@ Return ONLY the JSON object, no additional text.`;
 }
 
 
-const LLMRecommendationsSchema = z.object({
+export const LLMRecommendationsSchema = z.object({
   recommendations: z.array(z.object({
     title: z.string(),
     description: z.string().optional(),
