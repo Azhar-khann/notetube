@@ -1,3 +1,4 @@
+import { YoutubeTranscript } from 'youtube-transcript';
 import type { VideoDetails, Transcript } from '../types';
 
 /**
@@ -31,6 +32,10 @@ export interface PlaylistVideo {
 export async function fetchVideoDetails(
   youtubeVideoId: string
 ): Promise<VideoDetails> {
+  if (!process.env.SCRAPE_CREATORS_API_KEY) {
+    return fetchVideoDetailsFromYouTube(youtubeVideoId);
+  }
+
   try {
     const headers = { 'x-api-key': process.env.SCRAPE_CREATORS_API_KEY! };
     const videoUrl = `https://www.youtube.com/watch?v=${youtubeVideoId}`;
@@ -112,6 +117,69 @@ export async function fetchVideoDetails(
       'Failed to fetch video details from Scrape Creators API. Please try again.'
     );
   }
+}
+
+/**
+ * Normalize youtube-transcript segments to our millisecond-based Transcript.
+ * The library returns milliseconds for YouTube's srv3 caption format but
+ * seconds (with decimals) for the classic format, so detect the unit.
+ */
+export function normalizeTranscriptSegments(
+  segments: { text: string; offset: number; duration: number }[]
+): Transcript[] {
+  const inMilliseconds = segments.every((s) => Number.isInteger(s.offset) && Number.isInteger(s.duration));
+  const toMs = (v: number) => Math.round(inMilliseconds ? v : v * 1000);
+  return segments
+    .map((s) => ({
+      text: decodeEntities(s.text).replace(/\s+/g, ' ').trim(),
+      startMs: toMs(s.offset),
+      endMs: toMs(s.offset + s.duration),
+    }))
+    .filter((s) => s.text.length > 0);
+}
+
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_m, code) => String.fromCharCode(Number(code)));
+}
+
+/**
+ * Free fallback used when SCRAPE_CREATORS_API_KEY is not set: transcript from
+ * YouTube's caption tracks (youtube-transcript) and title/channel from YouTube's
+ * public oEmbed endpoint. No video description is available this way.
+ */
+export async function fetchVideoDetailsFromYouTube(youtubeVideoId: string): Promise<VideoDetails> {
+  const videoUrl = `https://www.youtube.com/watch?v=${youtubeVideoId}`;
+
+  const [segments, oembed] = await Promise.all([
+    YoutubeTranscript.fetchTranscript(youtubeVideoId).catch((error: Error) => {
+      throw new Error(`Video has no captions available (${error.message}). Please choose a video with captions enabled.`);
+    }),
+    fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(videoUrl)}&format=json`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ title?: string; author_name?: string }>) : null))
+      .catch(() => null),
+  ]);
+
+  const transcript = normalizeTranscriptSegments(segments);
+  if (transcript.length === 0) {
+    throw new Error('Video transcript is empty');
+  }
+  if (!oembed?.title) {
+    throw new Error('Video title not found');
+  }
+
+  return {
+    title: oembed.title,
+    description: '',
+    duration: Math.round(transcript[transcript.length - 1].endMs / 1000),
+    channel: oembed.author_name || 'Unknown',
+    transcript,
+  };
 }
 
 /**
