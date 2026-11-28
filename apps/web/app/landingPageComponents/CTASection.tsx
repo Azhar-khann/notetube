@@ -16,11 +16,11 @@ export function CTASection() {
           </p>
           <SignUpButton forceRedirectUrl={'/dashboard'}>
             <button className="inline-flex items-center justify-center gap-2 text-white px-6 py-3 rounded-3xl text-sm" style={{ backgroundColor: COLORS.button }}>
-              Start your free trial
+              Get started
               <ArrowRight className="w-4 h-4" />
             </button>
           </SignUpButton>
-          <p className="text-stone-500 text-sm mt-4">7 days free. Cancel anytime before trial ends.</p>
+          <p className="text-stone-500 text-sm mt-4">Free and open source.</p>
         </div>
       </div>
     </AnimatedSection>

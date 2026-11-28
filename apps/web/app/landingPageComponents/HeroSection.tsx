@@ -106,7 +106,7 @@ export function HeroSection() {
                 className="inline-flex items-center justify-center gap-2 text-white px-6 py-3 rounded-3xl text-sm transition-all duration-300 hover:shadow-lg hover:scale-105"
                 style={{ backgroundColor: COLORS.button }}
               >
-                Start your free trial
+                Get started
                 <ArrowRight className="w-4 h-4" />
               </button>
             </SignUpButton>
@@ -130,7 +130,7 @@ export function HeroSection() {
             </div>
             <div className="flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-green-600" />
-              <span>Cancel anytime before trial ends</span>
+              <span>Free and open source</span>
             </div>
             </motion.div>
         </div>

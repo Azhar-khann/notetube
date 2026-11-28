@@ -4,7 +4,7 @@ import { eq, and, sql } from 'drizzle-orm';
 import type { Video, VideoBreakdown, Topic } from './types';
 
 /**
- * Get the count of videos for a user (for subscription limit enforcement)
+ * Get the count of videos for a user (used by the optional per-user video cap)
  */
 export async function getUserVideoCount(userId: string): Promise<number> {
   const [row] = await db

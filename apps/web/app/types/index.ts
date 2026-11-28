@@ -26,18 +26,13 @@ export interface Collection {
   lastWatchedVideo?: LastWatchedVideo;
 }
 
-// User data with subscription info
+// User profile data
 export interface User {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
   created_at: string;
-  subscription: 'free' | 'pro';
-  status: string; // subscription status
-  lemonsqueezy_customer_id: string;
   videosAdded?: number; // Track how many videos user has added
   streak: number; // Track user's learning streak in days
-  trialEndsAt: string | null;
-  isOnTrial: boolean;
 }

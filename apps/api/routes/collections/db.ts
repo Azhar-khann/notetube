@@ -129,7 +129,7 @@ export async function getCollectionById(
 }
 
 /**
- * Get the count of videos for a user (for subscription limit enforcement)
+ * Get the count of videos for a user
  */
 export async function getUserVideoCount(userId: string): Promise<number> {
   const [row] = await db

@@ -425,7 +425,7 @@ export async function deleteRoadmap(
 }
 
 /**
- * Get user's roadmap count (for future subscription limits)
+ * Get user's roadmap count
  */
 export async function getUserRoadmapCount(userId: string): Promise<number> {
   const [row] = await db

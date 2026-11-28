@@ -9,7 +9,6 @@ import {QuizSection} from "./landingPageComponents/QuizSection";
 import {NotesSection} from "./landingPageComponents/NotesSection";
 import {AdditionalFeaturesSection} from "./landingPageComponents/AdditionalFeaturesSection";
 import {HowItWorksSection} from "./landingPageComponents/HowItWorksSection";
-import {PricingSection} from "./landingPageComponents/PricingSection";
 import {CTASection} from "./landingPageComponents/CTASection";
 import {Footer }from "./landingPageComponents/Footer";
 import JsonLd from "./components/JsonLd";
@@ -104,7 +103,6 @@ export default function LandingPage() {
       <NotesSection />
       <AdditionalFeaturesSection />
       <HowItWorksSection />
-      <PricingSection />
       <CTASection />
       <Footer />
     </main>

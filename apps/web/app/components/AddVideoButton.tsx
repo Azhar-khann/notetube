@@ -2,14 +2,13 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, X, CirclePlus, ChevronDown, Check, Sparkles, Loader2 } from 'lucide-react';
+import { Plus, X, CirclePlus, ChevronDown, Check, Loader2 } from 'lucide-react';
 import { IconPlus } from '@tabler/icons-react';
 import { addVideo, addPlaylist, fetchUser, fetchCategories } from '../(protected)/library/apiCalls';
 import { Category, AddVideoFormData, AddPlaylistFormData } from '../(protected)/library/types';
 import { User } from '@/app/types';
 import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { useToast } from '@/app/external/hooks/use-toast';
-import UpgradeModal from '@/app/components/UpgradeModal';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 
@@ -53,8 +52,6 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     const { getToken } = useAuth();
     const router = useRouter();
     const [showModal, setShowModal] = useState(false);
-    const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-    const [upgradeReason, setUpgradeReason] = useState<'start-trial' | 'subscribe' | 'general-upgrade'>('start-trial');
     const [showDropdown, setShowDropdown] = useState(false);
     const [contentType, setContentType] = useState<ContentType>('video');
     const [mounted, setMounted] = useState(false);
@@ -129,11 +126,6 @@ export default function AddVideoButton({ variant = 'icon', className, collection
         staleTime: 5 * 60 * 1000,
     });
 
-    // Calculate subscription state (even if user is loading/error, to maintain hook order)
-    const hasActiveSubscription = user?.subscription === 'pro' &&
-      (user?.status === 'active' || (user?.status === 'cancelled' && user?.isOnTrial));
-    const needsTrial = !hasActiveSubscription && !user?.trialEndsAt;
-
     // Validation - only link is required
     const isFormValid = useMemo(() => {
         if (contentType === 'video' && !videoLink.trim()) return false;
@@ -194,12 +186,6 @@ export default function AddVideoButton({ variant = 'icon', className, collection
             setShowModal(true);
             return;
         }
-        // Check if user has an active subscription (trial or paid)
-        if (!hasActiveSubscription) {
-            setUpgradeReason(needsTrial ? 'start-trial' : 'subscribe');
-            setShowUpgradeModal(true);
-            return;
-        }
         setShowModal(true);
     };
 
@@ -236,13 +222,6 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     };
 
     const handleContentTypeChange = (type: ContentType) => {
-        // Check if user has active subscription for playlist access
-        if (type === 'playlist' && !hasActiveSubscription) {
-            setUpgradeReason(needsTrial ? 'start-trial' : 'subscribe');
-            setShowUpgradeModal(true);
-            return;
-        }
-
         setContentType(type);
         if (type === 'video') {
             setPlaylistLink('');
@@ -534,14 +513,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999]">
             <div className="bg-[#f9f5ed] rounded-2xl p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-2">
-                        <h3 className="text-lg font-semibold text-gray-800">Add Content</h3>
-                        {user?.isOnTrial && (
-                            <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full font-medium">
-                                Trial
-                            </span>
-                        )}
-                    </div>
+                    <h3 className="text-lg font-semibold text-gray-800">Add Content</h3>
                     <button
                         onClick={handleClose}
                         className="bg-[#eeebe8] hover:bg-[#e2ddda] p-1 rounded-full text-gray-400 hover:text-gray-500 transition-colors"
@@ -549,16 +521,6 @@ export default function AddVideoButton({ variant = 'icon', className, collection
                         <X className="w-5 h-5" />
                     </button>
                 </div>
-
-                {/* Trial Banner */}
-                {user?.isOnTrial && !isPending && user?.trialEndsAt && (
-                    <div className="mb-5 p-3  border rounded-xl">
-                        <p className="text-xs text-gray-800">
-                            <Sparkles className="w-3 h-3 inline mr-1" />
-                            Free trial active — ends {new Date(user.trialEndsAt).toLocaleDateString()}.
-                        </p>
-                    </div>
-                )}
 
                 {isPending ? (
                     /* Processing Progress View — per-step bars */
@@ -784,13 +746,6 @@ export default function AddVideoButton({ variant = 'icon', className, collection
 
             {/* Render modal using Portal */}
             {mounted && modalContent && createPortal(modalContent, document.body)}
-
-            <UpgradeModal
-                isOpen={showUpgradeModal}
-                onClose={() => setShowUpgradeModal(false)}
-                reason={upgradeReason}
-                userId={user.id}
-            />
         </>
     );
 }

@@ -22,7 +22,7 @@ router.use(requireAuth as any);
 
 /**
  * GET /user
- * Returns user data with subscription info and video count
+ * Returns user profile data with video count and learning streak
  */
 router.get('/', tryCatchWrapper(async (req: AuthRequest, res) => {
   if (!req.user?.id) {

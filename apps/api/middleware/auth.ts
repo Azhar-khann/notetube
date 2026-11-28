@@ -11,8 +11,6 @@ export interface AuthRequest extends Request {
     email: string;
     firstName: string | null;
     lastName: string | null;
-    subscription: string;
-    status: string;
   };
 }
 
@@ -36,8 +34,6 @@ export const requireAuth = async (
         email: users.email,
         firstName: users.firstName,
         lastName: users.lastName,
-        subscription: users.subscription,
-        status: users.status,
       })
       .from(users)
       .where(eq(users.clerkId, clerkUserId));
@@ -52,8 +48,6 @@ export const requireAuth = async (
       email: user.email ?? '',
       firstName: user.firstName,
       lastName: user.lastName,
-      subscription: user.subscription ?? 'free',
-      status: user.status ?? 'active',
     };
 
     next();

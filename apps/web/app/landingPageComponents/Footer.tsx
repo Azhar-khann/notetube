@@ -11,8 +11,8 @@ export function Footer() {
             <span className="text-lg font-semibold" style={{ color: COLORS.button }}>tube.</span>
           </div>
           <div className="flex items-center gap-6">
-            {["Features", "Pricing", "About"].map((link) => (
-              <a key={link} href="#" className="text-sm text-stone-500 hover:text-stone-900 transition-colors">{link}</a>
+            {["Features", "How it works"].map((link) => (
+              <a key={link} href={`#${link.toLowerCase().replace(/\s/g, "-")}`} className="text-sm text-stone-500 hover:text-stone-900 transition-colors">{link}</a>
             ))}
           </div>
           <p className="text-sm text-stone-400">© 2024 Notetube</p>

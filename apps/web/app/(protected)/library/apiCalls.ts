@@ -3,7 +3,7 @@ import { User } from "@/app/types";
 
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
-// Fetch user data including subscription info
+// Fetch user profile data
 export async function fetchUser(token: string): Promise<User> {
   const res = await fetch(`${baseUrl}/user`, {
     method: "GET",

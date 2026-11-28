@@ -32,7 +32,7 @@ export function Navigation() {
           </a>
 
           <div className="hidden md:flex items-center gap-8">
-            {["Features", "How it works", "Pricing"].map((item) => (
+            {["Features", "How it works"].map((item) => (
               <a
                 key={item}
                 href={`#${item.toLowerCase().replace(/\s/g, "-")}`}
@@ -71,7 +71,7 @@ export function Navigation() {
 
       {isMobileMenuOpen && (
         <div className="md:hidden bg-[#f9f5ed] border-t border-stone-200 px-6 py-4 space-y-3">
-          {["Features", "How it works", "Pricing"].map((item) => (
+          {["Features", "How it works"].map((item) => (
             <a key={item} href={`#${item.toLowerCase().replace(/\s/g, "-")}`} className="block text-stone-700 py-2 text-sm">{item}</a>
           ))}
           <div className="pt-3 border-t border-stone-200 space-y-2">

@@ -13,7 +13,7 @@ import {
 import { processVideo } from './services/processVideo';
 import { addVideoProcess } from './services/addVideoProcess';
 import { addPlaylistProcess } from './services/addPlaylistProcess';
-import { checkVideoLimit } from '../videos/middleware';
+import { enforceVideoCap } from './middleware';
 import { extractYoutubeId, extractPlaylistId } from './services/extractIds';
 import { createTask, completeTask, failTask, getActiveTasks } from '../generation-tasks/db';
 
@@ -139,7 +139,7 @@ router.put('/:id/progress', tryCatchWrapper(async (req: AuthRequest, res) => {
  * Validates input synchronously, then fires off background processing.
  * Returns 202 with taskId immediately. Frontend polls generation-tasks for progress.
  */
-router.post('/add-video', checkVideoLimit, tryCatchWrapper(async (req: AuthRequest, res) => {
+router.post('/add-video', enforceVideoCap, tryCatchWrapper(async (req: AuthRequest, res) => {
   const validated = createVideoSchema.parse(req.body);
   const { youtubeVideoLink, collectionId, categoryId } = validated;
 
@@ -179,7 +179,7 @@ router.post('/add-video', checkVideoLimit, tryCatchWrapper(async (req: AuthReque
  * Validates input synchronously, then fires off background processing.
  * Returns 202 with taskId immediately. Frontend polls generation-tasks for progress.
  */
-router.post('/add-playlist', checkVideoLimit, tryCatchWrapper(async (req: AuthRequest, res) => {
+router.post('/add-playlist', enforceVideoCap, tryCatchWrapper(async (req: AuthRequest, res) => {
   const validated = createPlaylistSchema.parse(req.body);
   const { youtubePlaylistLink, collectionId, categoryId } = validated;
 

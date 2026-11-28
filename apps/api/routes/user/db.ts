@@ -335,10 +335,6 @@ export async function getUser(userId: string): Promise<User | null> {
       email: users.email,
       firstName: users.firstName,
       lastName: users.lastName,
-      subscription: users.subscription,
-      status: users.status,
-      lemonsqueezyCustomerId: users.lemonsqueezyCustomerId,
-      trialEndsAt: users.trialEndsAt,
       createdAt: users.createdAt,
       videosAdded: sql<number>`COUNT(${videos.id})::integer`,
     })
@@ -347,7 +343,7 @@ export async function getUser(userId: string): Promise<User | null> {
     .where(eq(users.id, userId))
     .groupBy(
       users.id, users.clerkId, users.email, users.firstName, users.lastName,
-      users.subscription, users.status, users.lemonsqueezyCustomerId, users.trialEndsAt, users.createdAt
+      users.createdAt
     );
 
   if (!row) {
@@ -357,11 +353,6 @@ export async function getUser(userId: string): Promise<User | null> {
   // Calculate user streak
   const streak = await calculateUserStreak(row.id);
 
-  const trialEndsAt = row.trialEndsAt instanceof Date ? row.trialEndsAt.toISOString() : null;
-  const isOnTrial = trialEndsAt !== null
-    && new Date(trialEndsAt) > new Date()
-    && row.subscription === 'pro'
-    && row.status === 'active';
 
   return {
     id: row.id,
@@ -370,67 +361,9 @@ export async function getUser(userId: string): Promise<User | null> {
     lastName: row.lastName ?? '',
     email: row.email ?? '',
     created_at: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt ?? ''),
-    subscription: row.subscription as 'free' | 'pro',
-    status: row.status ?? 'active',
-    lemonsqueezy_customer_id: row.lemonsqueezyCustomerId || null,
     videosAdded: row.videosAdded || 0,
     streak,
-    trialEndsAt,
-    isOnTrial,
   };
-}
-
-/**
- * Create user subscription - links LemonSqueezy customer ID and activates pro subscription
- * @param userId Internal user UUID (from custom_data in checkout)
- * @param lemonSqueezyCustomerId LemonSqueezy customer ID
- */
-export async function createUserSubscription(
-  userId: string,
-  lemonSqueezyCustomerId: string,
-  trialEndsAt: Date | null = null
-) {
-  return await db
-    .update(users)
-    .set({
-      lemonsqueezyCustomerId: lemonSqueezyCustomerId,
-      subscription: 'pro',
-      status: 'active',
-      trialEndsAt: trialEndsAt,
-    })
-    .where(eq(users.id, userId))
-    .returning({
-      id: users.id,
-      lemonsqueezyCustomerId: users.lemonsqueezyCustomerId,
-      subscription: users.subscription,
-      status: users.status,
-      trialEndsAt: users.trialEndsAt,
-    });
-}
-
-/**
- * Update user subscription status
- * @param lemonSqueezyCustomerId LemonSqueezy customer ID to identify user
- * @param subscription Subscription tier ('free' or 'pro')
- * @param status Subscription status ('active', 'cancelled', or 'inactive')
- */
-export async function updateUserSubscription(
-  lemonSqueezyCustomerId: string,
-  subscription: 'free' | 'pro',
-  status: 'active' | 'cancelled' | 'inactive'
-) {
-  return await db
-    .update(users)
-    .set({
-      subscription,
-      status,
-    })
-    .where(eq(users.lemonsqueezyCustomerId, lemonSqueezyCustomerId))
-    .returning({
-      id: users.id,
-      subscription: users.subscription,
-      status: users.status,
-    });
 }
 
 /**

@@ -26,10 +26,6 @@ export const users = pgTable('users', {
   email: varchar('email', { length: 255 }),
   firstName: varchar('first_name', { length: 255 }),
   lastName: varchar('last_name', { length: 255 }),
-  subscription: varchar('subscription', { length: 50 }).default('free'),
-  status: varchar('status', { length: 50 }).default('active'),
-  lemonsqueezyCustomerId: varchar('lemonsqueezy_customer_id', { length: 350 }),
-  trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
