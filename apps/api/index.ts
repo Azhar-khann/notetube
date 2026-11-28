@@ -1,6 +1,8 @@
+// Must be the first import: ES imports are hoisted (tsx/esbuild), so a later
+// dotenv.config() call would run after modules that read env at load time
+// (db/index.ts, routes/videos/middleware.ts).
+import 'dotenv/config';
 import express from 'express';
-import dotenv from 'dotenv';
-dotenv.config();
 import logger from './lib/logger';
 
 
