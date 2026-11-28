@@ -1,7 +1,6 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { generateStructured } from '../../../lib/llm';
 import type { VideoBreakdown, KeyTakeaway, LLMKeyTakeawaysResponse } from '../types';
 import { LLMKeyTakeawaysSchema } from '../types';
-import { fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
 
 /**
  * Generate 3-4 key takeaways from video breakdown
@@ -17,11 +16,6 @@ export async function generateKeyTakeaways(
   breakdown: VideoBreakdown,
   videoTitle: string
 ): Promise<KeyTakeaway[]> {
-  const llm = new ChatOpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    model: 'gpt-4.1-mini',
-    temperature: 0.0 // Slightly more creative
-  });
 
   // Prepare topic summaries (without full transcripts)
   const topicSummaries = breakdown.topics.map((topic) => ({
@@ -75,40 +69,6 @@ OUTPUT FORMAT (JSON only):
   ]
 }`;
 
-  const response = await llm.invoke(prompt);
-  const content = response.content.toString().trim();
-
-  // Parse JSON response
-  let parsedResponse;
-  try {
-    const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-    let jsonString = jsonMatch ? jsonMatch[1] : content;
-
-    if (!jsonMatch) {
-      const firstBrace = jsonString.indexOf('{');
-      const lastBrace = jsonString.lastIndexOf('}');
-
-      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-        jsonString = jsonString.substring(firstBrace, lastBrace + 1);
-      }
-    }
-
-    jsonString = jsonString.trim();
-
-    // Escape backslashes in LaTeX expressions before parsing
-    jsonString = jsonString.replace(/\\/g, '\\\\');
-
-    parsedResponse = JSON.parse(jsonString);
-
-    // Fix doubled backslashes in LaTeX expressions
-    parsedResponse = fixLatexBackslashesInObject(parsedResponse);
-  } catch (parseError) {
-    console.error('Failed to parse key takeaways response');
-    console.error('Response content:', content);
-    console.error('Parse error:', parseError);
-    throw new Error('Failed to parse key takeaways');
-  }
-
-  const validated = LLMKeyTakeawaysSchema.parse(parsedResponse);
+  const validated = await generateStructured('keyTakeaways', LLMKeyTakeawaysSchema, prompt, { name: 'key_takeaways' });
   return validated.keyTakeaways;
 }

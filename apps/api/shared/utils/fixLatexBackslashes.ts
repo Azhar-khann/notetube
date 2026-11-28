@@ -91,3 +91,46 @@ export function fixLatexBackslashesInObject(obj: any): any {
   // Base case: primitive (number, boolean, null, undefined) - return as-is
   return obj;
 }
+
+/**
+ * Undo JSON escape collisions in LaTeX.
+ *
+ * With structured output the model writes JSON itself, and a LaTeX command with
+ * a single backslash is a *valid* JSON escape: "\frac" decodes to a form feed
+ * followed by "rac", "\times" to a tab + "imes", "\nabla" to a newline + "abla".
+ * This turns those control characters back into backslash commands, then
+ * collapses doubled backslashes inside $...$ (see fixLatexBackslashes).
+ *
+ * Form feed, backspace and vertical tab never appear in our content, so they are
+ * always restored. Tab and carriage return are restored only when directly
+ * followed by a letter. Newlines are restored only inside math and only before
+ * known LaTeX commands, because real line breaks are common in Markdown.
+ */
+const NEWLINE_COMMANDS = 'abla|eq|e|u|ot|otin|ewline|i|eg|exists|leq|geq|mid|parallel|subset|subseteq|supset|prec|succ|sim|cong|leftarrow|rightarrow|Leftarrow|Rightarrow|ormalsize';
+
+export function repairLatex(text: string): string {
+  let repaired = text
+    .replace(/\f/g, '\\f')
+    .replace(/\x08/g, '\\b')
+    .replace(/\v/g, '\\v')
+    .replace(/\t(?=[A-Za-z])/g, '\\t')
+    .replace(/\r(?=[A-Za-z])/g, '\\r');
+
+  const newlineCommand = new RegExp(`\\n(?=(?:${NEWLINE_COMMANDS})(?![A-Za-z]))`, 'g');
+  const fixMath = (math: string) => math.replace(newlineCommand, '\\n');
+  repaired = repaired
+    .replace(/\$\$([^$]+)\$\$/g, (_m, math) => `$$${fixMath(math)}$$`)
+    .replace(/\$((?:[^$\n]|\n(?=[A-Za-z]))+)\$/g, (_m, math) => `$${fixMath(math)}$`);
+
+  return fixLatexBackslashes(repaired);
+}
+
+/** Apply repairLatex to every string in a JSON-like value. */
+export function repairLatexInObject<T>(value: T): T {
+  if (typeof value === 'string') return repairLatex(value) as T;
+  if (Array.isArray(value)) return value.map(repairLatexInObject) as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, repairLatexInObject(v)])) as T;
+  }
+  return value;
+}

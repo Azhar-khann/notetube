@@ -1,4 +1,5 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { z } from 'zod';
+import { generateStructured } from '../../../lib/llm';
 import { db } from '../../../db';
 import { videos, collections } from '../../../db/schema';
 import { eq, asc, sql } from 'drizzle-orm';
@@ -54,11 +55,6 @@ async function determineSubjectFromVideos(
   titles: string[],
   descriptions: string[]
 ): Promise<Subject> {
-  const llm = new ChatOpenAI({
-    openAIApiKey: process.env.OPENAI_API_KEY,
-    modelName: 'gpt-4.1-mini',
-    temperature: 0,
-  });
 
   const prompt = `You are a learning content classifier. Analyze these videos and classify the collection into ONE subject:
 
@@ -78,18 +74,10 @@ Video Descriptions (sample):
 Respond with ONLY the subject name:`;
 
   try {
-    const response = await llm.invoke(prompt);
-    const subject = response.content.toString().trim();
+    // Output is constrained to the allowed subjects, so no fuzzy matching is needed
+    const { subject } = await generateStructured('subject', z.object({ subject: z.enum(ALLOWED_SUBJECTS) }), prompt, { name: 'subject' });
+    return subject;
 
-    if (ALLOWED_SUBJECTS.includes(subject as Subject)) {
-      return subject as Subject;
-    }
-
-    const matched = ALLOWED_SUBJECTS.find(s =>
-      subject.toLowerCase().includes(s.toLowerCase())
-    );
-
-    return matched || 'Computer Science';
   } catch (error) {
     logger.error('Error determining subject from videos:', error);
     return 'Computer Science';

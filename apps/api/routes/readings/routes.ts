@@ -43,7 +43,7 @@ router.get(
  *
  * Process:
  * 1. Verify video exists and has breakdown
- * 2. Search for readings per topic in parallel (using web_search_preview)
+ * 2. Search for readings per topic in parallel (using OpenAI hosted web search)
  * 3. Cache result in database (UPSERT)
  * 4. Return generated readings
  */

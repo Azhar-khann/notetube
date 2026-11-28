@@ -1,7 +1,13 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { z } from 'zod';
+import { generateStructured, streamText } from '../../../lib/llm';
 import type { Message } from '../types';
 import type { VideoBreakdown } from '../../videos/types';
 import logger from '../../../lib/logger';
+
+export const TopicSelectionSchema = z.object({
+  selectedTopicIndices: z.array(z.number().int()),
+  reasoning: z.string()
+});
 
 /**
  * Select relevant topics using lightweight LLM
@@ -13,12 +19,6 @@ export async function selectRelevantTopics(
   breakdown: VideoBreakdown
 ): Promise<number[]> {
   try {
-    const llm = new ChatOpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-      modelName: 'gpt-4.1-mini',
-      temperature: 0  // Deterministic
-    });
-
     const historyText = conversationHistory
       .map(msg => `${msg.isUserMessage ? 'User' : 'Assistant'}: ${msg.message}`)
       .join('\n\n');
@@ -60,23 +60,13 @@ Respond with ONLY valid JSON:
 
 Example: {"selectedTopicIndices": [0, 2], "reasoning": "Topics 0 and 2 cover X"}`;
 
-    const response = await llm.invoke([{ role: 'user', content: prompt }]);
+    const parsed = await generateStructured('topicRouting', TopicSelectionSchema, prompt, { name: 'topic_selection' });
+    const validIndices = parsed.selectedTopicIndices.filter(
+      (idx) => idx >= 0 && idx < breakdown.topics.length
+    );
 
-    // Parse and validate
-    try {
-      const parsed = JSON.parse(response.content.toString());
-      const indices = parsed.selectedTopicIndices || [];
-
-      const validIndices = indices.filter(
-        (idx: number) => idx >= 0 && idx < breakdown.topics.length
-      );
-
-      logger.info(`Topic selection: ${validIndices.length} topics - ${parsed.reasoning}`);
-      return validIndices;
-    } catch (parseError) {
-      logger.error('Parse error:', parseError);
-      return [];  // Default: no topics
-    }
+    logger.info(`Topic selection: ${validIndices.length} topics - ${parsed.reasoning}`);
+    return validIndices;
   } catch (error) {
     logger.error('Topic selection error:', error);
     return [];  // Fail gracefully
@@ -92,12 +82,6 @@ export async function* streamChatResponse(
   breakdown: VideoBreakdown,
   selectedTopicIndices: number[]
 ): AsyncGenerator<string, void, unknown> {
-  const llm = new ChatOpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    modelName: 'gpt-4.1-mini',
-    temperature: 0.0
-  });
-
   // Build context from selected topics (WITH transcripts)
   let topicsContext = '';
   if (selectedTopicIndices.length > 0) {
@@ -179,18 +163,12 @@ ${selectedTopicIndices.length > 0
 
 Goal: Ensure thorough understanding with natural conversation flow.`;
 
-  const messages = [
-    { role: 'system', content: systemPrompt },
-    { role: 'user', content: userPrompt }
+  const messages: [string, string][] = [
+    ['system', systemPrompt],
+    ['user', userPrompt]
   ];
 
-  const stream = await llm.stream(messages);
-
-  for await (const chunk of stream) {
-    if (chunk.content) {
-      yield chunk.content.toString();
-    }
-  }
+  yield* streamText('chat', messages);
 }
 
 /**

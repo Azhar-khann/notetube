@@ -1,4 +1,4 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { generateStructured } from '../../../lib/llm';
 import type { TopicWithChapters, QuizTopicInternal, QuestionWithCorrectAnswer } from '../types';
 import { LLMTopicQuestionsSchema } from '../types';
 import { randomizeAnswerPositions } from './randomizeAnswers';
@@ -17,11 +17,6 @@ import logger from '../../../lib/logger';
 export async function generateTopicQuestions(
   topic: TopicWithChapters
 ): Promise<QuizTopicInternal> {
-  const llm = new ChatOpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    model: 'gpt-4.1-mini',
-    temperature: 0 // Slight creativity for variety
-  });
 
   // Prepare context from chapters (limit to prevent token overflow)
   const chaptersContext = topic.chapters
@@ -95,44 +90,7 @@ RETURN ONLY JSON:
   ]
 }`;
 
-  const response = await llm.invoke(prompt);
-  const content = response.content.toString().trim();
-
-  // Parse JSON - extract from first { to last } (skip code block regex to avoid
-  // matching inner code blocks in quiz questions like ```python...```)
-  let parsedResponse;
-  try {
-    const firstBrace = content.indexOf('{');
-    const lastBrace = content.lastIndexOf('}');
-    let jsonString = content;
-
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      jsonString = content.substring(firstBrace, lastBrace + 1);
-    }
-
-    parsedResponse = JSON.parse(jsonString);
-
-    // Normalize correctAnswer values (handle 1-based indexing from LLM)
-    if (parsedResponse.questions && Array.isArray(parsedResponse.questions)) {
-      parsedResponse.questions = parsedResponse.questions.map((q: { correctAnswer?: number }) => {
-        if (typeof q.correctAnswer === 'number' && (q.correctAnswer < 0 || q.correctAnswer > 3)) {
-          // LLM likely returned 1-based index (4 means 4th choice = index 3)
-          const corrected = Math.max(0, Math.min(3, q.correctAnswer > 3 ? q.correctAnswer - 1 : q.correctAnswer));
-          logger.warn(
-            `[generateTopicQuestions] LLM returned out-of-range correctAnswer=${q.correctAnswer}, normalized to ${corrected}`
-          );
-          return { ...q, correctAnswer: corrected };
-        }
-        return q;
-      });
-    }
-  } catch (parseError) {
-    logger.error(`Failed to parse questions for topic: "${topic.topic}"`, content);
-    throw new Error(`Failed to parse questions for topic: ${topic.topic}`);
-  }
-
-  // Validate with Zod
-  const validated = LLMTopicQuestionsSchema.parse(parsedResponse);
+  const validated = await generateStructured('quizQuestions', LLMTopicQuestionsSchema, prompt, { name: 'topic_questions' });
 
   // Convert LLM format to internal format with proper structure
   const questions: QuestionWithCorrectAnswer[] = validated.questions.map((q) => ({

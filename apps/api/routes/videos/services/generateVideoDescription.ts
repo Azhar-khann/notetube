@@ -1,4 +1,4 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { generateText } from '../../../lib/llm';
 
 /**
  * Generate a brief one-sentence description from video summary
@@ -12,11 +12,6 @@ export async function generateVideoDescription(
   videoSummary: string
 ): Promise<string> {
   try {
-    const llm = new ChatOpenAI({
-      openAIApiKey: process.env.OPENAI_API_KEY,
-      modelName: 'gpt-4o-mini',
-      temperature: 0 // Deterministic output
-    });
 
     const prompt = `You are an expert at writing concise, compelling video descriptions.
 
@@ -33,8 +28,7 @@ Instructions:
 
 Your description:`;
 
-    const response = await llm.invoke(prompt);
-    const description = response.content.toString().trim();
+    const description = await generateText('videoDescription', prompt);
 
     // Validate length
     if (description.length === 0) {

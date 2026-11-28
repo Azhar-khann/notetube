@@ -1,10 +1,10 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { generateStructuredWithWebSearch } from '../../../lib/llm';
 import type { TopicContext, LLMTopicReadings } from '../types';
 import { LLMTopicReadingsSchema } from '../types';
 import logger from '../../../lib/logger';
 
 /**
- * Search for 3-5 readings for a single topic using web_search_preview
+ * Search for 3-5 readings for a single topic using OpenAI's hosted web search
  *
  * Uses OpenAI's built-in web search capability to find real, accessible URLs
  * for complementary readings that extend the video topic's content.
@@ -22,10 +22,6 @@ export async function generateTopicReadings(
   const startTime = Date.now();
 
   // Create LLM with web search capability
-  const llm = new ChatOpenAI({
-    openAIApiKey: process.env.OPENAI_API_KEY,
-    modelName: 'gpt-4.1',
-  }).bindTools([{ type: 'web_search_preview' }]);
 
   const prompt = `You are an educational content curator finding complementary readings for a video lesson.
 
@@ -101,39 +97,7 @@ REQUIREMENTS:
 Return ONLY valid JSON, no markdown code blocks or additional text.`;
 
   try {
-    const response = await llm.invoke(prompt);
-
-    // Extract text content from response
-    let outputText: string;
-    if (typeof response.content === 'string') {
-      outputText = response.content;
-    } else if (Array.isArray(response.content)) {
-      // Handle array of content blocks (from web search responses)
-      const textBlock = response.content.find((block: any) => block.type === 'text');
-      outputText = (textBlock?.text as string) || '';
-    } else {
-      outputText = JSON.stringify(response.content);
-    }
-
-    if (!outputText) {
-      throw new Error('Empty response from LLM');
-    }
-
-    // Parse and validate JSON response
-    const jsonMatch = outputText.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-    let jsonString = jsonMatch ? jsonMatch[1] : outputText;
-
-    // Try to extract JSON if not in code block
-    if (!jsonMatch) {
-      const firstBrace = jsonString.indexOf('{');
-      const lastBrace = jsonString.lastIndexOf('}');
-      if (firstBrace !== -1 && lastBrace > firstBrace) {
-        jsonString = jsonString.substring(firstBrace, lastBrace + 1);
-      }
-    }
-
-    const parsed = JSON.parse(jsonString.trim());
-    const validated = LLMTopicReadingsSchema.parse(parsed);
+    const validated = await generateStructuredWithWebSearch('readings', LLMTopicReadingsSchema, prompt);
 
     const duration = Date.now() - startTime;
     logger.info(

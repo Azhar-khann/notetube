@@ -1,4 +1,4 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { generateStructured } from '../../../lib/llm';
 import type { VideoBreakdown, ConceptMapData, LLMConceptMapResponse } from '../types';
 import { LLMConceptMapSchema } from '../types';
 
@@ -16,11 +16,6 @@ export async function generateMindMap(
   breakdown: VideoBreakdown,
   videoTitle: string
 ): Promise<ConceptMapData> {
-  const llm = new ChatOpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    model: 'gpt-4.1-mini',
-    temperature: 0.3 // Slightly creative for conceptual thinking
-  });
 
   // Prepare topic information
   const topicsInfo = breakdown.topics.map((topic) => ({
@@ -85,33 +80,6 @@ OUTPUT FORMAT (JSON only):
   }
 }`;
 
-  const response = await llm.invoke(prompt);
-  const content = response.content.toString().trim();
-
-  // Parse JSON response
-  let parsedResponse;
-  try {
-    const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-    let jsonString = jsonMatch ? jsonMatch[1] : content;
-
-    if (!jsonMatch) {
-      const firstBrace = jsonString.indexOf('{');
-      const lastBrace = jsonString.lastIndexOf('}');
-
-      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-        jsonString = jsonString.substring(firstBrace, lastBrace + 1);
-      }
-    }
-
-    jsonString = jsonString.trim();
-    parsedResponse = JSON.parse(jsonString);
-  } catch (parseError) {
-    console.error('Failed to parse mind map response');
-    console.error('Response content:', content);
-    console.error('Parse error:', parseError);
-    throw new Error('Failed to parse mind map');
-  }
-
-  const validated = LLMConceptMapSchema.parse(parsedResponse);
+  const validated = await generateStructured('mindMap', LLMConceptMapSchema, prompt, { name: 'concept_map' });
   return validated as ConceptMapData;
 }

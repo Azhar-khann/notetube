@@ -1,4 +1,4 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { generateText } from '../../../lib/llm';
 import type { Chapter, LLMSubtopicDetails } from '../types';
 import { LLMSubtopicDetailsSchema } from '../types';
 
@@ -13,11 +13,6 @@ import { LLMSubtopicDetailsSchema } from '../types';
  * @returns Detailed markdown explanation (comprehensive, 3-10+ paragraphs)
  */
 export async function generateSubtopicDetails(chapter: Chapter): Promise<string> {
-  const llm = new ChatOpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    model: 'gpt-4.1-mini',
-    temperature: 0.0 
-  });
 
   const prompt = `You are an educational content expert. Create a comprehensive, detailed explanation of this video subtopic.
 
@@ -58,8 +53,7 @@ Return ONLY the detailed explanation in markdown format. Do NOT wrap it in JSON 
 Do NOT include the chapter title as a heading - start directly with the content.
 Just return the raw markdown text.`;
 
-  const response = await llm.invoke(prompt);
-  let details = response.content.toString().trim();
+  let details = await generateText('subtopicDetails', prompt);
 
   // Only remove outer markdown wrapper if LLM mistakenly adds it
   // Check if entire response is wrapped in a single code block

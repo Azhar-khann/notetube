@@ -1,4 +1,5 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { z } from 'zod';
+import { generateStructured } from '../../lib/llm';
 
 // Define the 6 allowed subjects
 const ALLOWED_SUBJECTS = [
@@ -20,11 +21,6 @@ export async function determineSubject(
   title: string,
   description: string
 ): Promise<Subject> {
-  const llm = new ChatOpenAI({
-    openAIApiKey: process.env.OPENAI_API_KEY,
-    modelName: 'gpt-4.1-mini',
-    temperature: 0, // Deterministic output
-  });
 
   const prompt = `You are a learning content classifier. Your task is to classify a collection into ONE of these subjects:
 
@@ -48,26 +44,10 @@ Instructions:
 Your response (subject name only):`;
 
   try {
-    const response = await llm.invoke(prompt);
-    const subject = response.content.toString().trim();
+    // Output is constrained to the allowed subjects, so no fuzzy matching is needed
+    const { subject } = await generateStructured('subject', z.object({ subject: z.enum(ALLOWED_SUBJECTS) }), prompt, { name: 'subject' });
+    return subject;
 
-    // Validate the response is one of our allowed subjects
-    if (ALLOWED_SUBJECTS.includes(subject as Subject)) {
-      return subject as Subject;
-    }
-
-    // Fallback: try to find a partial match
-    const matchedSubject = ALLOWED_SUBJECTS.find(s =>
-      subject.toLowerCase().includes(s.toLowerCase())
-    );
-
-    if (matchedSubject) {
-      return matchedSubject;
-    }
-
-    // Default fallback
-    console.warn(`LLM returned invalid subject: "${subject}". Defaulting to "Computer Science"`);
-    return 'Computer Science';
   } catch (error) {
     console.error('Error determining subject:', error);
     // Default to Computer Science on error

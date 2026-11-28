@@ -1,7 +1,6 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { generateStructured } from '../../../lib/llm';
 import type { TopicWithChapters, MainTopic, LLMTopicEnhancement } from '../types';
 import { LLMTopicEnhancementSchema } from '../types';
-import { escapeLatexForJson, fixLatexBackslashesInObject } from '../../../shared/utils/fixLatexBackslashes';
 
 /**
  * Format seconds to timestamp string (MM:SS)
@@ -37,12 +36,6 @@ function formatDuration(seconds: number): string {
  */
 export async function enhanceMainTopic(topic: TopicWithChapters): Promise<MainTopic> {
   try {
-    const llm = new ChatOpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-      model: 'gpt-4.1-mini',
-      temperature: 0
-     
-    });
 
     // Calculate total topic duration
     const topicDuration = topic.chapters.reduce(
@@ -128,51 +121,7 @@ OUTPUT FORMAT (JSON only):
   ]
 }`;
 
-    const response = await llm.invoke(prompt);
-    const content = response.content.toString().trim();
-
-    // Parse JSON response
-    let parsedResponse;
-    try {
-      const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-      let jsonString = jsonMatch ? jsonMatch[1] : content;
-
-      if (!jsonMatch) {
-        const firstBrace = jsonString.indexOf('{');
-        const lastBrace = jsonString.lastIndexOf('}');
-
-        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-          jsonString = jsonString.substring(firstBrace, lastBrace + 1);
-        }
-      }
-
-      jsonString = jsonString.trim();
-      
-      // Escape backslashes only inside LaTeX $...$ delimiters before parsing
-      // This preserves JSON structural escapes like \" while fixing LaTeX like $\Theta(n)$
-      jsonString = escapeLatexForJson(jsonString);
-
-      parsedResponse = JSON.parse(jsonString);
-
-      // Fix doubled backslashes in LaTeX expressions
-      parsedResponse = fixLatexBackslashesInObject(parsedResponse);
-    } catch (parseError) {
-      console.error(`[enhanceMainTopic] Failed to parse LLM response for topic: "${topic.topic}"`);
-      console.error('[enhanceMainTopic] Response content:', content);
-      console.error('[enhanceMainTopic] Parse error:', parseError);
-      throw new Error(`Failed to parse enhancement for topic: ${topic.topic}`);
-    }
-
-    // Validate with Zod
-    let validated: LLMTopicEnhancement;
-    try {
-      validated = LLMTopicEnhancementSchema.parse(parsedResponse);
-    } catch (validationError) {
-      console.error(`[enhanceMainTopic] Validation failed for topic: "${topic.topic}"`);
-      console.error('[enhanceMainTopic] Parsed response:', parsedResponse);
-      console.error('[enhanceMainTopic] Validation error:', validationError);
-      throw new Error(`Invalid response format for topic: ${topic.topic}`);
-    }
+    const validated: LLMTopicEnhancement = await generateStructured('topicEnhancement', LLMTopicEnhancementSchema, prompt, { name: 'topic_enhancement' });
 
     // Build MainTopic with enhanced data (without details)
     const mainTopic: MainTopic = {
@@ -180,7 +129,8 @@ OUTPUT FORMAT (JSON only):
       description: validated.description,
       duration: topicDuration,
       subtopics: topic.chapters.map((chapter, idx) => {
-        const enhanced = validated.subtopics[idx];
+        // Guard against the model returning fewer subtopics than there are chapters
+        const enhanced = validated.subtopics[idx] ?? { description: chapter.summary, keyPoints: [], tags: [] };
 
         return {
           id: chapter.id,

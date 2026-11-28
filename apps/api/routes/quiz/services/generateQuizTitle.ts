@@ -1,4 +1,4 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { generateStructured } from '../../../lib/llm';
 import { getBreakdownTitle } from '../db';
 import { LLMQuizTitleSchema } from '../types';
 import logger from '../../../lib/logger';
@@ -43,11 +43,6 @@ async function generateTitleFromLLM(
   videoTitle: string,
   overallSummary: string
 ): Promise<string> {
-  const llm = new ChatOpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    model: 'gpt-4.1-mini',
-    temperature: 0.2 // Slightly creative but consistent
-  });
 
   // Limit summary context to first 500 chars
   const summaryExcerpt = overallSummary.slice(0, 500);
@@ -70,32 +65,7 @@ RETURN ONLY JSON:
   "title": "Generated title here"
 }`;
 
-  const response = await llm.invoke(prompt);
-  const content = response.content.toString().trim();
-
-  // Parse JSON (following pattern from breakdown)
-  let parsedResponse;
-  try {
-    const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-    let jsonString = jsonMatch ? jsonMatch[1] : content;
-
-    if (!jsonMatch) {
-      const firstBrace = jsonString.indexOf('{');
-      const lastBrace = jsonString.lastIndexOf('}');
-
-      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-        jsonString = jsonString.substring(firstBrace, lastBrace + 1);
-      }
-    }
-
-    jsonString = jsonString.trim();
-    parsedResponse = JSON.parse(jsonString);
-  } catch (parseError) {
-    logger.error('Failed to parse quiz title:', content);
-    throw new Error('Failed to parse quiz title from LLM');
-  }
-
-  const validated = LLMQuizTitleSchema.parse(parsedResponse);
+  const validated = await generateStructured('quizTitle', LLMQuizTitleSchema, prompt, { name: 'quiz_title' });
 
   logger.info(`[generateQuizTitle] Generated: "${validated.title}"`);
 

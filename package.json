@@ -4,7 +4,9 @@
   "description": "Turn YouTube videos and playlists into structured courses: AI breakdowns, notes, quizzes, readings and a grounded tutor chat.",
   "license": "MIT",
   "packageManager": "pnpm@9.15.9",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "dev:api": "pnpm --filter @notetube/api dev",
@@ -13,6 +15,7 @@
     "typecheck": "pnpm --filter \"./apps/*\" typecheck",
     "db:up": "docker compose up -d db",
     "db:migrate": "pnpm --filter @notetube/api db:migrate",
-    "setup": "pnpm install && pnpm db:up && pnpm db:migrate"
+    "setup": "pnpm install && pnpm db:up && pnpm db:migrate",
+    "test": "pnpm --filter @notetube/api test"
   }
 }

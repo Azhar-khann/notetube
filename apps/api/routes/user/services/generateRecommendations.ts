@@ -1,4 +1,5 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { z } from "zod";
+import { generateStructuredWithWebSearch } from '../../../lib/llm';
 import type { CollectionWithVideos, RecommendedContent } from "../types";
 import logger from '../../../lib/logger';
 
@@ -85,44 +86,33 @@ Return ONLY the JSON object, no additional text.`;
 }
 
 
+const LLMRecommendationsSchema = z.object({
+  recommendations: z.array(z.object({
+    title: z.string(),
+    description: z.string().optional(),
+    youtubeLink: z.string(),
+    contentType: z.string(),
+    estimatedDuration: z.coerce.number().optional(),
+    matchPercentage: z.coerce.number().optional(),
+    reason: z.string().optional()
+  }))
+});
+
 /**
- * Parses LLM response and converts to RecommendedContent format
+ * Converts validated LLM output to RecommendedContent format
  */
-function parseRecommendations(responseText: string): RecommendedContent[] {
-  try {
-    // Remove markdown code blocks if present
-    let cleanedText = responseText.replace(/```json\s*/g, '').replace(/```\s*/g, '');
-
-    // Extract JSON from response (in case there's extra text)
-    const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      logger.error("No JSON found in response. Full text:", responseText);
-      throw new Error("No JSON found in response");
-    }
-
-    const parsed = JSON.parse(jsonMatch[0]);
-    logger.info("Parsed structure:", JSON.stringify(parsed, null, 2));
-
-    if (!parsed.recommendations || !Array.isArray(parsed.recommendations)) {
-      logger.error("Invalid structure. Parsed object keys:", Object.keys(parsed));
-      throw new Error("Invalid response structure");
-    }
-
-    return parsed.recommendations.map((rec: any, index: number) => ({
-      id: crypto.randomUUID(),
-      type: rec.contentType === 'playlist' ? 'playlist' : 'video',
-      title: rec.title || `Recommendation ${index + 1}`,
-      description: rec.description || '',
-      link: rec.youtubeLink || '',
-      videoCount: rec.contentType === 'playlist' ? (rec.estimatedDuration ? Math.ceil(rec.estimatedDuration / 15) : undefined) : undefined,
-      totalDuration: rec.estimatedDuration || 30,
-      matchPercentage: rec.matchPercentage || 75, // Use AI-provided match percentage
-      added: false
-    }));
-  } catch (error) {
-    logger.error('Error parsing recommendations:', error);
-    throw error;
-  }
+function toRecommendedContent(parsed: z.infer<typeof LLMRecommendationsSchema>): RecommendedContent[] {
+  return parsed.recommendations.map((rec, index) => ({
+    id: crypto.randomUUID(),
+    type: rec.contentType === 'playlist' ? 'playlist' : 'video',
+    title: rec.title || `Recommendation ${index + 1}`,
+    description: rec.description || '',
+    link: rec.youtubeLink || '',
+    videoCount: rec.contentType === 'playlist' ? (rec.estimatedDuration ? Math.ceil(rec.estimatedDuration / 15) : undefined) : undefined,
+    totalDuration: rec.estimatedDuration || 30,
+    matchPercentage: rec.matchPercentage || 75, // Use AI-provided match percentage
+    added: false
+  }));
 }
 
 /**
@@ -142,37 +132,8 @@ export async function generateRecommendations(
   try {
     const userPrompt = buildUserPrompt(limitedData);
 
-    // Create LLM with web search capability
-    const llm = new ChatOpenAI({
-      openAIApiKey: process.env.OPENAI_API_KEY,
-      modelName: "gpt-4.1-mini",
-      temperature: 0.0,
-    }).bindTools([
-      { type: "web_search_preview" }
-    ]);
-
-    // Invoke with web search enabled
-    const response = await llm.invoke(userPrompt);
-
-    // Extract content from response
-    let outputText: string;
-    if (typeof response.content === 'string') {
-      outputText = response.content;
-    } else if (Array.isArray(response.content)) {
-      // Handle array of content blocks (from web search responses)
-      const textBlock = response.content.find((block: any) => block.type === 'text');
-      outputText = (textBlock?.text as string) || '';
-    } else {
-      outputText = JSON.stringify(response.content);
-    }
-
-    if (!outputText) {
-      logger.error('Empty response from OpenAI');
-      return [];
-    }
-
-    // Parse and return recommendations
-    const recommendations = parseRecommendations(outputText);
+    const parsed = await generateStructuredWithWebSearch('recommendations', LLMRecommendationsSchema, userPrompt);
+    const recommendations = toRecommendedContent(parsed);
 
     // Return up to 3 recommendations
     return recommendations.slice(0, 3);

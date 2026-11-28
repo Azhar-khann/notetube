@@ -1,4 +1,4 @@
-import { ChatOpenAI } from '@langchain/openai';
+import { generateStructured } from '../../../lib/llm';
 import { z } from 'zod';
 import type { TopicWithChapters, Topic, SimplifiedChapter } from '../types';
 
@@ -16,7 +16,7 @@ const LLMTopicSchema = z.object({
   chapters: z.array(LLMSimplifiedChapterSchema)
 });
 
-const LLMSimplifiedBreakdownSchema = z.object({
+export const LLMSimplifiedBreakdownSchema = z.object({
   topics: z.array(LLMTopicSchema)
 });
 
@@ -33,11 +33,6 @@ export async function generateSimplifiedChapters(
   topicsWithChapters: TopicWithChapters[]
 ): Promise<Topic[]> {
   try {
-    const llm = new ChatOpenAI({
-      model: 'gpt-4.1-mini',
-      temperature: 0,
-      apiKey: process.env.OPENAI_API_KEY
-    });
 
     // Prepare input data for LLM
     const topicsData = topicsWithChapters.map((topic) => ({
@@ -97,33 +92,7 @@ OUTPUT FORMAT (JSON):
 
 Return ONLY valid JSON, no markdown formatting.`;
 
-    const response = await llm.invoke(prompt);
-    const content = response.content.toString().trim();
-
-    // Parse JSON response
-    let parsedResponse;
-    try {
-      const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-      let jsonString = jsonMatch ? jsonMatch[1] : content;
-      
-      if (!jsonMatch) {
-        const firstBrace = jsonString.indexOf('{');
-        const lastBrace = jsonString.lastIndexOf('}');
-        
-        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-          jsonString = jsonString.substring(firstBrace, lastBrace + 1);
-        }
-      }
-      
-      jsonString = jsonString.trim();
-      parsedResponse = JSON.parse(jsonString);
-    } catch (parseError) {
-      console.error('Failed to parse LLM response:', content);
-      console.error('Parse error:', parseError);
-      throw new Error('LLM returned invalid JSON format');
-    }
-
-    const llmResult = LLMSimplifiedBreakdownSchema.parse(parsedResponse);
+    const llmResult = await generateStructured('simplifiedChapters', LLMSimplifiedBreakdownSchema, prompt, { name: 'simplified_chapters' });
 
     // Return the simplified topics
     return llmResult.topics;

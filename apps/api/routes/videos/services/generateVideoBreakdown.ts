@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { generateStructured } from '../../../lib/llm';
 import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import type { Transcript, VideoBreakdown, TopicWithChapters } from '../types';
@@ -18,20 +18,20 @@ const LLMTopicSchema = z.object({
   chapters: z.array(LLMChapterSchema)
 });
 
-const LLMVideoBreakdownSchema = z.object({
+export const LLMVideoBreakdownSchema = z.object({
   overallSummary: z.string(),
   topics: z.array(LLMTopicSchema)
 });
 
 // Constants
-const TWO_HOUR_MS = 4 * 60 * 60 * 1000; // chunk threshold: 4 hours (name kept for now, renamed in model-config refactor)
+const CHUNK_DURATION_MS = 2 * 60 * 60 * 1000; // videos longer than this are processed in 2-hour chunks
 
 /**
  * Chunk transcript into 1-hour segments based on timestamps
  */
 function chunkTranscript(
   transcript: Transcript[],
-  chunkDurationMs: number = TWO_HOUR_MS
+  chunkDurationMs: number = CHUNK_DURATION_MS
 ): Transcript[][] {
   if (transcript.length === 0) return [];
 
@@ -120,15 +120,11 @@ export async function generateVideoBreakdown(
   duration: number
 ): Promise<VideoBreakdown> {
   try {
-    const llm = new Anthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY
-    });
-
     // Calculate duration in milliseconds for chunking logic
     const durationMs = duration * 1000;
 
     // Check if video needs chunking (> 2 hours)
-    if (durationMs <= TWO_HOUR_MS) {
+    if (durationMs <= CHUNK_DURATION_MS) {
       // Short video - process as single chunk
       const breakdown = await generateChunkBreakdown(
         transcript,
@@ -136,7 +132,6 @@ export async function generateVideoBreakdown(
         0,
         1,
         null,
-        llm,
         duration
       );
       return breakdown;
@@ -144,7 +139,7 @@ export async function generateVideoBreakdown(
 
     // Long video - chunk processing
     logger.info(`Video is ${Math.floor(duration / 60)} minutes, chunking into 2-hour segments...`);
-    const chunks = chunkTranscript(transcript, TWO_HOUR_MS);
+    const chunks = chunkTranscript(transcript, CHUNK_DURATION_MS);
     logger.info(`Split into ${chunks.length} chunks`);
 
     const chunkBreakdowns: VideoBreakdown[] = [];
@@ -160,7 +155,6 @@ export async function generateVideoBreakdown(
         i,
         chunks.length,
         previousSummary,
-        llm,
         duration
       );
 
@@ -198,7 +192,6 @@ async function generateChunkBreakdown(
   chunkIndex: number,
   totalChunks: number,
   previousSummary: string | null,
-  llm: Anthropic,
   videoDuration: number
 ): Promise<VideoBreakdown> {
   const formattedTranscript = formatTranscript(chunk);
@@ -296,37 +289,7 @@ Return ONLY valid JSON:
   ]
 }`;
 
-  const response = await llm.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 16000,
-    temperature: 0,
-    messages: [{ role: 'user', content: prompt }]
-  });
-  const content = response.content[0].type === 'text' ? response.content[0].text.trim() : '';
-
-  let parsedResponse;
-  try {
-    const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-    let jsonString = jsonMatch ? jsonMatch[1] : content;
-    
-    if (!jsonMatch) {
-      const firstBrace = jsonString.indexOf('{');
-      const lastBrace = jsonString.lastIndexOf('}');
-      
-      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-        jsonString = jsonString.substring(firstBrace, lastBrace + 1);
-      }
-    }
-    
-    jsonString = jsonString.trim();
-    parsedResponse = JSON.parse(jsonString);
-  } catch (parseError) {
-    logger.error('Failed to parse LLM response:', content);
-    logger.error('Parse error:', parseError);
-    throw new Error('LLM returned invalid JSON format');
-  }
-
-  const llmBreakdown = LLMVideoBreakdownSchema.parse(parsedResponse);
+  const llmBreakdown = await generateStructured('videoBreakdown', LLMVideoBreakdownSchema, prompt, { name: 'video_breakdown' });
 
   // Add transcripts to chapters
   const topicsWithTranscripts: TopicWithChapters[] = llmBreakdown.topics.map((topic) => ({
