@@ -1,35 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { strictModeViolations, toStrictJsonSchema } from '../lib/strictJsonSchema';
-import {
-  LLMConceptMapSchema, LLMEnhancedTitleAndOverviewSchema, LLMKeyTakeawaysSchema, LLMTopicEnhancementSchema,
-} from '../routes/breakdown/types';
-import { LLMQuizTitleSchema, LLMTopicQuestionsSchema } from '../routes/quiz/types';
-import { roadmapContentSchema } from '../routes/roadmap/types';
-import { LLMVideoBreakdownSchema } from '../routes/videos/services/generateVideoBreakdown';
-import { LLMSimplifiedBreakdownSchema } from '../routes/videos/services/generateSimplifiedChapters';
-import { CollectionInfoSchema } from '../routes/videos/services/generateCollectionInfo';
-import { TopicSelectionSchema } from '../routes/messages/services/generateResponse';
-
-// Every schema passed to generateStructured() in the codebase.
-const schemas: Record<string, z.ZodType> = {
-  videoBreakdown: LLMVideoBreakdownSchema,
-  simplifiedChapters: LLMSimplifiedBreakdownSchema,
-  collectionInfo: CollectionInfoSchema,
-  titleAndOverview: LLMEnhancedTitleAndOverviewSchema,
-  topicEnhancement: LLMTopicEnhancementSchema,
-  keyTakeaways: LLMKeyTakeawaysSchema,
-  mindMap: LLMConceptMapSchema,
-  quizTitle: LLMQuizTitleSchema,
-  quizQuestions: LLMTopicQuestionsSchema,
-  topicRouting: TopicSelectionSchema,
-  roadmap: roadmapContentSchema,
-};
+import { STRUCTURED_OUTPUT_SCHEMAS as schemas } from '../lib/llmSchemas';
+import { LLMConceptMapSchema } from '../routes/breakdown/types';
+import { LLMTopicQuestionsSchema } from '../routes/quiz/types';
 
 describe('LLM schemas are accepted by OpenAI strict structured output', () => {
   for (const [task, schema] of Object.entries(schemas)) {
     it(task, () => {
-      expect(strictModeViolations(toStrictJsonSchema(schema))).toEqual([]);
+      expect(strictModeViolations(toStrictJsonSchema(schema!))).toEqual([]);
     });
   }
 

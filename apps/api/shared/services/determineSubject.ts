@@ -13,6 +13,9 @@ const ALLOWED_SUBJECTS = [
 
 export type Subject = typeof ALLOWED_SUBJECTS[number];
 
+/** Structured output for subject classification (also used by subjectRecalculation). */
+export const SubjectSchema = z.object({ subject: z.enum(ALLOWED_SUBJECTS) });
+
 /**
  * Uses LLM to determine the most appropriate subject for a collection
  * based on its title and description
@@ -45,7 +48,7 @@ Your response (subject name only):`;
 
   try {
     // Output is constrained to the allowed subjects, so no fuzzy matching is needed
-    const { subject } = await generateStructured('subject', z.object({ subject: z.enum(ALLOWED_SUBJECTS) }), prompt, { name: 'subject' });
+    const { subject } = await generateStructured('subject', SubjectSchema, prompt, { name: 'subject' });
     return subject;
 
   } catch (error) {

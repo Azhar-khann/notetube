@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { generateStructured } from '../../../lib/llm';
+import { SubjectSchema } from '../../../shared/services/determineSubject';
 import { db } from '../../../db';
 import { videos, collections } from '../../../db/schema';
 import { eq, asc, sql } from 'drizzle-orm';
@@ -75,7 +75,7 @@ Respond with ONLY the subject name:`;
 
   try {
     // Output is constrained to the allowed subjects, so no fuzzy matching is needed
-    const { subject } = await generateStructured('subject', z.object({ subject: z.enum(ALLOWED_SUBJECTS) }), prompt, { name: 'subject' });
+    const { subject } = await generateStructured('subject', SubjectSchema, prompt, { name: 'subject' });
     return subject;
 
   } catch (error) {
