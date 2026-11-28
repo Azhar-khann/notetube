@@ -1,4 +1,4 @@
-import { ChatOpenAI } from '@langchain/openai';
+import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import type { Transcript, VideoBreakdown, TopicWithChapters } from '../types';
@@ -24,7 +24,7 @@ const LLMVideoBreakdownSchema = z.object({
 });
 
 // Constants
-const TWO_HOUR_MS = 2 * 60 * 60 * 1000; // 2 hours in milliseconds
+const TWO_HOUR_MS = 4 * 60 * 60 * 1000; // chunk threshold: 4 hours (name kept for now, renamed in model-config refactor)
 
 /**
  * Chunk transcript into 1-hour segments based on timestamps
@@ -120,10 +120,8 @@ export async function generateVideoBreakdown(
   duration: number
 ): Promise<VideoBreakdown> {
   try {
-    const llm = new ChatOpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-      model: 'gpt-4.1-mini',
-      temperature: 0.0 // Deterministic output
+    const llm = new Anthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY
     });
 
     // Calculate duration in milliseconds for chunking logic
@@ -200,7 +198,7 @@ async function generateChunkBreakdown(
   chunkIndex: number,
   totalChunks: number,
   previousSummary: string | null,
-  llm: ChatOpenAI,
+  llm: Anthropic,
   videoDuration: number
 ): Promise<VideoBreakdown> {
   const formattedTranscript = formatTranscript(chunk);
@@ -298,8 +296,13 @@ Return ONLY valid JSON:
   ]
 }`;
 
-  const response = await llm.invoke(prompt);
-  const content = response.content.toString().trim();
+  const response = await llm.messages.create({
+    model: 'claude-sonnet-4-6',
+    max_tokens: 16000,
+    temperature: 0,
+    messages: [{ role: 'user', content: prompt }]
+  });
+  const content = response.content[0].type === 'text' ? response.content[0].text.trim() : '';
 
   let parsedResponse;
   try {
