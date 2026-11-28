@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+
+.scrollbar-w-2::-webkit-scrollbar {
+    width: 0.45rem;
+    height: 0.25rem;
+  }
+  
+  .scrollbar-track-blue-lighter::-webkit-scrollbar-track {
+    --bg-opacity: 0.5;
+    background-color: #ffffff15;
+    
+  }
+  
+  .scrollbar-thumb-blue::-webkit-scrollbar-thumb {
+    --bg-opacity: 0.5;
+    background-color: #c8d6da74;
+    
+  }
+  
+  .scrollbar-thumb-rounded::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+  }
+
+
+  @media (max-width: 1023px) {
+    .resizable-handle-custom {
+      display: none;
+    }
+  }
+
+
+  @keyframes pulse {
+    0% {
+      transform: scaleY(0.5);
+      opacity: 0.2;
+    }
+    50% {
+      transform: scaleY(1.2);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleY(0.5);
+      opacity: 0.2;
+    }
+  }
+
+
+
+.radix-scroll-area-thumb {
+  background-color: var(--scrollbar-thumb, rgb(203 213 225));
+  border-radius: 9999px;
+  position: relative;
+  transition: background-color 0.2s;
+}
+
+.radix-scroll-area-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover, rgb(148 163 184));
+}
+
+.radix-scroll-area-scrollbar {
+  background-color: var(--scrollbar-track, transparent);
+  width: 10px;
+  border-radius: 9999px;
+  padding: 2px;
+}
+
+.lesson-scroll::-webkit-scrollbar {
+  width: 1px;
+}
+.lesson-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lesson-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 1px;
+}
+.group:hover .lesson-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,0.18);
+}
+.lesson-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.group:hover .lesson-scroll {
+  scrollbar-color: rgba(0,0,0,0.25) transparent;
+}
+
+
+
+.background {
+  background-color: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+.button-color{
+  background-color: #c6613f;
+}
+
+@layer utilities {
+  .font-serif {
+    font-family: var(--font-noto-serif);
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.5s ease-out;
+}

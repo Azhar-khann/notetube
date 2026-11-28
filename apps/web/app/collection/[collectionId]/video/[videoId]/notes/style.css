@@ -1,0 +1,160 @@
+.tiptap p.is-editor-empty:first-child::before {
+  color: #adb5bd;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.tiptap {
+  height: 100%;
+  width:100%
+}
+
+.tiptap.prose{
+  max-width: 100%;
+}
+
+.tiptap.ProseMirror pre {
+  background-color: #f2f2f2;
+  color: #333;
+  border: 1px solid #f0f0f0;
+  margin-top: 1.5em;
+  margin-bottom: 1.5em;
+  padding: 1em;
+  font-size: 1rem;
+  border-radius: 6px / .375rem;
+}
+
+
+
+/* Remove quotes from blockquotes and make border black */
+.tiptap blockquote {
+  border-left: 4px solid rgb(30, 29, 29); /* Black line instead of colored */
+  padding-left: 1rem;
+  margin: 1rem 0;
+  font-style: italic;
+  
+}
+
+/* Remove any pseudo-element quotes from blockquotes */
+.prose :where(blockquote p:last-of-type):not(:where([class~="not-prose"],[class~="not-prose"] *))::after,
+.prose :where(blockquote p:first-of-type):not(:where([class~="not-prose"],[class~="not-prose"] *))::before {
+  content: none;
+  display: none;
+}
+
+/* Make bullet points black */
+.tiptap ul {
+  padding-left: 1.5rem;
+}
+
+.tiptap ul li::marker {
+  color: #c6c3bc;
+}
+
+/* Make ordered list numbers black */
+.tiptap ol {
+  padding-left: 1.5rem;
+}
+
+
+
+
+
+/* Math formula styling */
+.tiptap-mathematics-render {
+  padding: 2px 4px;
+  margin: 1px 2px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.tiptap-mathematics-render--editable {
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.tiptap-mathematics-render--editable:hover {
+  border-color: rgba(204, 210, 221, 0.3);
+}
+
+/* Block math styling */
+.tiptap-mathematics-render[data-type="block-math"] {
+  display: block;
+  text-align: center;
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: 8px;
+}
+
+.tiptap-mathematics-render[data-type="block-math"]:hover {
+  background-color: rgba(215, 216, 239, 0.15);
+  
+}
+
+/* Inline math styling */
+.tiptap-mathematics-render[data-type="inline-math"] {
+  display: inline;
+
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  padding-left: 0.2rem;
+  padding-right: 0.2rem;
+  border-radius: 3px;
+}
+
+.tiptap-mathematics-render[data-type="inline-math"]:hover {
+  background-color: rgba(215, 216, 239, 0.15);
+}
+
+/* KaTeX error styling */
+.katex-error {
+  color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  padding: 2px 4px !important;
+  border-radius: 3px !important;
+}
+
+
+
+.controls {
+  display: flex;
+  border: 1px solid #ccc;
+  border-top: 0;
+  padding: 10px;
+}
+
+.controls-right {
+  margin-left: auto;
+}
+
+.state {
+  margin: 10px 0;
+  font-family: monospace;
+}
+
+.state-title {
+  color: #999;
+  text-transform: uppercase;
+}
+
+.tiptap h1 {
+  font-family: var(--font-noto-serif);
+  font-size: 3rem;
+  font-weight: 400;
+  color: rgba(75, 85, 99, 0.902);
+}
+
+.tiptap h2, .tiptap h3 {
+  font-family: var(--font-noto-serif);
+  font-weight: 500;
+  color: rgba(75, 85, 99, 0.902);
+}
+
+
+/* Bold styling */
+.tiptap strong {
+  color: #515660;
+  font-weight: 600;
+}
