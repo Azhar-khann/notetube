@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: notetube
+      POSTGRES_PASSWORD: notetube
+      POSTGRES_DB: notetube
+    ports:
+      - "5432:5432"
+    volumes:
+      - notetube-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notetube"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  notetube-db:
