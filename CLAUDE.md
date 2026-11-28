@@ -83,7 +83,6 @@ pnpm --filter @notetube/api smoke [videoId]   # REAL OpenAI + Scrape Creators ca
 
 - ../backend and ../experiment are the original repos and still deploy the live site at notetubeai.com. Read them if useful, but never modify them.
 - Never use the DATABASE_URL from ../backend/.env. It's the production database, and migration 0003 drops columns the live site still reads. Only use a local database.
-- Don't push, don't add a git remote, and don't create anything on GitHub.
+- Ask me before every commit. If I say yes, commit and push to the `notetube` repo on GitHub. Don't create anything else on GitHub.
 - Never print secret values (API keys, tokens) in your output, and never commit them.
-- If a step needs the Clerk keys, pause and ask me to fill them in.
 - If something in this prompt doesn't match what you find in the code, stop and tell me instead of guessing.
