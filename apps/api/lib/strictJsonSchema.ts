@@ -47,7 +47,10 @@ function sanitize(node: JSONSchema): JSONSchema {
 }
 
 export function toStrictJsonSchema(schema: z.ZodType): JSONSchema {
-  return sanitize(z.toJSONSchema(schema, { io: 'output', unrepresentable: 'any' }) as JSONSchema);
+  // The model writes the value that Zod then parses, so describe Zod's *input*.
+  // In 'output' mode a .transform() has no representable type and becomes `{}`,
+  // which OpenAI rejects ("schema must have a 'type' key").
+  return sanitize(z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) as JSONSchema);
 }
 
 /**
@@ -60,6 +63,9 @@ export function strictModeViolations(node: JSONSchema, path = '#'): string[] {
   for (const key of DROP_KEYS) if (key in node && key !== '$schema') problems.push(`${path}: unsupported keyword "${key}"`);
   if (node.format && !SUPPORTED_FORMATS.has(node.format)) problems.push(`${path}: unsupported format "${node.format}"`);
   if (node.oneOf) problems.push(`${path}: oneOf is not supported`);
+  if (!('type' in node) && !node.$ref && !node.anyOf && !node.allOf && !('enum' in node) && !('const' in node) && !node.$defs && !node.definitions) {
+    problems.push(`${path}: schema must have a "type"`);
+  }
   if (node.properties) {
     if (node.additionalProperties !== false) problems.push(`${path}: additionalProperties must be false`);
     const required = new Set(node.required ?? []);
