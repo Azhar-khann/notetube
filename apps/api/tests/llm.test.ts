@@ -1,0 +1,128 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import {
+  generateStructured, generateStructuredWithWebSearch, generateText, streamText,
+  LLMOutputError, modelFor, onLLMUsage, type UsageRecord,
+} from '../lib/llm';
+import { fakeOpenAI, resetFakeOpenAI } from './helpers/fakeOpenAI';
+
+const Schema = z.object({
+  title: z.string().min(3).max(20),
+  count: z.number().min(0).max(3),
+  note: z.string().optional(),
+});
+
+beforeEach(() => {
+  delete process.env.LLM_MODEL;
+  delete process.env.LLM_MODEL_VIDEO_BREAKDOWN;
+  delete process.env.LLM_REASONING_EFFORT;
+});
+afterEach(resetFakeOpenAI);
+
+describe('model selection', () => {
+  it('defaults to gpt-4.1-mini, honours LLM_MODEL and per-task overrides', () => {
+    expect(modelFor('chat')).toBe('gpt-4.1-mini');
+    process.env.LLM_MODEL = 'gpt-6-luna';
+    process.env.LLM_MODEL_VIDEO_BREAKDOWN = 'gpt-4.1-mini';
+    expect(modelFor('chat')).toBe('gpt-6-luna');
+    expect(modelFor('videoBreakdown')).toBe('gpt-4.1-mini');
+  });
+});
+
+describe('generateStructured', () => {
+  it('sends a strict JSON schema and the task temperature to gpt-4.1-mini', async () => {
+    const requests = fakeOpenAI([JSON.stringify({ title: 'Arrays', count: 2, note: null })]);
+    const result = await generateStructured('titleAndOverview', Schema, 'prompt', { name: 'test' });
+
+    expect(result).toEqual({ title: 'Arrays', count: 2 });
+    const { path, body } = requests[0];
+    expect(path).toBe('/chat/completions');
+    expect(body.model).toBe('gpt-4.1-mini');
+    expect(body.temperature).toBe(0.2);
+    expect(body.reasoning_effort).toBeUndefined();
+    expect(body.response_format.type).toBe('json_schema');
+    expect(body.response_format.json_schema.strict).toBe(true);
+    const schema = body.response_format.json_schema.schema;
+    expect(schema.required).toEqual(['title', 'count', 'note']);
+    expect(schema.additionalProperties).toBe(false);
+    expect(schema.properties.title.maxLength).toBeUndefined(); // unsupported in strict mode, enforced by Zod instead
+  });
+
+  it('sends reasoning effort and no temperature to gpt-6-luna', async () => {
+    process.env.LLM_MODEL = 'gpt-6-luna';
+    process.env.LLM_REASONING_EFFORT = 'medium';
+    const requests = fakeOpenAI([JSON.stringify({ title: 'Arrays', count: 1, note: null })]);
+    await generateStructured('titleAndOverview', Schema, 'prompt', { name: 'test' });
+
+    expect(requests[0].body.model).toBe('gpt-6-luna');
+    expect(requests[0].body.temperature).toBeUndefined();
+    expect(requests[0].body.reasoning_effort).toBe('medium');
+  });
+
+  it('retries once with the validation errors when output breaks a Zod rule', async () => {
+    const requests = fakeOpenAI([
+      JSON.stringify({ title: 'A title that is far too long for the limit', count: 1, note: null }),
+      JSON.stringify({ title: 'Short title', count: 1, note: null }),
+    ]);
+    const result = await generateStructured('quizTitle', Schema, 'prompt', { name: 'test' });
+
+    expect(result.title).toBe('Short title');
+    expect(requests).toHaveLength(2);
+    const retryMessages = requests[1].body.messages;
+    expect(retryMessages).toHaveLength(3);
+    expect(retryMessages[2].content).toMatch(/failed validation/);
+  });
+
+  it('throws LLMOutputError after a second invalid reply', async () => {
+    fakeOpenAI([JSON.stringify({ title: 'x', count: 9, note: null })]);
+    await expect(generateStructured('quizTitle', Schema, 'prompt', { name: 'test' })).rejects.toBeInstanceOf(LLMOutputError);
+  });
+
+  it('repairs LaTeX that collided with JSON escapes', async () => {
+    // A single backslash before "frac" is the JSON escape \f (form feed).
+    fakeOpenAI(['{"title": "Fractions", "count": 0, "note": "Half is $\\frac{1}{2}$ and $a \\times b$"}']);
+    const result = await generateStructured('keyTakeaways', Schema, 'prompt', { name: 'test' });
+    expect(result.note).toBe('Half is $\\frac{1}{2}$ and $a \\times b$');
+  });
+
+  it('reports token usage', async () => {
+    const usage: UsageRecord[] = [];
+    const stop = onLLMUsage((u) => usage.push(u));
+    fakeOpenAI([JSON.stringify({ title: 'Arrays', count: 2, note: null })]);
+    await generateStructured('mindMap', Schema, 'prompt', { name: 'test' });
+    stop();
+    expect(usage).toEqual([{ task: 'mindMap', model: 'gpt-4.1-mini', inputTokens: 12, outputTokens: 4 }]);
+  });
+});
+
+describe('generateStructuredWithWebSearch', () => {
+  it('uses the Responses API web_search tool and parses fenced JSON', async () => {
+    const requests = fakeOpenAI(['Here you go:\n```json\n{"title": "Readings", "count": 3}\n```']);
+    const result = await generateStructuredWithWebSearch('readings', Schema, 'prompt');
+
+    expect(result).toEqual({ title: 'Readings', count: 3 });
+    expect(requests[0].path).toBe('/responses');
+    expect(requests[0].body.tools).toEqual([{ type: 'web_search' }]);
+  });
+
+  it('retries when the text is not JSON', async () => {
+    const requests = fakeOpenAI(['Sorry, I could not find anything.', '{"title": "Readings", "count": 1}']);
+    await generateStructuredWithWebSearch('readings', Schema, 'prompt');
+    expect(requests).toHaveLength(2);
+  });
+});
+
+describe('text generation', () => {
+  it('returns plain text', async () => {
+    fakeOpenAI(['  A one-line description.  ']);
+    expect(await generateText('videoDescription', 'prompt')).toBe('A one-line description.');
+  });
+
+  it('streams chat tokens', async () => {
+    const requests = fakeOpenAI(['Hello there']);
+    let out = '';
+    for await (const token of streamText('chat', [['system', 's'], ['user', 'hi']])) out += token;
+    expect(out).toBe('Hello there');
+    expect(requests[0].body.stream).toBe(true);
+  });
+});
