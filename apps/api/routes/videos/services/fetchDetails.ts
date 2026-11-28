@@ -1,4 +1,4 @@
-import { YoutubeTranscript } from 'youtube-transcript';
+import { YoutubeTranscript, YoutubeTranscriptNotAvailableLanguageError } from 'youtube-transcript';
 import type { VideoDetails, Transcript } from '../types';
 
 /**
@@ -149,6 +149,25 @@ function decodeEntities(text: string): string {
 }
 
 /**
+ * Fetch caption segments, preferring English. Without a language,
+ * youtube-transcript returns the video's first caption track, which is often a
+ * translation (TED-Ed videos list Arabic first). Falls back to the first track
+ * only when the video has no English captions.
+ */
+const ENGLISH_CAPTION_CODES = ['en', 'en-US', 'en-GB'];
+
+async function fetchCaptionSegments(youtubeVideoId: string) {
+  for (const lang of ENGLISH_CAPTION_CODES) {
+    try {
+      return await YoutubeTranscript.fetchTranscript(youtubeVideoId, { lang });
+    } catch (error) {
+      if (!(error instanceof YoutubeTranscriptNotAvailableLanguageError)) throw error;
+    }
+  }
+  return YoutubeTranscript.fetchTranscript(youtubeVideoId);
+}
+
+/**
  * Free fallback used when SCRAPE_CREATORS_API_KEY is not set: transcript from
  * YouTube's caption tracks (youtube-transcript) and title/channel from YouTube's
  * public oEmbed endpoint. No video description is available this way.
@@ -157,7 +176,7 @@ export async function fetchVideoDetailsFromYouTube(youtubeVideoId: string): Prom
   const videoUrl = `https://www.youtube.com/watch?v=${youtubeVideoId}`;
 
   const [segments, oembed] = await Promise.all([
-    YoutubeTranscript.fetchTranscript(youtubeVideoId).catch((error: Error) => {
+    fetchCaptionSegments(youtubeVideoId).catch((error: Error) => {
       throw new Error(`Video has no captions available (${error.message}). Please choose a video with captions enabled.`);
     }),
     fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(videoUrl)}&format=json`)
