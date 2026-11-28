@@ -41,6 +41,8 @@ export default function YoutubeVideo({
   const isTrackingRef = useRef<boolean>(false);
   const hasSetInitialTime = useRef<boolean>(false);
   const lastSavedProgress = useRef<number>(watchProgress);
+  const watchProgressRef = useRef<number>(watchProgress);
+  watchProgressRef.current = watchProgress;
 
   // Update progress mutation
   const updateProgressMutation = useMutation({
@@ -62,8 +64,8 @@ export default function YoutubeVideo({
   useEffect(() => {
     // Reset the flag when video changes
     hasSetInitialTime.current = false;
-    // Update last saved progress when watchProgress prop changes
-    lastSavedProgress.current = watchProgress;
+    // Update last saved progress when video changes
+    lastSavedProgress.current = watchProgressRef.current;
 
     if (!window.YT) {
       const tag = document.createElement('script');
@@ -79,7 +81,7 @@ export default function YoutubeVideo({
           playerVars: {
             modestbranding: 1,
             rel: 0,
-            start: watchProgress > 0 ? Math.floor(watchProgress) : undefined,
+            start: watchProgressRef.current > 0 ? Math.floor(watchProgressRef.current) : undefined,
           },
           events: {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -88,8 +90,8 @@ export default function YoutubeVideo({
               playerInstanceRef.current = e.target;
               
               // Seek to watch progress if available and not already set
-              if (watchProgress > 0 && !hasSetInitialTime.current) {
-                e.target.seekTo(watchProgress, true);
+              if (watchProgressRef.current > 0 && !hasSetInitialTime.current) {
+                e.target.seekTo(watchProgressRef.current, true);
                 hasSetInitialTime.current = true;
               }
               
@@ -125,7 +127,24 @@ export default function YoutubeVideo({
       hasSetInitialTime.current = false;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [youtubeVideoId, watchProgress]);
+  }, [youtubeVideoId]);
+
+  // Resync currentVideoTime immediately when the user returns to the tab,
+  // in case the browser throttled the setInterval while the tab was hidden.
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden && playerInstanceRef.current && onTimeUpdate) {
+        try {
+          const currentTime = Math.floor(playerInstanceRef.current.getCurrentTime());
+          if (currentTime > 0) onTimeUpdate(currentTime);
+        } catch {
+          // ignore
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [onTimeUpdate]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const startProgressTracking = (player: any) => {
