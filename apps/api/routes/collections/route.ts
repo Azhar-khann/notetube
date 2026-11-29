@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest } from '../../middleware/auth';
+import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import { z } from 'zod';
 import {
@@ -11,8 +11,6 @@ import {
 
 
 const router = Router();
-
-router.use(requireAuth as any);
 
 
 const updateCollectionSchema = z.object({

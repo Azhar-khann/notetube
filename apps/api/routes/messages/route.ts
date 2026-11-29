@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { requireAuth, AuthRequest } from '../../middleware/auth';
+import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import logger from '../../lib/logger';
 import { sendMessageSchema, getMessagesQuerySchema } from './types';
@@ -13,9 +13,6 @@ import { getVideoWithMetadata } from '../videos/db';
 import { selectRelevantTopics, streamChatResponse } from './services/generateResponse';
 
 const router = Router();
-
-// Apply authentication middleware to all routes
-router.use(requireAuth as any);
 
 /**
  * GET /videos/:videoId/messages?lastId={messageId}

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest } from '../../middleware/auth';
+import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import {
   createTimestampNoteSchema,
@@ -13,9 +13,6 @@ import {
 } from './db';
 
 const router = Router();
-
-// Apply authentication middleware to all routes
-router.use(requireAuth as any);
 
 // GET /videos/:videoId/timestamp-notes - Fetch all notes for a video
 router.get(

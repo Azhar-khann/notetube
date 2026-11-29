@@ -12,28 +12,6 @@ import type {
   LearningHourItem
 } from './types';
 
-interface CreateUserInput {
-  clerkId: string;
-  email: string;
-  username: string | null;
-  firstName: string | null;
-  lastName: string | null;
-}
-
-/**
- * Create a new user from Clerk webhook
- */
-export async function createUser(user: CreateUserInput) {
-  return await db
-    .insert(users)
-    .values({
-      clerkId: user.clerkId,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-    });
-}
-
 /**
  * Get user statistics including collections, videos, completed videos, and watch time
  */
@@ -331,7 +309,6 @@ export async function getUser(userId: string): Promise<User | null> {
   const [row] = await db
     .select({
       id: users.id,
-      clerkId: users.clerkId,
       email: users.email,
       firstName: users.firstName,
       lastName: users.lastName,
@@ -342,7 +319,7 @@ export async function getUser(userId: string): Promise<User | null> {
     .leftJoin(videos, eq(users.id, videos.userId))
     .where(eq(users.id, userId))
     .groupBy(
-      users.id, users.clerkId, users.email, users.firstName, users.lastName,
+      users.id, users.email, users.firstName, users.lastName,
       users.createdAt
     );
 
@@ -356,7 +333,6 @@ export async function getUser(userId: string): Promise<User | null> {
 
   return {
     id: row.id,
-    clerkId: row.clerkId,
     firstName: row.firstName ?? '',
     lastName: row.lastName ?? '',
     email: row.email ?? '',

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest } from '../../middleware/auth';
+import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import {
   createGoalSchema,
@@ -18,8 +18,6 @@ import {
 } from './db';
 
 const router = Router();
-
-router.use(requireAuth as any);
 
 /**
  * GET /goals/categories-with-videos

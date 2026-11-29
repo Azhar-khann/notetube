@@ -87,7 +87,6 @@ export interface CollectionWithVideos {
 // User type
 export interface User {
   id: string; // Internal UUID
-  clerkId: string; // Clerk user ID
   firstName: string;
   lastName: string;
   email: string;

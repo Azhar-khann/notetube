@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest } from '../../middleware/auth';
+import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import logger from '../../lib/logger';
 import {
@@ -15,9 +15,6 @@ import { generateSubtopicDetails } from './services/generateSubtopicDetails';
 import { createTask, completeTask, failTask, getActiveTasks } from '../generation-tasks/db';
 
 const router = Router();
-
-// Apply authentication to all routes
-router.use(requireAuth as any);
 
 /**
  * GET /videos/:videoId/breakdown

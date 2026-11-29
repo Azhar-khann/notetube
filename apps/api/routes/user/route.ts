@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest } from '../../middleware/auth';
+import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import {
   getUserStats,
@@ -17,8 +17,6 @@ import type {Stats,WeeklyVideoData,KnowledgeItem,RecommendedContent} from './typ
 import { generateRecommendations } from './services/generateRecommendations';
 
 const router = Router();
-
-router.use(requireAuth as any);
 
 /**
  * GET /user

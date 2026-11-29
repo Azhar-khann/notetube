@@ -1,58 +1,80 @@
 import { Request, Response, NextFunction } from 'express';
-import { getAuth } from '@clerk/express';
+import { asc, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { users } from '../db/schema';
-import { eq } from 'drizzle-orm';
+import logger from '../lib/logger';
 
-export interface AuthRequest extends Request {
-  user?: {
-    id: string;           // Internal UUID
-    clerkId: string;
-    email: string;
-    firstName: string | null;
-    lastName: string | null;
-  };
+/**
+ * Notetube is a single-user, self-hosted app: there are no accounts and no
+ * sign-in. Every row still carries a user_id, so this middleware attaches the
+ * one local user to every request as req.user, and auth could be added back
+ * later without touching the route handlers.
+ */
+export interface LocalUser {
+  id: string; // Internal UUID
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
 }
 
-export const requireAuth = async (
-  req: AuthRequest,
-  res: Response,
-  next: NextFunction
-) => {
+export interface AuthRequest extends Request {
+  user?: LocalUser;
+}
+
+/**
+ * Return the local user: the oldest row in users, created on first run when
+ * the table is empty. Warns if more than one user exists (e.g. a database
+ * carried over from the multi-user version).
+ */
+export async function loadLocalUser(): Promise<LocalUser> {
+  const columns = {
+    id: users.id,
+    email: users.email,
+    firstName: users.firstName,
+    lastName: users.lastName,
+  };
+
+  const [oldest] = await db.select(columns).from(users).orderBy(asc(users.createdAt), asc(users.id)).limit(1);
+
+  if (!oldest) {
+    const [created] = await db
+      .insert(users)
+      .values({ firstName: 'Local', lastName: 'user', email: null })
+      .returning(columns);
+    logger.info(`Created the local user (${created.id})`);
+    return { ...created, email: created.email ?? '' };
+  }
+
+  const [{ count }] = await db.select({ count: sql<number>`COUNT(*)::integer` }).from(users);
+  if (count > 1) {
+    logger.warn(`Found ${count} users; using the oldest (${oldest.id}) as the local user`);
+  }
+
+  return { ...oldest, email: oldest.email ?? '' };
+}
+
+let localUser: Promise<LocalUser> | undefined;
+
+/**
+ * The local user, loaded once per process. Concurrent first calls share one
+ * lookup, so they can't create two users. A failed lookup (database down) is
+ * not cached, so the next call retries.
+ */
+export function getLocalUser(): Promise<LocalUser> {
+  localUser ??= loadLocalUser().catch((error) => {
+    localUser = undefined;
+    throw error;
+  });
+  return localUser;
+}
+
+/** Express middleware: attach the local user to the request. */
+export async function attachLocalUser(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { userId: clerkUserId } = getAuth(req) as { userId: string };
-
-    if (!clerkUserId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    // Lookup internal UUID from Clerk ID
-    const [user] = await db
-      .select({
-        id: users.id,
-        clerkId: users.clerkId,
-        email: users.email,
-        firstName: users.firstName,
-        lastName: users.lastName,
-      })
-      .from(users)
-      .where(eq(users.clerkId, clerkUserId));
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    req.user = {
-      id: user.id,
-      clerkId: user.clerkId,
-      email: user.email ?? '',
-      firstName: user.firstName,
-      lastName: user.lastName,
-    };
-
+    req.user = await getLocalUser();
     next();
   } catch (error) {
-    console.error('Auth middleware error:', error);
+    logger.error('Could not load the local user:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
-};
+}

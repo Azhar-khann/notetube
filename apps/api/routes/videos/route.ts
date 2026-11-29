@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest } from '../../middleware/auth';
+import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import logger from '../../lib/logger';
 
@@ -19,8 +19,6 @@ import { createTask, completeTask, failTask, getActiveTasks } from '../generatio
 
 
 const router = Router();
-
-router.use(requireAuth as any);
 
 /**
  * GET /videos/:id

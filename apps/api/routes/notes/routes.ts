@@ -1,14 +1,11 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest } from '../../middleware/auth';
+import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import logger from '../../lib/logger';
 import { getVideoData, getNotes, saveNotes } from './db';
 import { saveNotesSchema, NotesResponse, SaveNotesResponse } from './types';
 
 const router = Router();
-
-// Apply authentication to all routes
-router.use(requireAuth as any);
 
 /**
  * GET /videos/:videoId/notes

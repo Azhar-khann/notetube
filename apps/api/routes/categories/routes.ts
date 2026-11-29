@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, AuthRequest } from '../../middleware/auth';
+import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import logger from '../../lib/logger';
 import { z } from 'zod';
@@ -14,8 +14,6 @@ import {
 import { determineSubject } from '../../shared/services/determineSubject';
 
 const router = Router();
-
-router.use(requireAuth as any);
 
 // Validation schemas
 const createCategorySchema = z.object({

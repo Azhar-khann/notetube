@@ -8,8 +8,7 @@ import logger from './lib/logger';
 
 
 import cors from 'cors';
-import { requireAuth } from '@clerk/express'
-import webhooksRouter from './routes/webhooks';
+import { attachLocalUser, getLocalUser } from './middleware/auth';
 import userRouter from './routes/user/route';
 import categoriesRouter from './routes/categories/routes';
 import CollectionsRouter from './routes/collections/route';
@@ -28,8 +27,6 @@ import { cleanupOrphanedTasks } from './routes/generation-tasks/db';
 import { requireProcessedVideo } from './shared/middleware/requireProcessedVideo';
 
 const app = express();
- 
-app.use('/webhooks', express.raw({ type: 'application/json' }), webhooksRouter);
 
 app.use(cors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',
@@ -38,17 +35,14 @@ app.use(cors({
 }));
 
 
-app.get('/', async (req, res) => {
-    res.status(401).send('Please authenticate yourself first')
-})
-
 app.get('/home', async (req, res) => {
     res.send('Hello World');
 })
 
 
 
-app.use(requireAuth())
+// Single-user app: every request runs as the local user (see middleware/auth.ts)
+app.use(attachLocalUser as any);
 
 
 app.use(express.json());
@@ -80,9 +74,20 @@ app.use('/generation-tasks', generationTasksRouter);
 
 
 const port = process.env.PORT || 3001;
-app.listen(port, async () => {
-    const cleaned = await cleanupOrphanedTasks();
-    if (cleaned > 0) logger.info(`Cleaned up ${cleaned} orphaned processing tasks`);
-    logger.info(`Server is running on port ${port}...`);
-})
+
+async function start() {
+    const user = await getLocalUser();
+    logger.info(`Local user: ${user.id}`);
+
+    app.listen(port, async () => {
+        const cleaned = await cleanupOrphanedTasks();
+        if (cleaned > 0) logger.info(`Cleaned up ${cleaned} orphaned processing tasks`);
+        logger.info(`Server is running on port ${port}...`);
+    });
+}
+
+start().catch((error) => {
+    logger.error(`Could not start: ${error instanceof Error ? error.message : error}. Is the database running and migrated (pnpm db:up && pnpm db:migrate)?`);
+    process.exit(1);
+});
   

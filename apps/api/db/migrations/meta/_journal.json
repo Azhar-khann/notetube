@@ -29,6 +29,13 @@
       "when": 1795851808075,
       "tag": "0003_remove_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795945858463,
+      "tag": "0004_local_user",
+      "breakpoints": true
     }
   ]
 }
