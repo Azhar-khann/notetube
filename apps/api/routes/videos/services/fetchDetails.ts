@@ -131,7 +131,9 @@ export async function fetchVideoDetailsFromScrapeCreators(
       description: metadataData.description || '',
       duration: totalDurationSeconds,
       channel: metadataData.channel?.title || 'Unknown',
-      transcript
+      transcript,
+      source: 'scrape-creators',
+      captionLanguage: typeof transcriptData.language === 'string' ? transcriptData.language : undefined
     };
   } catch (error) {
     console.error('Error fetching video details:', error);
@@ -227,6 +229,8 @@ export async function fetchVideoDetailsFromYouTube(youtubeVideoId: string): Prom
     duration: Math.round(transcript[transcript.length - 1].endMs / 1000),
     channel: oembed.author_name || 'Unknown',
     transcript,
+    source: 'youtube-captions',
+    captionLanguage: segments[0]?.lang,
   };
 }
 

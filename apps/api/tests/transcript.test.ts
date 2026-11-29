@@ -49,6 +49,7 @@ describe('fetchVideoDetailsFromYouTube caption language', () => {
     mockTracks(['ar', 'en-GB']);
     const details = await fetchVideoDetailsFromYouTube('abcdefghijk');
     expect(details.transcript.map((s) => s.text)).toEqual(['hello']);
+    expect(details).toMatchObject({ source: 'youtube-captions', captionLanguage: 'en-GB' });
   });
 
   it('falls back to the first track when there is no English', async () => {
@@ -97,7 +98,7 @@ describe('fetchVideoDetails source order', () => {
 
     const details = await fetchVideoDetails(VIDEO);
 
-    expect(details.title).toBe('Free title');
+    expect(details).toMatchObject({ title: 'Free title', source: 'youtube-captions', captionLanguage: 'en' });
     expect(urls.some((u) => u.includes('scrapecreators.com'))).toBe(false);
   });
 
@@ -108,7 +109,7 @@ describe('fetchVideoDetails source order', () => {
 
     const details = await fetchVideoDetails(VIDEO);
 
-    expect(details).toMatchObject({ title: 'Paid title', description: 'From Scrape Creators' });
+    expect(details).toMatchObject({ title: 'Paid title', description: 'From Scrape Creators', source: 'scrape-creators' });
     expect(details.transcript.map((s) => s.text)).toEqual(['paid']);
   });
 
