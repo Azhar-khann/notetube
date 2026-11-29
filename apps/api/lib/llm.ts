@@ -4,8 +4,8 @@
  * Every model call in the API goes through this module, so models, sampling
  * and output handling are configured in one place:
  *
- * - `LLM_MODEL` picks the model for every task (default: gpt-4.1-mini).
- * - `LLM_MODEL_<TASK>` overrides a single task, e.g. `LLM_MODEL_VIDEO_BREAKDOWN=gpt-6-luna`.
+ * - `LLM_MODEL` picks the model for every task (default: gpt-6-luna).
+ * - `LLM_MODEL_<TASK>` overrides a single task, e.g. `LLM_MODEL_VIDEO_BREAKDOWN=gpt-6.1-terra`.
  * - `LLM_REASONING_EFFORT` sets effort for reasoning models such as gpt-6-luna (default: low).
  *
  * Structured calls send OpenAI a strict JSON Schema derived from the task's Zod
@@ -42,7 +42,7 @@ export const LLM_TASKS = [
 
 export type LLMTask = (typeof LLM_TASKS)[number];
 
-export const DEFAULT_MODEL = 'gpt-4.1-mini';
+export const DEFAULT_MODEL = 'gpt-6-luna';
 
 /**
  * Sampling temperature per task, as originally tuned. Only sent to

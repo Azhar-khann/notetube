@@ -79,7 +79,7 @@ pnpm --filter @notetube/api smoke [videoId]   # REAL OpenAI + Scrape Creators ca
 - **Every new structured output gets a Zod schema added to `STRUCTURED_OUTPUT_SCHEMAS`
   in `lib/llmSchemas.ts`**, so `tests/strictSchemas.test.ts` checks it against OpenAI
   strict mode and the smoke script exercises it.
-- Models: `LLM_MODEL` (default `gpt-4.1-mini`), per-task `LLM_MODEL_<TASK>` overrides,
+- Models: `LLM_MODEL` (default `gpt-6-luna`), per-task `LLM_MODEL_<TASK>` overrides,
   `LLM_REASONING_EFFORT` (default `low`) for reasoning models such as `gpt-6-luna`.
   Temperature is only sent to non-reasoning models.
 - Strict mode can't express string lengths, so the original Zod schema validates every

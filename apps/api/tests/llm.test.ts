@@ -20,17 +20,18 @@ beforeEach(() => {
 afterEach(resetFakeOpenAI);
 
 describe('model selection', () => {
-  it('defaults to gpt-4.1-mini, honours LLM_MODEL and per-task overrides', () => {
-    expect(modelFor('chat')).toBe('gpt-4.1-mini');
-    process.env.LLM_MODEL = 'gpt-6-luna';
-    process.env.LLM_MODEL_VIDEO_BREAKDOWN = 'gpt-4.1-mini';
+  it('defaults to gpt-6-luna, honours LLM_MODEL and per-task overrides', () => {
     expect(modelFor('chat')).toBe('gpt-6-luna');
-    expect(modelFor('videoBreakdown')).toBe('gpt-4.1-mini');
+    process.env.LLM_MODEL = 'gpt-4.1-mini';
+    process.env.LLM_MODEL_VIDEO_BREAKDOWN = 'gpt-6.1-terra';
+    expect(modelFor('chat')).toBe('gpt-4.1-mini');
+    expect(modelFor('videoBreakdown')).toBe('gpt-6.1-terra');
   });
 });
 
 describe('generateStructured', () => {
   it('sends a strict JSON schema and the task temperature to gpt-4.1-mini', async () => {
+    process.env.LLM_MODEL = 'gpt-4.1-mini';
     const requests = fakeOpenAI([JSON.stringify({ title: 'Arrays', count: 2, note: null })]);
     const result = await generateStructured('titleAndOverview', Schema, 'prompt', { name: 'test' });
 
@@ -91,7 +92,7 @@ describe('generateStructured', () => {
     fakeOpenAI([JSON.stringify({ title: 'Arrays', count: 2, note: null })]);
     await generateStructured('mindMap', Schema, 'prompt', { name: 'test' });
     stop();
-    expect(usage).toEqual([{ task: 'mindMap', model: 'gpt-4.1-mini', inputTokens: 12, outputTokens: 4 }]);
+    expect(usage).toEqual([{ task: 'mindMap', model: 'gpt-6-luna', inputTokens: 12, outputTokens: 4 }]);
   });
 });
 

@@ -37,7 +37,7 @@ export async function generateOrReuseTitle(
 
 /**
  * Generate quiz title using LLM
- * Uses gpt-4.1-mini for fast, consistent generation
+ * Model and sampling are configured centrally in lib/llm.ts (task: quizTitle).
  */
 async function generateTitleFromLLM(
   videoTitle: string,

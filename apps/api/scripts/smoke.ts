@@ -5,7 +5,7 @@
  *
  * Uses OPENAI_API_KEY and SCRAPE_CREATORS_API_KEY from apps/api/.env and costs
  * real money (a few cents per model). Never touches the database or HTTP API.
- * Models default to gpt-4.1-mini and gpt-6-luna; override with
+ * Models default to gpt-6-luna and gpt-6.1-terra; override with
  * SMOKE_MODELS=model1,model2. Exits non-zero if anything failed.
  */
 import 'dotenv/config'; // must stay first: later imports read env at load time
@@ -30,7 +30,7 @@ import { selectRelevantTopics, streamChatResponse } from '../routes/messages/ser
 import type { VideoBreakdown, VideoDetails, Topic } from '../routes/videos/types';
 
 const VIDEO_ID = process.argv[2] || process.env.SMOKE_VIDEO_ID || 'Uj3_KqkI9Zo'; // TED-Ed, "The Infinite Hotel Paradox" (~6 min)
-const MODELS = (process.env.SMOKE_MODELS || 'gpt-4.1-mini,gpt-6-luna').split(',').map((m) => m.trim()).filter(Boolean);
+const MODELS = (process.env.SMOKE_MODELS || 'gpt-6-luna,gpt-6.1-terra').split(',').map((m) => m.trim()).filter(Boolean);
 
 logger.level = 'warn'; // keep retry warnings, drop pipeline info logs
 
