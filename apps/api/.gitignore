@@ -1,4 +1,6 @@
 node_modules/
 .env
 dist/
+# Eval cache: transcripts, model outputs and judge evidence derived from the creators' videos
+evals/.cache/
 .DS_Store

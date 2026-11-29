@@ -17,6 +17,7 @@
     "db:migrate": "pnpm --filter @notetube/api db:migrate",
     "setup": "pnpm install && pnpm db:up && pnpm db:migrate",
     "test": "pnpm --filter @notetube/api test",
-    "smoke": "pnpm --filter @notetube/api smoke"
+    "smoke": "pnpm --filter @notetube/api smoke",
+    "eval": "pnpm --filter @notetube/api eval"
   }
 }

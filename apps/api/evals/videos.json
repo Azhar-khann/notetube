@@ -1,0 +1,17 @@
+[
+  { "index": 1, "id": "5C_HPTJg5ek", "url": "https://www.youtube.com/watch?v=5C_HPTJg5ek", "title": "Rust in 100 Seconds", "channel": "Fireship", "approxDurationSec": 149, "tags": ["short", "coding", "very-short"] },
+  { "index": 2, "id": "Uj3_KqkI9Zo", "url": "https://www.youtube.com/watch?v=Uj3_KqkI9Zo", "title": "The Infinite Hotel Paradox", "channel": "TED-Ed", "approxDurationSec": 360, "tags": ["short", "math"] },
+  { "index": 3, "id": "zQGOcOUBi6s", "url": "https://www.youtube.com/watch?v=zQGOcOUBi6s", "title": "The Immune System Explained I", "channel": "Kurzgesagt", "approxDurationSec": 469, "tags": ["short", "science"] },
+  { "index": 4, "id": "fNk_zzaMoSs", "url": "https://www.youtube.com/watch?v=fNk_zzaMoSs", "title": "Vectors, Chapter 1, Essence of linear algebra", "channel": "3Blue1Brown", "approxDurationSec": 591, "tags": ["short", "math", "latex"] },
+  { "index": 5, "id": "Yocja_N5s1I", "url": "https://www.youtube.com/watch?v=Yocja_N5s1I", "title": "The Agricultural Revolution, Crash Course World History #1", "channel": "CrashCourse", "approxDurationSec": 670, "tags": ["short", "history"] },
+  { "index": 6, "id": "arj7oStGLkU", "url": "https://www.youtube.com/watch?v=arj7oStGLkU", "title": "Inside the Mind of a Master Procrastinator", "channel": "TED", "approxDurationSec": 844, "tags": ["short", "talk", "non-technical"] },
+  { "index": 7, "id": "sDv4f4s2SB8", "url": "https://www.youtube.com/watch?v=sDv4f4s2SB8", "title": "Gradient Descent, Step-by-Step", "channel": "StatQuest", "approxDurationSec": 1440, "tags": ["medium", "math", "ml"] },
+  { "index": 8, "id": "PHe0bXAIuk0", "url": "https://www.youtube.com/watch?v=PHe0bXAIuk0", "title": "How The Economic Machine Works", "channel": "Ray Dalio", "approxDurationSec": 1860, "tags": ["medium", "economics"] },
+  { "index": 9, "id": "Th8JoIan4dg", "url": "https://www.youtube.com/watch?v=Th8JoIan4dg", "title": "How to Get and Evaluate Startup Ideas", "channel": "Y Combinator", "approxDurationSec": 1920, "tags": ["medium", "business"] },
+  { "index": 10, "id": "J7DzL2_Na80", "url": "https://www.youtube.com/watch?v=J7DzL2_Na80", "title": "MIT 18.06 Lecture 1, The Geometry of Linear Equations", "channel": "MIT OpenCourseWare", "approxDurationSec": 2400, "tags": ["medium", "math", "lecture", "blackboard"] },
+  { "index": 11, "id": "HtSuA80QTyo", "url": "https://www.youtube.com/watch?v=HtSuA80QTyo", "title": "MIT 6.006 Lecture 1, Algorithmic Thinking, Peak Finding", "channel": "MIT OpenCourseWare", "approxDurationSec": 3000, "tags": ["medium", "cs", "lecture"] },
+  { "index": 12, "id": "zjkBMFhNj_g", "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g", "title": "Intro to Large Language Models", "channel": "Andrej Karpathy", "approxDurationSec": 3600, "tags": ["long", "ai", "talk"] },
+  { "index": 13, "id": "kCc8FmEb1nY", "url": "https://www.youtube.com/watch?v=kCc8FmEb1nY", "title": "Let's build GPT: from scratch, in code, spelled out", "channel": "Andrej Karpathy", "approxDurationSec": 6960, "tags": ["long", "code", "math", "near-chunk-boundary"] },
+  { "index": 14, "id": "7xTGNNLPyMI", "url": "https://www.youtube.com/watch?v=7xTGNNLPyMI", "title": "Deep Dive into LLMs like ChatGPT", "channel": "Andrej Karpathy", "approxDurationSec": 12600, "tags": ["very-long", "ai", "chunked"] },
+  { "index": 15, "id": "HXV3zeQKqGY", "url": "https://www.youtube.com/watch?v=HXV3zeQKqGY", "title": "SQL Tutorial, Full Database Course for Beginners", "channel": "freeCodeCamp.org", "approxDurationSec": 15600, "tags": ["very-long", "coding", "chunked"] }
+]

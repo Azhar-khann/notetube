@@ -39,6 +39,9 @@ export const LLM_TASKS = [
   'readings',
   'recommendations',
   'roadmap',
+  // Used only by the eval harness (apps/api/evals), which points them at the judge model.
+  'evalQuestions',
+  'evalJudge',
 ] as const;
 
 export type LLMTask = (typeof LLM_TASKS)[number];
@@ -68,6 +71,8 @@ const TEMPERATURE: Record<LLMTask, number | undefined> = {
   readings: undefined,
   recommendations: 0,
   roadmap: undefined,
+  evalQuestions: 0,
+  evalJudge: 0,
 };
 
 type ReasoningEffort = 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';

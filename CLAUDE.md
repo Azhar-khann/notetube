@@ -23,6 +23,7 @@ apps/api   Express + Drizzle (Postgres) + LangChain/OpenAI backend   (@notetube/
   shared/             cross-feature services and utils (e.g. LaTeX repair)
   tests/              offline vitest tests (fake OpenAI endpoint, PGlite in-process Postgres; no network, no Docker)
   scripts/smoke.ts    real-API smoke test
+  evals/              eval harness (`pnpm eval`): videos.json, judge/ prompts, RESULTS.md; .cache/ is gitignored
 apps/web   Next.js 14 (App Router) frontend, TanStack Query  (@notetube/web)
 docker-compose.yml    local Postgres 16 (notetube/notetube@localhost:5432/notetube)
 ```
@@ -42,9 +43,22 @@ pnpm db:up                        # start local Postgres (docker compose)
 pnpm db:migrate                   # apply drizzle migrations to DATABASE_URL
 pnpm --filter @notetube/api db:generate   # new migration after editing db/schema.ts
 pnpm --filter @notetube/api smoke [videoId]   # REAL OpenAI + Scrape Creators calls; costs money
+pnpm eval --validate              # fetch and check the eval videos' transcripts (cached)
+pnpm eval --dry-run               # estimated cost of an eval run; spends nothing
+pnpm eval [--videos 1,4] [--budget 5]   # REAL OpenAI calls (cached); writes apps/api/evals/RESULTS.md
 ```
 
 `GET http://localhost:3001/home` returns "Hello World" when the API is up.
+
+## Evals
+
+- `apps/api/evals/` measures quality (deterministic checks + an LLM judge), cost and
+  latency of the pipeline on the videos in `videos.json`. The judge is `EVAL_JUDGE_MODEL`
+  (default `gpt-6.2-sol`) and must differ from the models compared.
+- `evals/.cache/` holds transcripts, raw outputs and judge evidence derived from the
+  creators' videos. Never commit it; commit only the harness, `videos.json`, the judge
+  prompts and `RESULTS.md` (aggregates and short judge reasons, no transcript quotes).
+- Prices live in `evals/pricing.ts`; update them when OpenAI changes its prices.
 
 ## Single-user model
 

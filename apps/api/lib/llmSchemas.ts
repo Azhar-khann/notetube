@@ -21,6 +21,7 @@ import { TopicSelectionSchema } from '../routes/messages/services/generateRespon
 import { SubjectSchema } from '../shared/services/determineSubject';
 import { LLMTopicReadingsSchema } from '../routes/readings/types';
 import { LLMRecommendationsSchema } from '../routes/user/services/generateRecommendations';
+import { ChatQuestionsSchema, JudgmentSchema } from '../evals/judge/schemas';
 
 export const STRUCTURED_OUTPUT_SCHEMAS: Partial<Record<LLMTask, z.ZodType>> = {
   videoBreakdown: LLMVideoBreakdownSchema,
@@ -37,4 +38,6 @@ export const STRUCTURED_OUTPUT_SCHEMAS: Partial<Record<LLMTask, z.ZodType>> = {
   roadmap: roadmapContentSchema,
   readings: LLMTopicReadingsSchema, // with web search
   recommendations: LLMRecommendationsSchema, // with web search
+  evalQuestions: ChatQuestionsSchema, // eval harness only
+  evalJudge: JudgmentSchema, // eval harness only
 };
