@@ -16,6 +16,7 @@ beforeEach(() => {
   delete process.env.LLM_MODEL;
   delete process.env.LLM_MODEL_VIDEO_BREAKDOWN;
   delete process.env.LLM_REASONING_EFFORT;
+  delete process.env.LLM_REASONING_EFFORT_TITLE_AND_OVERVIEW;
 });
 afterEach(resetFakeOpenAI);
 
@@ -58,6 +59,16 @@ describe('generateStructured', () => {
     expect(requests[0].body.model).toBe('gpt-6-luna');
     expect(requests[0].body.temperature).toBeUndefined();
     expect(requests[0].body.reasoning_effort).toBe('medium');
+  });
+
+  it('honours a per-task reasoning effort override', async () => {
+    process.env.LLM_REASONING_EFFORT = 'low';
+    process.env.LLM_REASONING_EFFORT_TITLE_AND_OVERVIEW = 'high';
+    const requests = fakeOpenAI([JSON.stringify({ title: 'Arrays', count: 1, note: null })]);
+    await generateStructured('titleAndOverview', Schema, 'prompt', { name: 'test' });
+    await generateStructured('keyTakeaways', Schema, 'prompt', { name: 'test' });
+
+    expect(requests.map((r) => r.body.reasoning_effort)).toEqual(['high', 'low']);
   });
 
   it('retries once with the validation errors when output breaks a Zod rule', async () => {

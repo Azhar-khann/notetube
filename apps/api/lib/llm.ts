@@ -7,6 +7,7 @@
  * - `LLM_MODEL` picks the model for every task (default: gpt-6-luna).
  * - `LLM_MODEL_<TASK>` overrides a single task, e.g. `LLM_MODEL_VIDEO_BREAKDOWN=gpt-6.1-terra`.
  * - `LLM_REASONING_EFFORT` sets effort for reasoning models such as gpt-6-luna (default: low).
+ * - `LLM_REASONING_EFFORT_<TASK>` overrides the effort for a single task.
  *
  * Structured calls send OpenAI a strict JSON Schema derived from the task's Zod
  * schema, then validate the reply with the original Zod schema (which can carry
@@ -87,8 +88,8 @@ export function isReasoningModel(model: string): boolean {
   return /^o\d/.test(model) || /^gpt-[56](?!-chat)/.test(model);
 }
 
-function reasoningEffort(): ReasoningEffort {
-  return (process.env.LLM_REASONING_EFFORT as ReasoningEffort) || 'low';
+function reasoningEffort(task: LLMTask): ReasoningEffort {
+  return (process.env[`LLM_REASONING_EFFORT_${envKey(task)}`] || process.env.LLM_REASONING_EFFORT || 'low') as ReasoningEffort;
 }
 
 export function getChatModel(task: LLMTask, opts: { streaming?: boolean } = {}): ChatOpenAI {
@@ -98,7 +99,7 @@ export function getChatModel(task: LLMTask, opts: { streaming?: boolean } = {}):
     apiKey: process.env.OPENAI_API_KEY,
     model,
     ...(isReasoningModel(model)
-      ? { reasoning: { effort: reasoningEffort() } }
+      ? { reasoning: { effort: reasoningEffort(task) } }
       : temperature !== undefined
         ? { temperature }
         : {}),
