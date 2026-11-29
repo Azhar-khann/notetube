@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   generateStructured, generateStructuredWithWebSearch, generateText, streamText,
-  LLMOutputError, modelFor, onLLMUsage, type UsageRecord,
+  LLMOutputError, getChatModel, modelFor, onLLMUsage, type UsageRecord,
 } from '../lib/llm';
 import { fakeOpenAI, resetFakeOpenAI } from './helpers/fakeOpenAI';
 
@@ -19,6 +19,12 @@ beforeEach(() => {
   delete process.env.LLM_REASONING_EFFORT_TITLE_AND_OVERVIEW;
 });
 afterEach(resetFakeOpenAI);
+
+describe('client options', () => {
+  it("leaves the request timeout to the OpenAI SDK's default (10 minutes)", () => {
+    expect(getChatModel('videoBreakdown').timeout).toBeUndefined();
+  });
+});
 
 describe('model selection', () => {
   it('defaults to gpt-6-luna, honours LLM_MODEL and per-task overrides', () => {
