@@ -33,7 +33,7 @@ pnpm workspace, one lockfile at the root (`pnpm-lock.yaml`). Node >= 20, pnpm 9.
 
 ```
 pnpm install                      # install both apps
-pnpm setup                        # install + db:up + db:migrate
+pnpm run setup                    # install + db:up + db:migrate (`pnpm setup` is a pnpm built-in)
 pnpm dev                          # API on 127.0.0.1:3001 and web on 127.0.0.1:3000 (dev:api / dev:web for one)
 pnpm test                         # offline API tests (vitest)
 pnpm typecheck                    # tsc --noEmit in both apps
