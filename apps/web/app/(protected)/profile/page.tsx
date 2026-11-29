@@ -1,8 +1,7 @@
 'use client'
 import React from 'react';
-import { Mail, Calendar, AlertCircle, PlayCircle, Flame } from 'lucide-react';
+import { Mail, Calendar, AlertCircle, PlayCircle, Flame, Github } from 'lucide-react';
 import { IconUser } from '@tabler/icons-react';
-import ContactForm from './components/ContactForm';
 import { formatDate } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { fetchUserProfile } from './apiCalls';
@@ -114,9 +113,22 @@ export default function ProfileComponent() {
                     </div>
                 </div>
 
-                {/* Contact Form Section */}
-                <div className="mt-8 sm:mt-12">
-                    <ContactForm />
+                {/* Feedback */}
+                <div className="mt-8 sm:mt-12 p-4 sm:p-6 md:p-8">
+                    <p className="flex items-center gap-2 text-xs sm:text-sm text-gray-600">
+                        <Github className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                        <span>
+                            Found a bug or have an idea?{' '}
+                            <a
+                                href="https://github.com/Azhar-khann/notetube/issues"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-medium text-orange-600 hover:underline"
+                            >
+                                Open an issue on GitHub
+                            </a>
+                        </span>
+                    </p>
                 </div>
             </div>
         </div>
