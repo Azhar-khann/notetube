@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import { Noto_Serif } from 'next/font/google';
 import "./globals.css";
 import ReactQueryProvider from "./reactQueryProvider";
-import { Analytics } from '@vercel/analytics/next';
 import Script from 'next/script'; 
 
 const geistSans = localFont({
@@ -79,22 +78,8 @@ export default function RootLayout({
       >
           <ReactQueryProvider>
           {children}
-          <Analytics debug={false}/>
           </ReactQueryProvider>
           
-          {/* Microsoft Clarity */}
-          <Script
-            id="clarity-script"
-            strategy="afterInteractive"
-          >
-            {`
-              (function(c,l,a,r,i,t,y){
-                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-              })(window, document, "clarity", "script", "sf6a11u7yz");
-            `}
-          </Script>
           <Script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js" strategy="afterInteractive" />
           <Script src="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/copy-tex.js" strategy="afterInteractive" />
           
