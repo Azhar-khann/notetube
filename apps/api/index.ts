@@ -73,16 +73,18 @@ app.use('/generation-tasks', generationTasksRouter);
 
 
 
-const port = process.env.PORT || 3001;
+const port = Number(process.env.PORT) || 3001;
+// There is no authentication, so listen on localhost only unless HOST says otherwise.
+const host = process.env.HOST || '127.0.0.1';
 
 async function start() {
     const user = await getLocalUser();
     logger.info(`Local user: ${user.id}`);
 
-    app.listen(port, async () => {
+    app.listen(port, host, async () => {
         const cleaned = await cleanupOrphanedTasks();
         if (cleaned > 0) logger.info(`Cleaned up ${cleaned} orphaned processing tasks`);
-        logger.info(`Server is running on port ${port}...`);
+        logger.info(`Server is running on http://${host}:${port}`);
     });
 }
 
