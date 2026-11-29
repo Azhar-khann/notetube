@@ -11,6 +11,16 @@ import { getUserVideoCount } from './db';
  */
 const MAX_VIDEOS_PER_USER = Number(process.env.MAX_VIDEOS_PER_USER) || 0;
 
+/** The configured cap, or null when there is none. */
+export const videoLimit = (): number | null => MAX_VIDEOS_PER_USER || null;
+
+/** How many more videos this user may add (Infinity when there is no cap). */
+export async function getRemainingVideoSlots(userId: string): Promise<number> {
+  if (!MAX_VIDEOS_PER_USER) return Infinity;
+  const count = await getUserVideoCount(userId);
+  return Math.max(0, MAX_VIDEOS_PER_USER - count);
+}
+
 export async function enforceVideoCap(
   req: AuthRequest,
   res: Response,

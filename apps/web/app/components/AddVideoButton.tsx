@@ -280,12 +280,26 @@ export default function AddVideoButton({ variant = 'icon', className, collection
         if (!completedVideoTask?.result || !isActivelyProcessingRef.current) return;
         isActivelyProcessingRef.current = false;
 
-        const { videoId, collectionId } = completedVideoTask.result as { videoId: string; collectionId: string };
+        const { videoId, collectionId, videosAdded, skippedByLimit, videoLimit } = completedVideoTask.result as {
+            videoId: string;
+            collectionId: string;
+            // Playlist imports only
+            videosAdded?: number;
+            skippedByLimit?: number;
+            videoLimit?: number | null;
+        };
         setCurrentStepId(null);
         queryClient.invalidateQueries({ queryKey: ['categories'] });
         queryClient.invalidateQueries({ queryKey: ['user'] });
         queryClient.invalidateQueries({ queryKey: ['collection-videos', collectionId] });
-        toast({ title: "Success", description: "Video added successfully. Redirecting..." });
+        if (skippedByLimit) {
+            toast({
+                title: "Playlist added",
+                description: `Added ${videosAdded} videos. ${skippedByLimit} ${skippedByLimit === 1 ? 'was' : 'were'} skipped because this instance allows up to ${videoLimit} videos per user.`,
+            });
+        } else {
+            toast({ title: "Success", description: "Video added successfully. Redirecting..." });
+        }
 
         // Reset form
         setVideoLink('');

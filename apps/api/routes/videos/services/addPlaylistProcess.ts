@@ -13,6 +13,7 @@ import {
   updateCollectionActivity
 } from '../db';
 import { updateTaskStep, completeTask } from '../../generation-tasks/db';
+import { getRemainingVideoSlots, videoLimit } from '../middleware';
 import logger from '../../../lib/logger';
 
 const MAX_DURATION_SECONDS = 4 * 60 * 60;
@@ -46,6 +47,17 @@ export async function addPlaylistProcess(
     throw new Error('All videos in this playlist exceed the 4-hour limit');
   }
 
+  // Stay within MAX_VIDEOS_PER_USER: add only as many videos as fit
+  const slots = await getRemainingVideoSlots(userId);
+  if (slots === 0) {
+    throw new Error(`Video limit reached: this instance allows up to ${videoLimit()} videos per user.`);
+  }
+  const videosToAdd = validVideos.slice(0, slots);
+  const skippedByLimit = validVideos.length - videosToAdd.length;
+  if (skippedByLimit > 0) {
+    logger.info(`[addPlaylistProcess] Adding ${videosToAdd.length} of ${validVideos.length} videos (MAX_VIDEOS_PER_USER=${videoLimit()})`);
+  }
+
   // 3. Determine collection
   await updateTaskStep(taskId, 'creating_collection');
   let finalCollectionId: string;
@@ -71,7 +83,7 @@ export async function addPlaylistProcess(
   let pendingCount = 0;
   let skippedCount = 0;
 
-  const firstVideo = validVideos[0];
+  const firstVideo = videosToAdd[0];
   logger.info(`[addPlaylistProcess] Processing first video: ${firstVideo.videoId}`);
   const videoDetails = await fetchVideoDetails(firstVideo.videoId);
   const breakdown = await generateVideoBreakdown(
@@ -89,10 +101,10 @@ export async function addPlaylistProcess(
 
   // 5. Add remaining videos without breakdown
   await updateTaskStep(taskId, 'adding_remaining_videos');
-  logger.info(`[addPlaylistProcess] Adding ${validVideos.length - 1} remaining videos`);
+  logger.info(`[addPlaylistProcess] Adding ${videosToAdd.length - 1} remaining videos`);
 
-  for (let i = 1; i < validVideos.length; i++) {
-    const video = validVideos[i];
+  for (let i = 1; i < videosToAdd.length; i++) {
+    const video = videosToAdd[i];
     try {
       await createVideoWithoutBreakdown(
         userId, finalCollectionId, video.videoId, video.title, video.duration
@@ -120,7 +132,9 @@ export async function addPlaylistProcess(
     videosAdded: processedCount + pendingCount,
     processedImmediately: processedCount,
     pendingProcessing: pendingCount,
-    skipped: skippedCount
+    skipped: skippedCount,
+    skippedByLimit,
+    videoLimit: videoLimit()
   });
 
   logger.info(`[addPlaylistProcess] Completed successfully`);
