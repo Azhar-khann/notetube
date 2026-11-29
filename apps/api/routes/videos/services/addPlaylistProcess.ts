@@ -16,8 +16,6 @@ import { updateTaskStep, completeTask } from '../../generation-tasks/db';
 import { getRemainingVideoSlots, videoLimit } from '../middleware';
 import logger from '../../../lib/logger';
 
-const MAX_DURATION_SECONDS = 4 * 60 * 60;
-
 /**
  * Process a new playlist addition in the background.
  * Extracted from POST /add-playlist for fire-and-forget execution.
@@ -41,21 +39,16 @@ export async function addPlaylistProcess(
     throw new Error('This playlist has no videos');
   }
 
-  // 2. Filter valid videos by duration
-  const validVideos = playlistData.videos.filter(v => v.duration <= MAX_DURATION_SECONDS);
-  if (validVideos.length === 0) {
-    throw new Error('All videos in this playlist exceed the 4-hour limit');
-  }
-
-  // Stay within MAX_VIDEOS_PER_USER: add only as many videos as fit
+  // 2. Stay within MAX_VIDEOS_PER_USER: add only as many videos as fit
+  // (no length limit: videos longer than 2 hours are broken down in 2-hour chunks)
   const slots = await getRemainingVideoSlots(userId);
   if (slots === 0) {
     throw new Error(`Video limit reached: this instance allows up to ${videoLimit()} videos per user.`);
   }
-  const videosToAdd = validVideos.slice(0, slots);
-  const skippedByLimit = validVideos.length - videosToAdd.length;
+  const videosToAdd = playlistData.videos.slice(0, slots);
+  const skippedByLimit = playlistData.videos.length - videosToAdd.length;
   if (skippedByLimit > 0) {
-    logger.info(`[addPlaylistProcess] Adding ${videosToAdd.length} of ${validVideos.length} videos (MAX_VIDEOS_PER_USER=${videoLimit()})`);
+    logger.info(`[addPlaylistProcess] Adding ${videosToAdd.length} of ${playlistData.videos.length} videos (MAX_VIDEOS_PER_USER=${videoLimit()})`);
   }
 
   // 3. Determine collection

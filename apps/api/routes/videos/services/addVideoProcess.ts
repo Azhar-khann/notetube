@@ -15,8 +15,6 @@ import {
 import { updateTaskStep, completeTask } from '../../generation-tasks/db';
 import logger from '../../../lib/logger';
 
-const MAX_DURATION_SECONDS = 4 * 60 * 60;
-
 /**
  * Process a new video addition in the background.
  * Extracted from POST /add-video for fire-and-forget execution.
@@ -37,29 +35,24 @@ export async function addVideoProcess(
   const videoDetails = await fetchVideoDetails(youtubeVideoId);
   logger.info(`[addVideoProcess] Fetched video details`);
 
-  // 2. Validate duration
-  if (videoDetails.duration > MAX_DURATION_SECONDS) {
-    throw new Error('Videos longer than 4 hours are not supported. Please choose a shorter video.');
-  }
-
-  // 3. Generate AI breakdown
+  // 2. Generate AI breakdown (videos longer than 2 hours are processed in 2-hour chunks)
   await updateTaskStep(taskId, 'generating_breakdown');
   const breakdown = await generateVideoBreakdown(
     videoDetails.transcript, videoDetails.title, videoDetails.duration
   );
   logger.info(`[addVideoProcess] Generated breakdown`);
 
-  // 4. Generate simplified chapters
+  // 3. Generate simplified chapters
   await updateTaskStep(taskId, 'generating_chapters');
   const topics = await generateSimplifiedChapters(breakdown.topics);
   logger.info(`[addVideoProcess] Generated chapters`);
 
-  // 5. Generate video description
+  // 4. Generate video description
   await updateTaskStep(taskId, 'generating_description');
   const description = await generateVideoDescription(breakdown.overallSummary);
   logger.info(`[addVideoProcess] Generated description`);
 
-  // 6. Determine collection
+  // 5. Determine collection
   await updateTaskStep(taskId, 'creating_collection');
   let finalCollectionId: string;
 
@@ -78,7 +71,7 @@ export async function addVideoProcess(
     );
   }
 
-  // 7. Save to database
+  // 6. Save to database
   await updateTaskStep(taskId, 'saving');
   const videoId = await createVideo(
     userId, finalCollectionId, youtubeVideoId,
@@ -91,7 +84,7 @@ export async function addVideoProcess(
     triggerSubjectRecalculation(finalCollectionId);
   }
 
-  // 8. Complete task with result
+  // 7. Complete task with result
   await completeTask(taskId, { videoId, collectionId: finalCollectionId });
   logger.info(`[addVideoProcess] Completed successfully. videoId: ${videoId}`);
 }

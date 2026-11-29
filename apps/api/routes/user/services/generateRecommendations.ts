@@ -76,11 +76,10 @@ Based on this learning history, I need you to:
 
 REQUIREMENTS:
 1. DIVERSITY: Include mix of advanced topics (in subjects they're studying), complementary subjects (new areas), and specific skills
-2. VIDEO DURATION: For single videos (not playlists), only recommend videos that are 4 hours or less. Discard any video longer than 4 hours.
-3. REAL LINKS: Use web search to find actual, currently available YouTube videos/playlists for each recommendation
-4. RELEVANCE: Ensure recommendations build on or complement their existing knowledge
-5. SPECIFICITY: Be specific (e.g., "Python Decorators and Metaprogramming" not "Learn Python")
-6. MATCH PERCENTAGE: Assign a realistic match percentage based on relevance to their current learning
+2. REAL LINKS: Use web search to find actual, currently available YouTube videos/playlists for each recommendation
+3. RELEVANCE: Ensure recommendations build on or complement their existing knowledge
+4. SPECIFICITY: Be specific (e.g., "Python Decorators and Metaprogramming" not "Learn Python")
+5. MATCH PERCENTAGE: Assign a realistic match percentage based on relevance to their current learning
 
 Return ONLY the JSON object, no additional text.`;
 }

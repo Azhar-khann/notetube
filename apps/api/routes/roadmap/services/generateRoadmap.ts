@@ -25,7 +25,6 @@ CRITICAL REQUIREMENTS:
 **YouTube Resource Recommendations:**
 - For EACH topic, recommend 1-6 high-quality YouTube resources
 - ALWAYS GIVE PREFERENCE TO PLAYLISTS OVER SINGLE VIDEOS
-- NO SINGLE VIDEO RESOURCE ABOVE 4 HOURS
 - if two resources of different type cover the same content, choose the playlist
 - Make sure no two resources in the same topic cover the same content
 
@@ -82,7 +81,6 @@ OUTPUT FORMAT (JSON only, no markdown):
 
 ⚠️ CRITICAL ACCURACY CHECKLIST:
 □ Resources actually exist on YouTube
-□ Single video resources are under 4 hours
 □ Each resource genuinely covers what its title and overview claims
 □ No two resources that cover the same content in a topic
 □ Resource is from the stated channel.

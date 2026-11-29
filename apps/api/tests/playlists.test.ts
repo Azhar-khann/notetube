@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
-import { generationTasks } from '../db/schema';
+import { generationTasks, videos } from '../db/schema';
 import { attachLocalUser, getLocalUser } from '../middleware/auth';
 import videosRouter from '../routes/videos/route';
 import { createVideoCollection, createVideoWithoutBreakdown, getOrCreateUncategorisedCategory, getUserVideoCount } from '../routes/videos/db';
@@ -90,7 +90,8 @@ describe('addPlaylistProcess with MAX_VIDEOS_PER_USER=3', () => {
       description: '',
       channel: 'C',
       videoCount: 5,
-      videos: [1, 2, 3, 4, 5].map((n) => ({ videoId: `playlist00${n}`, title: `Video ${n}`, duration: 120 })),
+      // Video 2 is 5 hours long: there is no length limit, long videos are chunked.
+      videos: [1, 2, 3, 4, 5].map((n) => ({ videoId: `playlist00${n}`, title: `Video ${n}`, duration: n === 2 ? 5 * 3600 : 120 })),
     });
     vi.mocked(fetchVideoDetails).mockResolvedValue({
       title: 'Video 1',
@@ -107,6 +108,8 @@ describe('addPlaylistProcess with MAX_VIDEOS_PER_USER=3', () => {
     const [task] = await db.select().from(generationTasks).where(eq(generationTasks.id, taskId));
     expect(task.status).toBe('completed');
     expect(task.result).toMatchObject({ videosAdded: 2, skippedByLimit: 3, videoLimit: 3 });
+    const added = await db.select({ id: videos.youtubeVideoId }).from(videos).where(eq(videos.userId, user.id));
+    expect(added.map((v) => v.id).sort()).toEqual(['existing000', 'playlist001', 'playlist002']);
   });
 
   it('refuses the playlist when the cap is already reached', async () => {
