@@ -1,0 +1,40 @@
+name: CI
+
+# Typecheck, unit tests and the web build. Needs no secrets: the API tests are
+# offline (fake OpenAI endpoint, in-process Postgres), and the evals and smoke
+# test, which call real APIs, never run here.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # pnpm version comes from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Build the web app
+        run: pnpm --filter @notetube/web build
+        env:
+          # Public URLs baked into the client bundle; not secrets.
+          NEXT_PUBLIC_BACKEND_URL: http://localhost:3001
+          NEXT_PUBLIC_APP_URL: http://localhost:3000

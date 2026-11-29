@@ -50,6 +50,10 @@ pnpm eval [--videos 1,4] [--budget 5]   # REAL OpenAI calls (cached); writes app
 
 `GET http://localhost:3001/home` returns "Hello World" when the API is up.
 
+CI (`.github/workflows/ci.yml`) runs install, typecheck, the offline tests and the web
+build on every push and pull request. It has no secrets; the evals and smoke test never
+run there.
+
 ## Evals
 
 - `apps/api/evals/` measures quality (deterministic checks + an LLM judge), cost and
