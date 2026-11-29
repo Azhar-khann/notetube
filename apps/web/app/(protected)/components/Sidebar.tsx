@@ -2,8 +2,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Target, User as UserIcon, LogOut, Home, BookOpen, Book, Menu, X, Loader2, Map } from 'lucide-react';
-import { useClerk, useAuth } from '@clerk/nextjs';
+import { Bell, Target, User as UserIcon, Home, BookOpen, Book, Menu, X, Map } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchUser } from '@/app/(protected)/library/apiCalls';
 import { User } from '@/app/types';
@@ -20,33 +19,22 @@ interface Notification {
 export function Sidebar_customized() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const { signOut } = useClerk();
-  const { getToken } = useAuth();
 
   // Fetch user data
   const { data: userData, isLoading: isLoadingUser } = useQuery<User>({
     queryKey: ['userData'],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchUser(token);
-    },
+    queryFn: () => fetchUser(),
   });
 
   // Fetch notifications to get unread count
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ['notifications'],
     queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      
       const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
       const res = await fetch(`${baseUrl}/notifications`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
         },
       });
 
@@ -66,17 +54,6 @@ export function Sidebar_customized() {
   const displayName = userData 
     ? `${userData.firstName} ${userData.lastName}`.trim() || 'User'
     : 'User';
-  
-  const handleLogout = async () => {
-    setIsLoggingOut(true);
-    try {
-      await signOut({ redirectUrl: '/' });
-    } catch (error) {
-      console.error('Logout failed:', error);
-      setIsLoggingOut(false);
-    }
-    setIsMobileMenuOpen(false);
-  };
 
   const menuItems = [
     {
@@ -113,11 +90,6 @@ export function Sidebar_customized() {
       icon: BookOpen,
       disabled: true,
     },
-    {
-      href: '/logout',
-      label: 'Logout',
-      icon: LogOut,
-    }
   ];
 
   const SidebarContent = () => (
@@ -217,7 +189,6 @@ export function Sidebar_customized() {
           {profileItems.map((item) => {
             const isActive = pathname === item.href;
             const isDisabled = item.disabled;
-            const isLogout = item.label === 'Logout';
 
             return (
               <li key={item.href}>
@@ -233,21 +204,6 @@ export function Sidebar_customized() {
                       Soon
                     </span>
                   </div>
-                ) : isLogout ? (
-                  <button
-                    onClick={handleLogout}
-                    disabled={isLoggingOut}
-                    className={`flex items-center px-4 md:px-5 py-2 md:py-2.5 rounded-full text-sm md:text-base no-underline cursor-pointer transition-all duration-0 hover:bg-[#ffeabc] hover:text-slate-700 bg-transparent text-gray-500 w-full text-left ${
-                      isLoggingOut ? 'opacity-50 cursor-not-allowed' : ''
-                    }`}
-                  >
-                    {isLoggingOut ? (
-                      <Loader2 size={17} className="mr-2 md:mr-3 animate-spin" />
-                    ) : (
-                      <item.icon size={17} fill="white" strokeWidth={2.5} className="mr-2 md:mr-3" />
-                    )}
-                    <span>{isLoggingOut ? 'Logging out...' : item.label}</span>
-                  </button>
                 ) : (
                   <Link
                     href={item.href}

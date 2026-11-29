@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { Plus } from 'lucide-react';
 import { addPlaylist, addVideo, fetchCategories } from '../library/apiCalls';
 import { Category, Collection } from '../library/types';
@@ -16,7 +15,6 @@ interface AddContentProps {
 export default function AddContent({ contentType, link, className }: AddContentProps) {
     const queryClient = useQueryClient();
     const { toast } = useToast();
-    const { getToken } = useAuth();
     const [showDropdown, setShowDropdown] = useState(false);
     const [, setSelectedId] = useState('');
     const [categories, setCategories] = useState<Category[]>([]);
@@ -39,9 +37,7 @@ export default function AddContent({ contentType, link, className }: AddContentP
                             setCollections(allCollections);
                         }
                     } else {
-                        const token = await getToken();
-                        if (!token) throw new Error('No authentication token');
-                        const fetchedCategories = await fetchCategories(token);
+                        const fetchedCategories = await fetchCategories();
                         setCategories(fetchedCategories);
                         queryClient.setQueryData(['categories'], fetchedCategories);
                         
@@ -63,21 +59,18 @@ export default function AddContent({ contentType, link, className }: AddContentP
         };
 
         loadData();
-    }, [showDropdown, categories.length, collections.length, queryClient, toast, contentType, getToken]);
+    }, [showDropdown, categories.length, collections.length, queryClient, toast, contentType]);
 
     // Add content mutation
     const addContentMutation = useMutation({
         mutationFn: async (id: string) => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            
             if (contentType === 'playlist') {
-                return addPlaylist(token, {
+                return addPlaylist({
                     youtubePlaylistLink: link,
                     categoryId: id,
                 });
             } else {
-                return addVideo(token, {
+                return addVideo({
                     youtubeVideoLink: link,
                     collectionId: id,
                 });

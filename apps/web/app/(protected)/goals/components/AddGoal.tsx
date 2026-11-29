@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { X, Plus, Play, CirclePlus } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import DatePicker from './DatePicker';
 import ColorPicker from './ColorPicker';
 import VideoSelector from './VideoSelector';
@@ -25,26 +24,17 @@ export default function AddGoal({ onClose }: AddGoalProps) {
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
 
   // Fetch categories with videos
   const { data: categories = [] } = useQuery({
     queryKey: ['categories-with-videos'],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchCategoriesWithVideos(token);
-    },
+    queryFn: () => fetchCategoriesWithVideos(),
     staleTime: 1000 * 60 * 10,
   });
 
   // Add goal mutation
   const addGoalMutation = useMutation({
-    mutationFn: async (data: GoalFormData) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return addGoal(token, data);
-    },
+    mutationFn: (data: GoalFormData) => addGoal(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
       toast({

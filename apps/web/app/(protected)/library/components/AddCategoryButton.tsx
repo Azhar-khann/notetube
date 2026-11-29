@@ -1,7 +1,6 @@
 'use client'
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { FolderPlus, X, CirclePlus } from 'lucide-react';
 import { addCategory } from '../apiCalls';
 import { CategoryFormData } from '../types';
@@ -20,7 +19,6 @@ const COLOR_OPTIONS = [
 export default function AddCategoryButton() {
     const queryClient = useQueryClient();
     const { toast } = useToast();
-    const { getToken } = useAuth();
     const [showModal, setShowModal] = useState(false);
     const [newCategoryForm, setNewCategoryForm] = useState<CategoryFormData>({
         name: '',
@@ -35,11 +33,7 @@ export default function AddCategoryButton() {
 
     // Add category mutation
     const addCategoryMutation = useMutation({
-        mutationFn: async (data: CategoryFormData) => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return addCategory(token, data);
-        },
+        mutationFn: (data: CategoryFormData) => addCategory(data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['categories'] });
             toast({

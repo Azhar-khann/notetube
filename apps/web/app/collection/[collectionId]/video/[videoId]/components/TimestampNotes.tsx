@@ -3,7 +3,6 @@ import { IconNote, IconClock, IconTrash, IconEdit } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { fetchTimestampNotes, createTimestampNote, updateTimestampNote, deleteTimestampNote } from '../apiCalls';
 import { TimestampNote } from '../types';
 import { useToast } from '@/app/external/hooks/use-toast';
@@ -22,7 +21,6 @@ interface TimestampNotesProps {
 export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, onSeekTo, currentVideoTime }: TimestampNotesProps) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
   const [newNote, setNewNote] = useState('');
   const [editingNote, setEditingNote] = useState<string | null>(null);
   const [editNoteText, setEditNoteText] = useState('');
@@ -31,20 +29,12 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
   // Fetch timestamp notes
   const { data: timestampNotes = [], isLoading } = useQuery<TimestampNote[]>({
     queryKey: ['timestampNotes', videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchTimestampNotes(token, videoId);
-    },
+    queryFn: () => fetchTimestampNotes(videoId),
   });
 
   // Create timestamp note mutation
   const createNoteMutation = useMutation({
-    mutationFn: async (data: { videoId: string; timestamp: number; note: string }) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return createTimestampNote(token, data);
-    },
+    mutationFn: (data: { videoId: string; timestamp: number; note: string }) => createTimestampNote(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['timestampNotes', videoId] });
       toast({
@@ -65,11 +55,7 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
 
   // Update timestamp note mutation
   const updateNoteMutation = useMutation({
-    mutationFn: async ({ noteId, data }: { noteId: string; data: { note: string } }) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return updateTimestampNote(token, noteId, data);
-    },
+    mutationFn: ({ noteId, data }: { noteId: string; data: { note: string } }) => updateTimestampNote(noteId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['timestampNotes', videoId] });
       toast({
@@ -90,11 +76,7 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
 
   // Delete timestamp note mutation
   const deleteNoteMutation = useMutation({
-    mutationFn: async (noteId: string) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return deleteTimestampNote(token, noteId);
-    },
+    mutationFn: (noteId: string) => deleteTimestampNote(noteId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['timestampNotes', videoId] });
       toast({

@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { ArrowUpDown } from 'lucide-react';
 import ReorderCategoriesModal from './ReorderCategoriesModal';
 import { fetchCategories, reorderCategories } from '../apiCalls';
@@ -13,29 +12,20 @@ interface ReorderCategoriesButtonProps {
 }
 
 export default function ReorderCategoriesButton({ initialCategories }: ReorderCategoriesButtonProps) {
-  const { getToken } = useAuth();
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
 
   // Use same query key as CategoryCollectionsWrapper to share cache
   const { data: categories = initialCategories } = useQuery({
     queryKey: ['categories'],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchCategories(token);
-    },
+    queryFn: () => fetchCategories(),
     initialData: initialCategories,
     staleTime: 1000 * 60 * 5,
   });
 
   // Reorder mutation
   const reorderMutation = useMutation({
-    mutationFn: async (positions: { id: string; position: number }[]) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return reorderCategories(token, positions);
-    },
+    mutationFn: (positions: { id: string; position: number }[]) => reorderCategories(positions),
     onMutate: async (newPositions) => {
       await queryClient.cancelQueries({ queryKey: ['categories'] });
       const previousCategories = queryClient.getQueryData(['categories']);

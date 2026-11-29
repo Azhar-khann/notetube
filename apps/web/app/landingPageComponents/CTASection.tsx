@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { SignUpButton } from '@clerk/nextjs';
+import Link from "next/link";
 import { COLORS } from "./constants";
 import { AnimatedSection } from "./AnimatedSection";
 
@@ -14,12 +14,10 @@ export function CTASection() {
           <p className="text-stone-500/75 mb-6 max-w-lg mx-auto">
             Join learners transforming YouTube from a distraction into their most powerful learning tool.
           </p>
-          <SignUpButton forceRedirectUrl={'/dashboard'}>
-            <button className="inline-flex items-center justify-center gap-2 text-white px-6 py-3 rounded-3xl text-sm" style={{ backgroundColor: COLORS.button }}>
-              Get started
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </SignUpButton>
+          <Link href="/dashboard" className="inline-flex items-center justify-center gap-2 text-white px-6 py-3 rounded-3xl text-sm" style={{ backgroundColor: COLORS.button }}>
+            Open Notetube
+            <ArrowRight className="w-4 h-4" />
+          </Link>
           <p className="text-stone-500 text-sm mt-4">Free and open source.</p>
         </div>
       </div>

@@ -6,7 +6,6 @@ import { addCollection } from '../apiCalls';
 import { CollectionFormData } from '../types';
 import { CirclePlus } from 'lucide-react';
 import { useToast } from '@/app/external/hooks/use-toast';
-import { useAuth } from '@clerk/nextjs';
 
 interface AddCollectionModalProps {
     isOpen: boolean;
@@ -17,7 +16,6 @@ interface AddCollectionModalProps {
 export default function AddCollectionButton({ isOpen, onClose, categoryId }: AddCollectionModalProps) {
     const queryClient = useQueryClient();
     const { toast } = useToast();
-    const { getToken } = useAuth();
     const [newCollectionForm, setNewCollectionForm] = useState<CollectionFormData>({
         title: '',
         description: '',
@@ -30,11 +28,7 @@ export default function AddCollectionButton({ isOpen, onClose, categoryId }: Add
 
     // Add collection mutation
     const addCollectionMutation = useMutation({
-        mutationFn: async ({ categoryId, data }: { categoryId: string; data: CollectionFormData }) => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return addCollection(token, categoryId, data);
-        },
+        mutationFn: ({ categoryId, data }: { categoryId: string; data: CollectionFormData }) => addCollection(categoryId, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['categories'] });
             toast({

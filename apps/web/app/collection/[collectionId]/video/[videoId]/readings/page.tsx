@@ -4,7 +4,6 @@ import React from 'react';
 import { Clock } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs'; // or your auth provider
 import { fetchReadings, updateReadingStatus } from './apiCalls';
 import { Reading } from './types';
 import { useToast } from '@/app/external/hooks/use-toast';
@@ -15,23 +14,16 @@ import GenerateReadings from './components/GenerateReadings';
 export default function ReadingsPage({ params }: { params: { collectionId: string; videoId: string } }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
 
   // Fetch readings data
   const { data: readingsData, isLoading } = useQuery({
     queryKey: ['readings', params.videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      return fetchReadings(params.videoId, token || '');
-    },
+    queryFn: () => fetchReadings(params.videoId),
   });
 
   // Mutation for updating reading status with optimistic updates
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ readingId, completed }: { readingId: number; completed: boolean }) => {
-      const token = await getToken();
-      return updateReadingStatus(params.videoId, readingId, completed, token || '');
-    },
+    mutationFn: ({ readingId, completed }: { readingId: number; completed: boolean }) => updateReadingStatus(params.videoId, readingId, completed),
     onMutate: async ({ readingId, completed }) => {
       // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey: ['readings', params.videoId] });

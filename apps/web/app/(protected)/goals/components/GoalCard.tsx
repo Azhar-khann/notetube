@@ -3,7 +3,6 @@
 import { Calendar, Play, Clock, MoreHorizontal, Trash2, ExternalLink, Hourglass } from 'lucide-react';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { Goal } from '../types';
 import { deleteGoal } from '../apiCalls';
 import { useToast } from '@/app/external/hooks/use-toast';
@@ -46,16 +45,11 @@ export default function GoalCard({ goal, onExpand }: GoalCardProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
   const daysInfo = getDaysRemaining(goal.targetDate);
 
   // Delete mutation
   const deleteMutation = useMutation({
-    mutationFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return deleteGoal(token, goal.id);
-    },
+    mutationFn: () => deleteGoal(goal.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
       toast({

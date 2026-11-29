@@ -1,5 +1,4 @@
 import { BookOpen, PlayCircle, Trophy, Clock, Target } from "lucide-react";
-import { auth } from '@clerk/nextjs/server';
 import { fetchUserStats } from "../apiCalls";
 
 const icons = [
@@ -12,14 +11,7 @@ const icons = [
 ];
 
 export default async function StatsCard() {
-  const { getToken } = await auth();
-  const token = await getToken();
-
-  if (!token) {
-    throw new Error('Unauthorized - no auth token');
-  }
-
-  const stats = await fetchUserStats(token);
+  const stats = await fetchUserStats();
 
   return (
     <>

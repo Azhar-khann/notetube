@@ -3,21 +3,16 @@ import SearchModal from './components/SearchModal';
 import AddCategoryButton from './components/AddCategoryButton';
 import ReorderCategoriesButton from './components/ReorderCategoriesButton';
 import AddVideoButton from '../../components/AddVideoButton';
-import { auth } from '@clerk/nextjs/server';
 import { fetchCategories } from './apiCalls';
 import { Category } from './types';
 import { Library } from 'lucide-react';
 
 export default async function LearningsPage() {
-    // Get auth token from Clerk on the server
-    const { getToken } = await auth();
-    const token = await getToken();
-    
     // Fetch initial categories
     let initialCategories: Category[] = [];
     
     try {
-        initialCategories = await fetchCategories(token!);
+        initialCategories = await fetchCategories();
     } catch (error) {
         console.error('Failed to fetch categories:', error);
     }

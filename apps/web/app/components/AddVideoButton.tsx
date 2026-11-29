@@ -10,7 +10,6 @@ import { User } from '@/app/types';
 import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { useToast } from '@/app/external/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@clerk/nextjs';
 
 
 type ContentType = 'video' | 'playlist';
@@ -49,7 +48,6 @@ interface AddVideoButtonProps {
 export default function AddVideoButton({ variant = 'icon', className, collectionId, expanded }: AddVideoButtonProps) {
     const queryClient = useQueryClient();
     const { toast } = useToast();
-    const { getToken } = useAuth();
     const router = useRouter();
     const [showModal, setShowModal] = useState(false);
     const [showDropdown, setShowDropdown] = useState(false);
@@ -106,11 +104,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     // Fetch user data - REQUIRED
     const { data: user, isLoading: isUserLoading, error: userError } = useQuery<User>({
         queryKey: ['user'],
-        queryFn: async () => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return fetchUser(token);
-        },
+        queryFn: () => fetchUser(),
         retry: 3,
         staleTime: 5 * 60 * 1000,
     });
@@ -118,11 +112,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     // Fetch categories
     const { data: categories = [] } = useQuery<Category[]>({
         queryKey: ['categories'],
-        queryFn: async () => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return fetchCategories(token);
-        },
+        queryFn: () => fetchCategories(),
         staleTime: 5 * 60 * 1000,
     });
 
@@ -138,11 +128,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
 
     // Add video mutation
     const addVideoMutation = useMutation({
-        mutationFn: async (data: AddVideoFormData) => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return addVideo(token, data);
-        },
+        mutationFn: (data: AddVideoFormData) => addVideo(data),
         onSuccess: () => {
             isActivelyProcessingRef.current = true;
             setCurrentStepId('fetching_details');
@@ -160,11 +146,7 @@ export default function AddVideoButton({ variant = 'icon', className, collection
 
     // Add playlist mutation
     const addPlaylistMutation = useMutation({
-        mutationFn: async (data: AddPlaylistFormData) => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return addPlaylist(token, data);
-        },
+        mutationFn: (data: AddPlaylistFormData) => addPlaylist(data),
         onSuccess: () => {
             isActivelyProcessingRef.current = true;
             setCurrentStepId('fetching_playlist');
@@ -276,11 +258,9 @@ export default function AddVideoButton({ variant = 'icon', className, collection
     const { data: activeTasks } = useQuery({
         queryKey: ['generation-tasks', 'add_video'],
         queryFn: async () => {
-            const token = await getToken();
-            if (!token) return { tasks: [] };
             const [videoTasks, playlistTasks] = await Promise.all([
-                fetchActiveTasks(token, 'add_video'),
-                fetchActiveTasks(token, 'add_playlist'),
+                fetchActiveTasks('add_video'),
+                fetchActiveTasks('add_playlist'),
             ]);
             return { tasks: [...(videoTasks.tasks || []), ...(playlistTasks.tasks || [])] };
         },

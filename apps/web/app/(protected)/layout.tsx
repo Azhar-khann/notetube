@@ -3,6 +3,9 @@ import  Sidebar  from "./components/Sidebar";
 import { cn } from "@/lib/utils";
 import { Toaster } from "../external/components/toaster";
 
+// Pages here fetch the user's data on the server: render them per request, never at build time.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   robots: {
     index: false,

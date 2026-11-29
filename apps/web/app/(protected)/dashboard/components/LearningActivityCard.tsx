@@ -1,7 +1,6 @@
 'use client'
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { fetchWeeklyLearningActivity } from '../apiCalls';
 import { WeeklyVideoData } from '../types';
 import { CardLoading } from '@/app/components/CardLoading';
@@ -61,15 +60,9 @@ const CustomDot: React.FC<CustomDotProps> = ({ cx, cy, payload }) => {
 };
 
 export default function LearningActivityCard() {
-  const { getToken } = useAuth();
-  
   const { data: weeklyData = [], isLoading } = useQuery<WeeklyVideoData[]>({
     queryKey: ['weeklyLearningActivity'],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchWeeklyLearningActivity(token);
-    },
+    queryFn: () => fetchWeeklyLearningActivity(),
   });
 
   if (isLoading) {

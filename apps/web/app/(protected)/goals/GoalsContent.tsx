@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { Target, CirclePlus } from 'lucide-react';
 import GoalsRadialChart from './components/GoalsRadialChart';
 import GoalCard from './components/GoalCard';
@@ -17,8 +16,6 @@ interface GoalsContentProps {
 }
 
 export default function GoalsContent({ initialGoals }: GoalsContentProps) {
-  const { getToken } = useAuth();
-
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
   const [isAddGoalOpen, setIsAddGoalOpen] = useState(false);
 
@@ -28,11 +25,7 @@ export default function GoalsContent({ initialGoals }: GoalsContentProps) {
     error,
   } = useQuery({
     queryKey: ['goals'],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchGoals(token);
-    },
+    queryFn: () => fetchGoals(),
     initialData: initialGoals.length > 0 ? initialGoals : undefined,
     staleTime: 1000 * 60 * 5,
   });

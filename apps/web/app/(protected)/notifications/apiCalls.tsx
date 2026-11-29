@@ -3,13 +3,12 @@ import { Notification } from './types';
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 // Fetch all notifications for the user
-export async function fetchNotifications(token: string): Promise<Notification[]> {
+export async function fetchNotifications(): Promise<Notification[]> {
   
   const res = await fetch(`${baseUrl}/notifications`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -22,13 +21,12 @@ export async function fetchNotifications(token: string): Promise<Notification[]>
 }
 
 // Mark a single notification as read
-export async function markNotificationAsRead(token: string, notificationId: string): Promise<void> {
+export async function markNotificationAsRead(notificationId: string): Promise<void> {
   
   const res = await fetch(`${baseUrl}/notifications/${notificationId}/read`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -47,13 +45,12 @@ export async function markNotificationAsRead(token: string, notificationId: stri
 }
 
 // Mark all notifications as read
-export async function markAllNotificationsAsRead(token: string): Promise<void> {
+export async function markAllNotificationsAsRead(): Promise<void> {
   
   const res = await fetch(`${baseUrl}/notifications/read-all`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {

@@ -21,16 +21,13 @@ export interface ActiveTasksResponse {
  * Used for polling to detect in-progress or recently completed tasks
  */
 export async function fetchActiveTasks(
-  token: string,
   type: string,
   videoId?: string
 ): Promise<ActiveTasksResponse> {
   const params = new URLSearchParams({ type });
   if (videoId) params.set('videoId', videoId);
 
-  const res = await fetch(`${baseUrl}/generation-tasks/active?${params}`, {
-    headers: { "Authorization": `Bearer ${token}` },
-  });
+  const res = await fetch(`${baseUrl}/generation-tasks/active?${params}`);
 
   if (!res.ok) return { tasks: [] };
   return res.json();

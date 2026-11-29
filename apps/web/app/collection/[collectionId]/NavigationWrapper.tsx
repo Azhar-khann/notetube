@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth } from '@clerk/nextjs';
 import { ChevronLeft } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
@@ -26,7 +25,6 @@ interface CollectionWrapperProps {
 export default function NavigationWrapper({ children }: CollectionWrapperProps) {
   const params = useParams();
   const pathname = usePathname();
-  const { getToken } = useAuth();
   const collectionId = params.collectionId as string;
   
   // Check if we're on the collection page (no video)
@@ -38,22 +36,14 @@ export default function NavigationWrapper({ children }: CollectionWrapperProps) 
   // Fetch collection metadata
   const { data: collection, isLoading: isLoadingCollection } = useQuery({
     queryKey: ['collection', collectionId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchCollection(token, collectionId);
-    },
+    queryFn: () => fetchCollection(collectionId),
     enabled: !!collectionId,
   });
 
   // Fetch collection videos only if NOT on collection page
   const { data: videosData, isLoading: isLoadingVideos } = useQuery({
     queryKey: ['collection-videos', collectionId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchCollectionVideos(token, collectionId);
-    },
+    queryFn: () => fetchCollectionVideos(collectionId),
     enabled: !!collectionId && !isCollectionPage,
   });
 

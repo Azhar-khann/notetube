@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { Library, FolderTree, PlayCircle, Plus } from 'lucide-react';
 import CollectionCard from './components/CollectionCard';
 import CategoryHeader from './components/CategoryHeader';
@@ -15,19 +14,13 @@ interface CategoryCollectionsWrapperProps {
 }
 
 export default function CategoryCollectionsWrapper({ initialCategories }: CategoryCollectionsWrapperProps) {
-  const { getToken } = useAuth();
-
   // Progress bar animation
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Fetch learning categories using React Query with initial data
   const { data: categories = initialCategories, isLoading } = useQuery({
     queryKey: ['categories'],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchCategories(token);
-    },
+    queryFn: () => fetchCategories(),
     initialData: initialCategories,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });

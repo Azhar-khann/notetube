@@ -6,13 +6,12 @@ const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 /**
  * Fetch quiz data for a specific video
  */
-export async function fetchQuiz(token: string, videoId: string): Promise<Quiz | null> {
+export async function fetchQuiz(videoId: string): Promise<Quiz | null> {
   
   const res = await fetch(`${baseUrl}/videos/${videoId}/quiz`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   
@@ -34,13 +33,12 @@ export async function fetchQuiz(token: string, videoId: string): Promise<Quiz | 
 /**
  * Generate a new quiz for a video
  */
-export async function generateQuiz(token: string, videoId: string): Promise<Quiz> {
+export async function generateQuiz(videoId: string): Promise<Quiz> {
   
   const res = await fetch(`${baseUrl}/videos/${videoId}/quiz/generate`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   
@@ -58,7 +56,6 @@ export async function generateQuiz(token: string, videoId: string): Promise<Quiz
  * Submit quiz answers and get results
  */
 export async function submitQuiz(
-  token: string,
   videoId: string,
   data: SubmitQuizRequest
 ): Promise<SubmitQuizResponse> {
@@ -67,7 +64,6 @@ export async function submitQuiz(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });

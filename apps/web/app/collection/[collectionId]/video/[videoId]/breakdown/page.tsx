@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Clock } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import TopicTree from './components/TopicTree';
 import SubtopicModal from './components/SubtopicModal';
 import SubtopicCard from './components/SubtopicCard';
@@ -38,16 +37,11 @@ export default function BreakdownPage({ params }: { params: { collectionId: stri
   const [selectedSubtopic, setSelectedSubtopic] = useState<Subtopic | null>(null);
   const [selectedMainTopicColor, setSelectedMainTopicColor] = useState<string>('#000');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { getToken } = useAuth();
 
   // Fetch breakdown data
   const { data: breakdownData, isLoading, error } = useQuery<Breakdown | null>({
     queryKey: ['breakdown', params.videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchBreakdown(token, params.videoId);
-    },
+    queryFn: () => fetchBreakdown(params.videoId),
   });
 
   const handleOpenModal = (subtopic: Subtopic, mainTopicColor: string) => {

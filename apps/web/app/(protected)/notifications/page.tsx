@@ -17,31 +17,21 @@ import { useToast } from "@/app/external/hooks/use-toast";
 import { formatRelativeTime } from "@/lib/utils";
 import GeneralModal from "@/app/components/GeneralModal";
 import { useState } from "react";
-import { useAuth } from "@clerk/nextjs";
 
 export default function NotificationsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
 
   // Fetch notifications using React Query
   const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ["notifications"],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchNotifications(token);
-    },
+    queryFn: () => fetchNotifications(),
   });
 
   // Mark single notification as read mutation
   const markAsReadMutation = useMutation({
-    mutationFn: async (notificationId: string) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return markNotificationAsRead(token, notificationId);
-    },
+    mutationFn: (notificationId: string) => markNotificationAsRead(notificationId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
@@ -59,11 +49,7 @@ export default function NotificationsPage() {
 
   // Mark all notifications as read mutation
   const markAllAsReadMutation = useMutation({
-    mutationFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return markAllNotificationsAsRead(token);
-    },
+    mutationFn: () => markAllNotificationsAsRead(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
       toast({

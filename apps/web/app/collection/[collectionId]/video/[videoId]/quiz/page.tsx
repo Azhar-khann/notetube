@@ -9,7 +9,6 @@ import QuizCharts from './components/Charts';
 import GenerateQuiz from './components/GenerateQuiz';
 import { Noto_Serif } from 'next/font/google';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { fetchQuiz, submitQuiz } from './apiCalls';
 import { useToast } from '@/app/external/hooks/use-toast';
 import { getTopicColor } from '../constants/colors';
@@ -22,7 +21,6 @@ const notoSerif = Noto_Serif({
 export default function QuizPage({params}: {params: { collectionId: string; videoId: string }}) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
   const [answers, setAnswers] = useState<QuestionAnswers>({});
   const [chartView, setChartView] = useState<'topics' | 'performance'>('topics');
   const [collapsedTopics, setCollapsedTopics] = useState<Set<number>>(new Set());
@@ -30,11 +28,7 @@ export default function QuizPage({params}: {params: { collectionId: string; vide
   // Fetch quiz data
   const { data: quiz, isLoading } = useQuery<Quiz | null>({
     queryKey: ['quiz', params.videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchQuiz(token, params.videoId);
-    },
+    queryFn: () => fetchQuiz(params.videoId),
   });
 
   // Initialize all topics as collapsed when quiz loads
@@ -46,11 +40,7 @@ export default function QuizPage({params}: {params: { collectionId: string; vide
 
   // Submit quiz mutation
   const submitQuizMutation = useMutation({
-    mutationFn: async (data: { answers: QuestionAnswers }) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return submitQuiz(token, params.videoId, data);
-    },
+    mutationFn: (data: { answers: QuestionAnswers }) => submitQuiz(params.videoId, data),
     onSuccess: (response) => {
       toast({
         title: "Quiz Submitted!",

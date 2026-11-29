@@ -6,12 +6,11 @@ const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
  * Fetch collection metadata
  * GET /collection/:id
  */
-export async function fetchCollection(token: string, collectionId: string): Promise<Collection> {
+export async function fetchCollection(collectionId: string): Promise<Collection> {
   const res = await fetch(`${baseUrl}/collections/${collectionId}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   
@@ -29,12 +28,11 @@ export async function fetchCollection(token: string, collectionId: string): Prom
  * Fetch all videos in a collection
  * GET /collection/:id/videos
  */
-export async function fetchCollectionVideos(token: string, collectionId: string): Promise<CollectionVideosResponse> {
+export async function fetchCollectionVideos(collectionId: string): Promise<CollectionVideosResponse> {
   const res = await fetch(`${baseUrl}/collections/${collectionId}/videos`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   

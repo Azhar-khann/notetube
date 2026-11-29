@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import { Noto_Serif } from 'next/font/google';
 import "./globals.css";
 import ReactQueryProvider from "./reactQueryProvider";
-import {ClerkProvider} from '@clerk/nextjs'
 import { Analytics } from '@vercel/analytics/next';
 import Script from 'next/script'; 
 
@@ -74,7 +73,6 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
       <html lang="en" className={notoSerif.variable}>
       <body
           className={`${geistSans.variable} ${geistMono.variable} antialiased ` }
@@ -104,7 +102,5 @@ export default function RootLayout({
           
       </body>
       </html>
-       
-    </ClerkProvider>
   );
 }

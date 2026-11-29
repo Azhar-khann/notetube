@@ -6,7 +6,6 @@ import TimestampNotes from './components/TimestampNotes';
 import VideoProcessingLoader from './components/VideoProcessingLoader';
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { fetchCollection, fetchVideo } from './apiCalls';
 import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { Noto_Serif } from 'next/font/google';
@@ -50,27 +49,18 @@ export default function LessonContent({ collectionId, videoId }: LessonContentPr
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [player, setPlayer] = useState<any>(null);
   const [currentVideoTime, setCurrentVideoTime] = useState<number>(0);
-  const { getToken } = useAuth();
   const queryClient = useQueryClient();
 
   // Fetch collection metadata
   const { data: collection, isLoading: collectionLoading } = useQuery({
     queryKey: ['collection', collectionId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchCollection(token, collectionId);
-    },
+    queryFn: () => fetchCollection(collectionId),
   });
 
   // Fetch video details
   const { data: video, isLoading: videoLoading, error: videoError, refetch: refetchVideo } = useQuery({
     queryKey: ['video', collectionId, videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchVideo(token, collectionId, videoId);
-    },
+    queryFn: () => fetchVideo(collectionId, videoId),
     retry: false,
   });
 
@@ -80,11 +70,7 @@ export default function LessonContent({ collectionId, videoId }: LessonContentPr
   // Poll for active process_video task
   const { data: processTasks } = useQuery({
     queryKey: ['generation-tasks', 'process_video', videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) return { tasks: [] };
-      return fetchActiveTasks(token, 'process_video', videoId);
-    },
+    queryFn: () => fetchActiveTasks('process_video', videoId),
     enabled: isProcessing,
     refetchInterval: (query) => {
       const tasks = query.state.data?.tasks || [];

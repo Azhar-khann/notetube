@@ -9,7 +9,6 @@ import { RoadmapCard as RoadmapCardType } from './types';
 import RoadmapCard from './components/roadmapCard';
 import { useToast } from '@/app/external/hooks/use-toast';
 import { formatDate } from '@/lib/utils';
-import { useAuth } from '@clerk/nextjs';
 import { fetchUser } from '@/app/(protected)/library/apiCalls';
 import { User } from '@/app/types';
 
@@ -17,34 +16,23 @@ export default function AILearningPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
   const [inputValue, setInputValue] = useState('');
 
   // Get user data (shares cache with Sidebar)
   const { data: userData } = useQuery<User>({
     queryKey: ['userData'],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchUser(token);
-    },
+    queryFn: () => fetchUser(),
   });
 
   // Fetch saved roadmaps
   const { data: savedRoadmaps = [], isLoading } = useQuery<RoadmapCardType[]>({
     queryKey: ['roadmaps'],
-    queryFn: async () => {
-      const token = await getToken();
-      return fetchRoadmaps(token || '');
-    },
+    queryFn: () => fetchRoadmaps(),
   });
 
   // Create roadmap mutation
   const createRoadmapMutation = useMutation({
-    mutationFn: async (data: { prompt: string }) => {
-      const token = await getToken();
-      return createRoadmap(token || '', data);
-    },
+    mutationFn: (data: { prompt: string }) => createRoadmap(data),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
       router.push(`/roadmap/${data.roadmapId}`);

@@ -15,13 +15,12 @@ import {
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 // Fetch a single roadmap by ID
-export async function fetchRoadmap(token: string, roadmapId: string): Promise<Roadmap> {
+export async function fetchRoadmap(roadmapId: string): Promise<Roadmap> {
   // Mock data for now - uncomment below code when backend is ready
   const res = await fetch(`${baseUrl}/roadmaps/${roadmapId}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -36,7 +35,6 @@ export async function fetchRoadmap(token: string, roadmapId: string): Promise<Ro
 // Topic Management Functions
 
 export async function updateTopic(
-  token: string,
   roadmapId: string,
   topicId: string,
   data: UpdateTopicRequest
@@ -45,7 +43,6 @@ export async function updateTopic(
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -57,7 +54,6 @@ export async function updateTopic(
 }
 
 export async function deleteTopic(
-  token: string,
   roadmapId: string,
   topicId: string
 ): Promise<void> {
@@ -65,7 +61,6 @@ export async function deleteTopic(
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -75,7 +70,6 @@ export async function deleteTopic(
 }
 
 export async function toggleTopicCompletion(
-  token: string,
   roadmapId: string,
   topicId: string,
   data: ToggleTopicCompletionRequest
@@ -84,7 +78,6 @@ export async function toggleTopicCompletion(
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -96,7 +89,6 @@ export async function toggleTopicCompletion(
 }
 
 export async function addTopic(
-  token: string,
   roadmapId: string,
   data: AddTopicRequest
 ): Promise<Topic> {
@@ -104,7 +96,6 @@ export async function addTopic(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -116,7 +107,6 @@ export async function addTopic(
 }
 
 export async function reorderTopic(
-  token: string,
   roadmapId: string,
   topicId: string,
   position: number
@@ -125,7 +115,6 @@ export async function reorderTopic(
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify({ position }),
   });
@@ -139,7 +128,6 @@ export async function reorderTopic(
 // Resource Management Functions
 
 export async function addResource(
-  token: string,
   roadmapId: string,
   topicId: string,
   data: AddResourceRequest
@@ -148,7 +136,6 @@ export async function addResource(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -160,7 +147,6 @@ export async function addResource(
 }
 
 export async function updateResource(
-  token: string,
   roadmapId: string,
   topicId: string,
   resourceId: string,
@@ -170,7 +156,6 @@ export async function updateResource(
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -182,7 +167,6 @@ export async function updateResource(
 }
 
 export async function deleteResource(
-  token: string,
   roadmapId: string,
   topicId: string,
   resourceId: string
@@ -191,7 +175,6 @@ export async function deleteResource(
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -201,7 +184,6 @@ export async function deleteResource(
 }
 
 export async function toggleResourceCompletion(
-  token: string,
   roadmapId: string,
   topicId: string,
   resourceId: string,
@@ -211,7 +193,6 @@ export async function toggleResourceCompletion(
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -225,7 +206,6 @@ export async function toggleResourceCompletion(
 // Roadmap Management Functions
 
 export async function updateRoadmap(
-  token: string,
   roadmapId: string,
   data: UpdateRoadmapRequest
 ): Promise<Roadmap> {
@@ -233,7 +213,6 @@ export async function updateRoadmap(
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });

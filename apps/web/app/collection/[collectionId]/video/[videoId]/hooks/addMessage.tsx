@@ -3,7 +3,6 @@ import { useMutation, InfiniteData } from "@tanstack/react-query"
 import { sendMessage } from "../apiCalls"
 import { useToast } from "@/app/external/hooks/use-toast"
 import { Message, SendMessageInput } from "../types";
-import { useAuth } from "@clerk/nextjs";
 
 type MessagesPage = Message[];
 type MessagesData = InfiniteData<MessagesPage>;
@@ -11,14 +10,9 @@ type MessagesData = InfiniteData<MessagesPage>;
 export const useAddMessage = () => { 
     const queryClient = useQueryClient();
     const { toast } = useToast();
-    const { getToken } = useAuth();
 
     return useMutation({
-        mutationFn: async (message: SendMessageInput) => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return sendMessage(token, message);
-        },   
+        mutationFn: (message: SendMessageInput) => sendMessage(message),   
         onMutate: async (newMessage: SendMessageInput) => {
 
             const tempMessage: Message = {

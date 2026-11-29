@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { Play } from 'lucide-react';
 import Tiptap from './Tiptap';
 import { fetchNotes } from './apiCalls';
@@ -10,15 +9,11 @@ import DraggableYouTubePlayer from './components/DraggableYouTubePlayer';
 
 export default function NotesPage({ params }: { params: { collectionId: string; videoId: string } }) {
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
-  const { getToken } = useAuth();
 
   // Fetch existing notes and video data
   const { data: notesData, isLoading } = useQuery({
     queryKey: ['notes', params.videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      return fetchNotes(params.videoId, token || '');
-    },
+    queryFn: () => fetchNotes(params.videoId),
   });
 
   if (isLoading) return null;

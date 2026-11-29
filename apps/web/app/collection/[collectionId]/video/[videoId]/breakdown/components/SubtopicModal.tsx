@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { X, PlayCircle, Clock, Loader2 } from 'lucide-react';
-import { useAuth } from '@clerk/nextjs';
 import StyledMarkdown from '@/app/collection/[collectionId]/video/[videoId]/components/StyledMarkdown';
 import { fetchSubtopicDetails } from '../apiCalls';
 import { Subtopic } from '../types';
@@ -22,7 +21,6 @@ export default function SubtopicModal({
   mainTopicColor,
   videoId
 }: SubtopicModalProps) {
-  const { getToken } = useAuth();
   const [details, setDetails] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,11 +38,7 @@ export default function SubtopicModal({
       setError(null);
       
       try {
-        const token = await getToken();
-        if (!token) throw new Error('No authentication token');
-        
         const response = await fetchSubtopicDetails(
-          token,
           videoId,
           subtopic.id
         );
@@ -59,7 +53,7 @@ export default function SubtopicModal({
     };
 
     loadDetails();
-  }, [isOpen, subtopic, videoId, getToken]);
+  }, [isOpen, subtopic, videoId]);
 
   if (!isOpen || !subtopic) return null;
 

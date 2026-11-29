@@ -1,7 +1,6 @@
 "use client";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@clerk/nextjs";
 import { fetchKnowledgeStructure } from "../apiCalls";
 import { KnowledgeItem } from "../types";
 import { CardLoading } from "@/app/components/CardLoading";
@@ -16,15 +15,9 @@ const subjectColors: Record<string, string> = {
 };
 
 export default function KnowledgeStructureCard() {
-  const { getToken } = useAuth();
-
   const { data = [], isLoading } = useQuery<KnowledgeItem[]>({
     queryKey: ["knowledgeStructure"],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error("No authentication token");
-      return fetchKnowledgeStructure(token);
-    },
+    queryFn: () => fetchKnowledgeStructure(),
   });
 
   if (isLoading) {

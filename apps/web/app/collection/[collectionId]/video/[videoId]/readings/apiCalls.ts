@@ -6,13 +6,12 @@ const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 /**
  * Fetch all readings for a specific video
  */
-export async function fetchReadings(videoId: string, token: string): Promise<ReadingsResponse> {
+export async function fetchReadings(videoId: string): Promise<ReadingsResponse> {
   
   const res = await fetch(`${baseUrl}/videos/${videoId}/readings`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   
@@ -34,7 +33,6 @@ export async function updateReadingStatus(
   videoId: string,
   readingId: number,
   completed: boolean,
-  token: string
 ): Promise<Reading> {
   
   const res = await fetch(
@@ -43,7 +41,6 @@ export async function updateReadingStatus(
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
       },
       body: JSON.stringify({ completed }),
     }
@@ -63,7 +60,7 @@ export async function updateReadingStatus(
 /**
  * Generate AI-recommended readings for a video
  */
-export async function generateReadings(videoId: string, token: string): Promise<ReadingsResponse> {
+export async function generateReadings(videoId: string): Promise<ReadingsResponse> {
   
   const res = await fetch(
     `${baseUrl}/videos/${videoId}/readings/generate`,
@@ -71,7 +68,6 @@ export async function generateReadings(videoId: string, token: string): Promise<
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
       },
     }
   );

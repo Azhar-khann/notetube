@@ -9,7 +9,6 @@ import { Collection } from '../types';
 import { truncateText, formatRelativeTime } from '@/lib/utils';
 import GeneralModal from '@/app/components/GeneralModal';
 import AlertDialog from '@/app/components/AlertDialog';
-import { useAuth } from '@clerk/nextjs';
 
 interface CollectionCardProps {
   collection: Collection;
@@ -22,7 +21,6 @@ export default function CollectionCard({
 }: CollectionCardProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { getToken } = useAuth();
   const [editingCollection, setEditingCollection] = useState(false);
   const [editForm, setEditForm] = useState({
     title: collection.title,
@@ -35,11 +33,7 @@ export default function CollectionCard({
   
   // Update collection mutation
   const updateCollectionMutation = useMutation({
-    mutationFn: async ({ collectionId, data }: { collectionId: string; data: { title: string; description: string } }) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return updateCollection(token, collectionId, data);
-    },
+    mutationFn: ({ collectionId, data }: { collectionId: string; data: { title: string; description: string } }) => updateCollection(collectionId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       setEditingCollection(false);
@@ -52,11 +46,7 @@ export default function CollectionCard({
 
   // Delete collection mutation
   const deleteCollectionMutation = useMutation({
-    mutationFn: async (collectionId: string) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return deleteCollection(token, collectionId);
-    },
+    mutationFn: (collectionId: string) => deleteCollection(collectionId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
     },

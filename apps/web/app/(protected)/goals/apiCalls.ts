@@ -3,12 +3,11 @@ import { Goal, GoalFormData, UpdateGoalData, CategoryWithVideos, GOAL_COLORS } f
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 // Fetch all goals
-export async function fetchGoals(token: string): Promise<Goal[]> {
+export async function fetchGoals(): Promise<Goal[]> {
   const res = await fetch(`${baseUrl}/goals`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
 
@@ -22,12 +21,11 @@ export async function fetchGoals(token: string): Promise<Goal[]> {
 }
 
 // Create new goal
-export async function addGoal(token: string, data: GoalFormData): Promise<Goal> {
+export async function addGoal(data: GoalFormData): Promise<Goal> {
   const res = await fetch(`${baseUrl}/goals`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -42,12 +40,11 @@ export async function addGoal(token: string, data: GoalFormData): Promise<Goal> 
 }
 
 // Update goal
-export async function updateGoal(token: string, goalId: string, data: UpdateGoalData): Promise<void> {
+export async function updateGoal(goalId: string, data: UpdateGoalData): Promise<void> {
   const res = await fetch(`${baseUrl}/goals/${goalId}`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -59,12 +56,11 @@ export async function updateGoal(token: string, goalId: string, data: UpdateGoal
 }
 
 // Delete goal
-export async function deleteGoal(token: string, goalId: string): Promise<void> {
+export async function deleteGoal(goalId: string): Promise<void> {
   const res = await fetch(`${baseUrl}/goals/${goalId}`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
 
@@ -75,12 +71,11 @@ export async function deleteGoal(token: string, goalId: string): Promise<void> {
 }
 
 // Add videos to goal
-export async function addVideosToGoal(token: string, goalId: string, videoIds: string[]): Promise<void> {
+export async function addVideosToGoal(goalId: string, videoIds: string[]): Promise<void> {
   const res = await fetch(`${baseUrl}/goals/${goalId}/videos`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify({ videoIds }),
   });
@@ -92,12 +87,11 @@ export async function addVideosToGoal(token: string, goalId: string, videoIds: s
 }
 
 // Remove video from goal
-export async function removeVideoFromGoal(token: string, goalId: string, videoId: string): Promise<void> {
+export async function removeVideoFromGoal(goalId: string, videoId: string): Promise<void> {
   const res = await fetch(`${baseUrl}/goals/${goalId}/videos/${videoId}`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
 
@@ -108,12 +102,11 @@ export async function removeVideoFromGoal(token: string, goalId: string, videoId
 }
 
 // Fetch categories with videos for video selector
-export async function fetchCategoriesWithVideos(token: string): Promise<CategoryWithVideos[]> {
+export async function fetchCategoriesWithVideos(): Promise<CategoryWithVideos[]> {
   const res = await fetch(`${baseUrl}/goals/categories-with-videos`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
 

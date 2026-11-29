@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { X, Calendar, ExternalLink, Clock, Play, Settings, CirclePlus, CircleCheck } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import DatePicker from './DatePicker';
 import ColorPicker from './ColorPicker';
@@ -51,27 +50,18 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
   const daysInfo = getDaysRemaining(goal.targetDate);
 
   // Fetch categories with videos
   const { data: categories = [] } = useQuery({
     queryKey: ['categories-with-videos'],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchCategoriesWithVideos(token);
-    },
+    queryFn: () => fetchCategoriesWithVideos(),
     staleTime: 1000 * 60 * 10,
   });
 
   // Update goal mutation
   const updateGoalMutation = useMutation({
-    mutationFn: async (data: UpdateGoalData) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return updateGoal(token, goal.id, data);
-    },
+    mutationFn: (data: UpdateGoalData) => updateGoal(goal.id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
       toast({
@@ -90,11 +80,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
 
   // Delete goal mutation
   const deleteGoalMutation = useMutation({
-    mutationFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return deleteGoal(token, goal.id);
-    },
+    mutationFn: () => deleteGoal(goal.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
       toast({
@@ -114,11 +100,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
 
   // Add videos to goal mutation
   const addVideosMutation = useMutation({
-    mutationFn: async (videoIds: string[]) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return addVideosToGoal(token, goal.id, videoIds);
-    },
+    mutationFn: (videoIds: string[]) => addVideosToGoal(goal.id, videoIds),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
       toast({
@@ -137,11 +119,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
 
   // Remove video from goal mutation
   const removeVideoMutation = useMutation({
-    mutationFn: async (videoId: string) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return removeVideoFromGoal(token, goal.id, videoId);
-    },
+    mutationFn: (videoId: string) => removeVideoFromGoal(goal.id, videoId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
       toast({

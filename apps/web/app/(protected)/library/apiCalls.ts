@@ -4,12 +4,11 @@ import { User } from "@/app/types";
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 // Fetch user profile data
-export async function fetchUser(token: string): Promise<User> {
+export async function fetchUser(): Promise<User> {
   const res = await fetch(`${baseUrl}/user`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -21,12 +20,11 @@ export async function fetchUser(token: string): Promise<User> {
 }
 
 // Fetch all categories
-export async function fetchCategories(token: string): Promise<Category[]> {
+export async function fetchCategories(): Promise<Category[]> {
   const res = await fetch(`${baseUrl}/categories`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -39,7 +37,6 @@ export async function fetchCategories(token: string): Promise<Category[]> {
 
 // Update category
 export async function updateCategory(
-  token: string,
   categoryId: string, 
   data: { name: string; description: string; color: string }
 ): Promise<void> {
@@ -47,7 +44,6 @@ export async function updateCategory(
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -58,12 +54,11 @@ export async function updateCategory(
 }
 
 // Delete category
-export async function deleteCategory(token: string, categoryId: string): Promise<void> {
+export async function deleteCategory(categoryId: string): Promise<void> {
   const res = await fetch(`${baseUrl}/categories/${categoryId}`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -74,14 +69,12 @@ export async function deleteCategory(token: string, categoryId: string): Promise
 
 // Reorder categories
 export async function reorderCategories(
-  token: string,
   categoryPositions: { id: string; position: number }[]
 ): Promise<void> {
   const res = await fetch(`${baseUrl}/categories/reorder`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify({ positions: categoryPositions }),
   });
@@ -93,7 +86,6 @@ export async function reorderCategories(
 
 // Update collection
 export async function updateCollection(
-  token: string,
   collectionId: string, 
   data: { title: string; description: string }
 ): Promise<void> {
@@ -101,7 +93,6 @@ export async function updateCollection(
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -112,12 +103,11 @@ export async function updateCollection(
 }
 
 // Delete collection
-export async function deleteCollection(token: string, collectionId: string): Promise<void> {
+export async function deleteCollection(collectionId: string): Promise<void> {
   const res = await fetch(`${baseUrl}/collections/${collectionId}`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -128,7 +118,6 @@ export async function deleteCollection(token: string, collectionId: string): Pro
 
 // Add new collection to category
 export async function addCollection(
-  token: string,
   categoryId: string,
   data: CollectionFormData
 ): Promise<Collection> {
@@ -136,7 +125,6 @@ export async function addCollection(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -150,14 +138,12 @@ export async function addCollection(
 
 // Add new category
 export async function addCategory(
-  token: string,
   data: CategoryFormData
 ): Promise<Category> {
   const res = await fetch(`${baseUrl}/categories`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -171,14 +157,12 @@ export async function addCategory(
 
 // Add single video to collection
 export async function addVideo(
-  token: string,
   data: AddVideoFormData,
 ): Promise<{ taskId: string }> {
   const res = await fetch(`${baseUrl}/videos/add-video`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify({
       youtubeVideoLink: data.youtubeVideoLink,
@@ -195,14 +179,12 @@ export async function addVideo(
 
 // Add playlist to category
 export async function addPlaylist(
-  token: string,
   data: AddPlaylistFormData,
 ): Promise<{ taskId: string }> {
   const res = await fetch(`${baseUrl}/videos/add-playlist`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify({
       youtubePlaylistLink: data.youtubePlaylistLink,

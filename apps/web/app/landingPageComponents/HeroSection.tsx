@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
-import { SignUpButton } from '@clerk/nextjs';
+import Link from "next/link";
 import { COLORS } from "./constants";
 import { DashboardPreview } from "./DashboardPreview";
 
@@ -101,15 +101,14 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="flex flex-col sm:flex-row gap-3"
           >
-            <SignUpButton forceRedirectUrl={'/dashboard'}>
-              <button
-                className="inline-flex items-center justify-center gap-2 text-white px-6 py-3 rounded-3xl text-sm transition-all duration-300 hover:shadow-lg hover:scale-105"
-                style={{ backgroundColor: COLORS.button }}
-              >
-                Get started
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </SignUpButton>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center justify-center gap-2 text-white px-6 py-3 rounded-3xl text-sm transition-all duration-300 hover:shadow-lg hover:scale-105"
+              style={{ backgroundColor: COLORS.button }}
+            >
+              Open Notetube
+              <ArrowRight className="w-4 h-4" />
+            </Link>
             <a
               href="#how-it-works"
               className="inline-flex items-center justify-center gap-2 text-stone-700 px-6 py-3 rounded-lg text-sm border border-stone-300 hover:border-stone-400 transition-colors"

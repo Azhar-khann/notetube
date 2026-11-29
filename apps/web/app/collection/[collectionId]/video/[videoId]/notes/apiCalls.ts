@@ -6,13 +6,12 @@ const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 /**
  * Fetch notes and video data for a specific video
  */
-export async function fetchNotes(videoId: string, token: string): Promise<NotesResponse> {
+export async function fetchNotes(videoId: string): Promise<NotesResponse> {
   
   const res = await fetch(`${baseUrl}/videos/${videoId}/notes`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   
@@ -33,14 +32,12 @@ export async function fetchNotes(videoId: string, token: string): Promise<NotesR
 export async function saveNotes(
   videoId: string,
   data: SaveNotesRequest,
-  token: string
 ): Promise<SaveNotesResponse> {
   
   const res = await fetch(`${baseUrl}/videos/${videoId}/notes`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });

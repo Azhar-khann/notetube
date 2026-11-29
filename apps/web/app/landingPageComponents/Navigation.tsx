@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { SignedOut, SignInButton, SignUpButton } from '@clerk/nextjs';
 import { COLORS } from "./constants";
 
 // Navigation
@@ -44,23 +44,13 @@ export function Navigation() {
           </div>
 
           <div className="hidden md:flex items-center gap-3">
-            <SignedOut>
-              <SignInButton forceRedirectUrl={'/dashboard'}>
-                <button className="text-stone-600 hover:text-stone-900 transition-colors text-sm px-4 py-2">
-                  Log in
-                </button>
-              </SignInButton>
-            </SignedOut>
-            <SignedOut>
-              <SignUpButton forceRedirectUrl={'/dashboard'}>
-                <button
-                  className="text-white px-4 py-2 rounded-3xl text-sm transition-colors hover:opacity-90"
-                  style={{ backgroundColor: COLORS.button }}
-                >
-                  Get Started
-                </button>
-              </SignUpButton>
-            </SignedOut>
+            <Link
+              href="/dashboard"
+              className="text-white px-4 py-2 rounded-3xl text-sm transition-colors hover:opacity-90"
+              style={{ backgroundColor: COLORS.button }}
+            >
+              Open Notetube
+            </Link>
           </div>
 
           <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="md:hidden p-2 text-stone-700">
@@ -75,20 +65,9 @@ export function Navigation() {
             <a key={item} href={`#${item.toLowerCase().replace(/\s/g, "-")}`} className="block text-stone-700 py-2 text-sm">{item}</a>
           ))}
           <div className="pt-3 border-t border-stone-200 space-y-2">
-            <SignedOut>
-              <SignInButton forceRedirectUrl={'/dashboard'}>
-                <button className="w-full text-center text-stone-700 py-2 text-sm border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors">
-                  Log in
-                </button>
-              </SignInButton>
-            </SignedOut>
-            <SignedOut>
-              <SignUpButton forceRedirectUrl={'/dashboard'}>
-                <button className="w-full text-center text-white py-2.5 rounded-lg text-sm" style={{ backgroundColor: COLORS.button }}>
-                  Get Started
-                </button>
-              </SignUpButton>
-            </SignedOut>
+            <Link href="/dashboard" className="block w-full text-center text-white py-2.5 rounded-lg text-sm" style={{ backgroundColor: COLORS.button }}>
+              Open Notetube
+            </Link>
           </div>
         </div>
       )}

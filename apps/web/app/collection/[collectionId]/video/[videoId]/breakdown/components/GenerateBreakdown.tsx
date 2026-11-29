@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { BookOpen, Lightbulb, BarChart3, Rocket } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { generateBreakdown } from '../apiCalls';
 import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { useToast } from '@/app/external/hooks/use-toast';
@@ -18,15 +17,10 @@ interface GenerateBreakdownProps {
 export default function GenerateBreakdown({ videoId }: GenerateBreakdownProps) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
   const [barAnimating, setBarAnimating] = useState(false);
 
   const generateBreakdownMutation = useMutation({
-    mutationFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return generateBreakdown(token, videoId);
-    },
+    mutationFn: () => generateBreakdown(videoId),
     onSuccess: () => {
       toast({
         title: "Breakdown Generated!",
@@ -46,11 +40,7 @@ export default function GenerateBreakdown({ videoId }: GenerateBreakdownProps) {
   // Poll for active breakdown task (detects resumed generation after refresh)
   const { data: activeTasks, isLoading: isLoadingTasks } = useQuery({
     queryKey: ['generation-tasks', 'breakdown', videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) return { tasks: [] };
-      return fetchActiveTasks(token, 'breakdown', videoId);
-    },
+    queryFn: () => fetchActiveTasks('breakdown', videoId),
     gcTime: 0,
     refetchInterval: (query) => {
       const tasks = query.state.data?.tasks || [];
@@ -61,11 +51,7 @@ export default function GenerateBreakdown({ videoId }: GenerateBreakdownProps) {
   // Poll for active process_video task (video still processing)
   const { data: processVideoTasks } = useQuery({
     queryKey: ['generation-tasks', 'process_video', videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) return { tasks: [] };
-      return fetchActiveTasks(token, 'process_video', videoId);
-    },
+    queryFn: () => fetchActiveTasks('process_video', videoId),
     refetchInterval: (query) => {
       const tasks = query.state.data?.tasks || [];
       return tasks.some((t: { status: string }) => t.status === 'processing') ? 3000 : false;

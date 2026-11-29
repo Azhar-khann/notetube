@@ -1,6 +1,9 @@
 
 import NavigationWrapper from './NavigationWrapper';
 
+// The collection page fetches the user's data on the server: render it per request, never from cache.
+export const dynamic = 'force-dynamic';
+
 
 export default function CollectionLayout({
   children,

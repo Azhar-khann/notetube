@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Editor } from '@tiptap/react';
-import { useAuth } from '@clerk/nextjs';
 import { saveNotes } from '../apiCalls';
 import { useToast } from '@/app/external/hooks/use-toast';
 
@@ -27,7 +26,6 @@ export function useAutoSave({
   autoSaveDelay = AUTOSAVE_DELAY,
 }: UseAutoSaveProps): UseAutoSaveReturn {
   const { toast } = useToast();
-  const { getToken } = useAuth();
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -45,11 +43,10 @@ export function useAutoSave({
     setSaveStatus('saving');
 
     try {
-      const token = await getToken();
       await saveNotes(videoId, {
         content,
         contentHtml,
-      }, token || '');
+      });
 
       setSaveStatus('saved');
       setLastSavedAt(new Date());
@@ -65,7 +62,7 @@ export function useAutoSave({
     } finally {
       isSavingRef.current = false;
     }
-  }, [editor, videoId, getToken, toast]);
+  }, [editor, videoId, toast]);
 
   // Retry save on error
   const handleRetry = useCallback(() => {

@@ -1,7 +1,6 @@
 'use client'
 import { Brain, Orbit, ListVideo, CheckCircle, PlayCircle, ExternalLink } from "lucide-react";
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { fetchRecommendedContent } from '../apiCalls';
 import { RecommendedContent } from '../types';
 import AddContent from "@/app/(protected)/components/AddContent";
@@ -10,15 +9,9 @@ import { CardLoading } from "@/app/components/CardLoading";
 const colors = ['blue', 'teal', 'orange'];
 
 export default function RecommendedVideosCard() {
-    const { getToken } = useAuth();
-    
     const { data: recommendedContent = [], isLoading } = useQuery<RecommendedContent[]>({
         queryKey: ['recommendedContent'],
-        queryFn: async () => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return fetchRecommendedContent(token);
-        },
+        queryFn: () => fetchRecommendedContent(),
     });
 
     if (isLoading) {

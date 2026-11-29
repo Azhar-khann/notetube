@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Brain, Target, Rocket, GraduationCap } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { generateQuiz } from '../apiCalls';
 import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { useToast } from '@/app/external/hooks/use-toast';
@@ -17,15 +16,10 @@ interface GenerateQuizProps {
 export default function GenerateQuiz({ videoId }: GenerateQuizProps) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
   const [barAnimating, setBarAnimating] = useState(false);
 
   const generateQuizMutation = useMutation({
-    mutationFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return generateQuiz(token, videoId);
-    },
+    mutationFn: () => generateQuiz(videoId),
     onSuccess: (newQuiz) => {
       toast({
         title: "Quiz Generated!",
@@ -45,11 +39,7 @@ export default function GenerateQuiz({ videoId }: GenerateQuizProps) {
   // Poll for active quiz task
   const { data: activeTasks, isLoading: isLoadingTasks } = useQuery({
     queryKey: ['generation-tasks', 'quiz', videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) return { tasks: [] };
-      return fetchActiveTasks(token, 'quiz', videoId);
-    },
+    queryFn: () => fetchActiveTasks('quiz', videoId),
     gcTime: 0,
     refetchInterval: (query) => {
       const tasks = query.state.data?.tasks || [];
@@ -60,11 +50,7 @@ export default function GenerateQuiz({ videoId }: GenerateQuizProps) {
   // Poll for active process_video task (video still processing)
   const { data: processVideoTasks } = useQuery({
     queryKey: ['generation-tasks', 'process_video', videoId],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) return { tasks: [] };
-      return fetchActiveTasks(token, 'process_video', videoId);
-    },
+    queryFn: () => fetchActiveTasks('process_video', videoId),
     refetchInterval: (query) => {
       const tasks = query.state.data?.tasks || [];
       return tasks.some((t: { status: string }) => t.status === 'processing') ? 3000 : false;

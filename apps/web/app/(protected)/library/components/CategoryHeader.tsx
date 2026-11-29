@@ -8,7 +8,6 @@ import { truncateText } from '@/lib/utils';
 import AddCollectionButton from './AddCollectionButton';
 import GeneralModal from '@/app/components/GeneralModal';
 import AlertDialog from '@/app/components/AlertDialog';
-import { useAuth } from '@clerk/nextjs';
 
 // Available color options
 const COLOR_OPTIONS = [
@@ -28,7 +27,6 @@ export default function CategoryHeader({
     category,
 }: CategoryHeaderProps) {
     const queryClient = useQueryClient();
-    const { getToken } = useAuth();
     const [editingCategory, setEditingCategory] = useState(false);
     const [categoryEditForm, setCategoryEditForm] = useState({ 
         name: category.name,
@@ -51,11 +49,7 @@ export default function CategoryHeader({
 
     // Update category mutation
     const updateCategoryMutation = useMutation({
-        mutationFn: async ({ categoryId, data }: { categoryId: string; data: { name: string; description: string; color: string } }) => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return updateCategory(token, categoryId, data);
-        },
+        mutationFn: ({ categoryId, data }: { categoryId: string; data: { name: string; description: string; color: string } }) => updateCategory(categoryId, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['categories'] });
             setEditingCategory(false);
@@ -68,11 +62,7 @@ export default function CategoryHeader({
 
     // Delete category mutation
     const deleteCategoryMutation = useMutation({
-        mutationFn: async (categoryId: string) => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return deleteCategory(token, categoryId);
-        },
+        mutationFn: (categoryId: string) => deleteCategory(categoryId),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['categories'] });
         },

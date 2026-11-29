@@ -20,7 +20,6 @@ import { Roadmap, VideoResource, UpdateTopicRequest, AddTopicRequest, AddResourc
 import { useParams } from 'next/navigation';
 import { useToast } from '@/app/external/hooks/use-toast';
 import Link from 'next/link';
-import { useAuth } from '@clerk/nextjs';
 import RoadmapProgressDashboard from './components/RoadmapProgressDashboard';
 import SortableTopicSection from './components/SortableTopicSection';
 import AddTopicModal from './components/AddTopicModal';
@@ -44,7 +43,6 @@ import {
 
 export default function RoadmapPage() {
   const { id } = useParams();
-  const { getToken } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -92,19 +90,13 @@ export default function RoadmapPage() {
   // Fetch roadmap data
   const { data, isLoading, error } = useQuery<Roadmap>({
     queryKey: ['roadmap', id],
-    queryFn: async () => {
-      const token = await getToken();
-      return fetchRoadmap(token || '', id as string);
-    },
+    queryFn: () => fetchRoadmap(id as string),
     enabled: !!id,
   });
 
   // Roadmap Mutations
   const updateRoadmapMutation = useMutation({
-    mutationFn: async (updateData: UpdateRoadmapRequest) => {
-      const token = await getToken();
-      return updateRoadmap(token || '', id as string, updateData);
-    },
+    mutationFn: (updateData: UpdateRoadmapRequest) => updateRoadmap(id as string, updateData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({ title: "Success", description: "Roadmap updated successfully." });
@@ -117,10 +109,7 @@ export default function RoadmapPage() {
 
   // Topic Mutations
   const updateTopicMutation = useMutation({
-    mutationFn: async ({ topicId, data: updateData }: { topicId: string; data: UpdateTopicRequest }) => {
-      const token = await getToken();
-      return updateTopic(token || '', id as string, topicId, updateData);
-    },
+    mutationFn: ({ topicId, data: updateData }: { topicId: string; data: UpdateTopicRequest }) => updateTopic(id as string, topicId, updateData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({ title: "Success", description: "Topic updated successfully." });
@@ -131,10 +120,7 @@ export default function RoadmapPage() {
   });
 
   const deleteTopicMutation = useMutation({
-    mutationFn: async (topicId: string) => {
-      const token = await getToken();
-      return deleteTopic(token || '', id as string, topicId);
-    },
+    mutationFn: (topicId: string) => deleteTopic(id as string, topicId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({ title: "Success", description: "Topic deleted successfully." });
@@ -146,10 +132,7 @@ export default function RoadmapPage() {
   });
 
   const toggleTopicCompletionMutation = useMutation({
-    mutationFn: async ({ topicId, completed }: { topicId: string; completed: boolean }) => {
-      const token = await getToken();
-      return toggleTopicCompletion(token || '', id as string, topicId, { completed });
-    },
+    mutationFn: ({ topicId, completed }: { topicId: string; completed: boolean }) => toggleTopicCompletion(id as string, topicId, { completed }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({ title: "Success", description: "Topic completion updated." });
@@ -160,10 +143,7 @@ export default function RoadmapPage() {
   });
 
   const addTopicMutation = useMutation({
-    mutationFn: async (data: AddTopicRequest) => {
-      const token = await getToken();
-      return addTopic(token || '', id as string, data);
-    },
+    mutationFn: (data: AddTopicRequest) => addTopic(id as string, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({ title: "Success", description: "Topic added successfully." });
@@ -176,10 +156,7 @@ export default function RoadmapPage() {
 
   // Resource Mutations
   const addResourceMutation = useMutation({
-    mutationFn: async ({ topicId, data: resourceData }: { topicId: string; data: AddResourceRequest }) => {
-      const token = await getToken();
-      return addResource(token || '', id as string, topicId, resourceData);
-    },
+    mutationFn: ({ topicId, data: resourceData }: { topicId: string; data: AddResourceRequest }) => addResource(id as string, topicId, resourceData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({ title: "Success", description: "Resource added successfully." });
@@ -191,10 +168,7 @@ export default function RoadmapPage() {
   });
 
   const updateResourceMutation = useMutation({
-    mutationFn: async ({ topicId, resourceId, data: updateData }: { topicId: string; resourceId: string; data: UpdateResourceRequest }) => {
-      const token = await getToken();
-      return updateResource(token || '', id as string, topicId, resourceId, updateData);
-    },
+    mutationFn: ({ topicId, resourceId, data: updateData }: { topicId: string; resourceId: string; data: UpdateResourceRequest }) => updateResource(id as string, topicId, resourceId, updateData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({ title: "Success", description: "Resource updated successfully." });
@@ -206,10 +180,7 @@ export default function RoadmapPage() {
   });
 
   const deleteResourceMutation = useMutation({
-    mutationFn: async ({ topicId, resourceId }: { topicId: string; resourceId: string }) => {
-      const token = await getToken();
-      return deleteResource(token || '', id as string, topicId, resourceId);
-    },
+    mutationFn: ({ topicId, resourceId }: { topicId: string; resourceId: string }) => deleteResource(id as string, topicId, resourceId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({ title: "Success", description: "Resource deleted successfully." });
@@ -221,10 +192,7 @@ export default function RoadmapPage() {
   });
 
   const toggleResourceCompletionMutation = useMutation({
-    mutationFn: async ({ topicId, resourceId, completed }: { topicId: string; resourceId: string; completed: boolean }) => {
-      const token = await getToken();
-      return toggleResourceCompletion(token || '', id as string, topicId, resourceId, { completed });
-    },
+    mutationFn: ({ topicId, resourceId, completed }: { topicId: string; resourceId: string; completed: boolean }) => toggleResourceCompletion(id as string, topicId, resourceId, { completed }),
     onMutate: async ({ topicId, resourceId, completed }) => {
       await queryClient.cancelQueries({ queryKey: ['roadmap', id] });
       const previousRoadmap = queryClient.getQueryData(['roadmap', id]);
@@ -269,10 +237,7 @@ export default function RoadmapPage() {
   });
 
   const reorderTopicMutation = useMutation({
-    mutationFn: async ({ topicId, position }: { topicId: string; position: number }) => {
-      const token = await getToken();
-      return reorderTopic(token || '', id as string, topicId, position);
-    },
+    mutationFn: ({ topicId, position }: { topicId: string; position: number }) => reorderTopic(id as string, topicId, position),
     onMutate: async ({ topicId, position }) => {
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: ['roadmap', id] });

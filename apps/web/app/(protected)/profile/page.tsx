@@ -4,21 +4,14 @@ import { Mail, Calendar, AlertCircle, PlayCircle, Flame } from 'lucide-react';
 import { IconUser } from '@tabler/icons-react';
 import ContactForm from './components/ContactForm';
 import { formatDate } from '@/lib/utils';
-import { useAuth } from '@clerk/nextjs';
 import { useQuery } from '@tanstack/react-query';
 import { fetchUserProfile } from './apiCalls';
 
 export default function ProfileComponent() {
-    const { getToken } = useAuth();
-
     // Fetch user profile
     const { data: user, isLoading, error } = useQuery({
         queryKey: ['userProfile'],
-        queryFn: async () => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return fetchUserProfile(token);
-        },
+        queryFn: () => fetchUserProfile(),
     });
 
     if (isLoading) {
@@ -73,14 +66,16 @@ export default function ProfileComponent() {
                         <h3 className="text-lg sm:text-xl font-medium text-gray-600 mb-4 sm:mb-6">Account Details</h3>
                         
                         <div className="space-y-3 sm:space-y-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-2 sm:py-3 border-b border-gray-100 last:border-b-0 gap-1 sm:gap-0">
-                                <div className="flex items-center gap-2 sm:gap-3">
-                                    <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-500 flex-shrink-0" strokeWidth={2.5} />
-                                    <span className="text-xs sm:text-sm text-gray-600">Email Address</span>
+                            {displayUser.email && (
+                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-2 sm:py-3 border-b border-gray-100 last:border-b-0 gap-1 sm:gap-0">
+                                    <div className="flex items-center gap-2 sm:gap-3">
+                                        <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-500 flex-shrink-0" strokeWidth={2.5} />
+                                        <span className="text-xs sm:text-sm text-gray-600">Email Address</span>
+                                    </div>
+                                    <span className="text-xs sm:text-sm font-medium text-black break-all sm:break-normal ml-6 sm:ml-0">{displayUser.email}</span>
                                 </div>
-                                <span className="text-xs sm:text-sm font-medium text-black break-all sm:break-normal ml-6 sm:ml-0">{displayUser.email}</span>
-                            </div>
-                            
+                            )}
+
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-2 sm:py-3 border-b border-gray-100 last:border-b-0 gap-1 sm:gap-0">
                                 <div className="flex items-center gap-2 sm:gap-3">
                                     <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-500 flex-shrink-0" strokeWidth={2.5} />

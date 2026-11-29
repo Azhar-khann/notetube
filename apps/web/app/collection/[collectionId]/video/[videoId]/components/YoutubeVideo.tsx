@@ -1,7 +1,6 @@
 'use client'
 import React, { RefObject, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { updateVideoProgress } from '../apiCalls';
 
 declare global {
@@ -32,7 +31,6 @@ export default function YoutubeVideo({
   onPlayerReady,
   onTimeUpdate
 }: YoutubeVideoProps) {
-  const { getToken } = useAuth();
   const queryClient = useQueryClient();
   const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const timeUpdateIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -46,11 +44,7 @@ export default function YoutubeVideo({
 
   // Update progress mutation
   const updateProgressMutation = useMutation({
-    mutationFn: async (progress: number) => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return updateVideoProgress(token, videoId, { progress });
-    },
+    mutationFn: (progress: number) => updateVideoProgress(videoId, { progress }),
     onSuccess: () => {
       // Invalidate the video query to refetch updated progress
       queryClient.invalidateQueries({ queryKey: ['video', collectionId, videoId] });

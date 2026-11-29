@@ -1,7 +1,6 @@
 import { PlayCircle, Trophy, Lightbulb, BookCheck} from 'lucide-react';
 import AddVideoButton from '../../components/AddVideoButton';
 import { fetchCollection } from './apiCalls';
-import { auth } from '@clerk/nextjs/server';
 
 interface CollectionPageProps {
   params: {
@@ -37,22 +36,10 @@ const getSubjectTextColor = (subject: string) => {
 export default async function CollectionPage({ params }: CollectionPageProps) {
   const { collectionId } = params;
 
-  // Get auth token
-  const { getToken } = await auth();
-  const token = await getToken();
-
-  if (!token) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-red-600">Unauthorized - no auth token</p>
-      </div>
-    );
-  }
-
   // Fetch collection data
   let collection;
   try {
-    collection = await fetchCollection(token, collectionId);
+    collection = await fetchCollection(collectionId);
   } catch (error) {
     console.error('Failed to fetch collection:', error);
     return (

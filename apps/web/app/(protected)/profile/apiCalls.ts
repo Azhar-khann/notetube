@@ -2,12 +2,11 @@ import { User } from './types';
 
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
-export async function fetchUserProfile(token: string): Promise<User> {
+export async function fetchUserProfile(): Promise<User> {
   const res = await fetch(`${baseUrl}/user`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
 

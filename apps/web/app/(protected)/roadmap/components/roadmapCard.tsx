@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteRoadmap } from '../apiCalls';
 import { useToast } from '@/app/external/hooks/use-toast';
 import Link from 'next/link';
-import { useAuth } from '@clerk/nextjs';
 
 interface RoadmapCardProps {
   title: string;
@@ -24,13 +23,9 @@ export default function RoadmapCard({ title, overview, roadmapId, createdAt, top
   const [openDropdown, setOpenDropdown] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { getToken } = useAuth();
 
   const deleteRoadmapMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const token = await getToken();
-      return deleteRoadmap(token || '', id);
-    },
+    mutationFn: (id: string) => deleteRoadmap(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
       toast({

@@ -1,7 +1,7 @@
 "use client";
 
 import { Link2, FolderOpen, TrendingUp, ArrowRight, Brain } from "lucide-react";
-import { SignUpButton } from '@clerk/nextjs';
+import Link from "next/link";
 import { COLORS } from "./constants";
 import { AnimatedSection } from "./AnimatedSection";
 
@@ -132,15 +132,14 @@ export function HowItWorksSection() {
           <p className="text-sm text-stone-500 mb-4">
             Ready to transform how you learn from YouTube?
           </p>
-          <SignUpButton forceRedirectUrl={'/authcallback?plan=free'}>
-            <button
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-white text-sm font-medium transition-all duration-300 hover:shadow-lg hover:scale-105"
-              style={{ backgroundColor: COLORS.button }}
-            >
-              Get started free
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </SignUpButton>
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-white text-sm font-medium transition-all duration-300 hover:shadow-lg hover:scale-105"
+            style={{ backgroundColor: COLORS.button }}
+          >
+            Open Notetube
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </div>
     </AnimatedSection>

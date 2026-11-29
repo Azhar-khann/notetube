@@ -1,19 +1,14 @@
 import { IconTargetArrow } from '@tabler/icons-react';
-import { auth } from '@clerk/nextjs/server';
 import GoalsContent from './GoalsContent';
 import { fetchGoals } from './apiCalls';
 import { Goal } from './types';
 
 export default async function GoalsPage() {
-  // Get auth token from Clerk on the server
-  const { getToken } = await auth();
-  const token = await getToken();
-
   // Fetch initial data
   let initialGoals: Goal[] = [];
 
   try {
-    initialGoals = await fetchGoals(token!);
+    initialGoals = await fetchGoals();
   } catch (error) {
     console.error('Failed to fetch initial data:', error);
   }

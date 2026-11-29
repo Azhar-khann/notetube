@@ -1,6 +1,5 @@
 import { Message } from './message';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { fetchMessages } from '../apiCalls';
 import { useEffect } from 'react';
 import { useInView } from 'react-intersection-observer';
@@ -9,15 +8,10 @@ import { useParams } from "next/navigation"
 
 export function Messages(){  
     const { videoId } = useParams() as { collectionId: string, videoId: string }
-    const { getToken } = useAuth();
 
     const {data, fetchNextPage} = useInfiniteQuery({
         queryKey: ['messages', videoId],
-        queryFn: async ({ pageParam = undefined }) => {
-            const token = await getToken();
-            if (!token) throw new Error('No authentication token');
-            return fetchMessages(token, {videoId, messageId:pageParam});
-        },
+        queryFn: ({ pageParam = undefined }) => fetchMessages({videoId, messageId:pageParam}),
         getNextPageParam: (lastPage) => {
             // Filter out temporary messages (temp- and loading- prefixes)
             const realMessages = lastPage.filter(msg =>

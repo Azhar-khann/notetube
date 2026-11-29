@@ -5,13 +5,12 @@ import {  CreateRoadmapRequest, CreateRoadmapResponse, RoadmapCard } from './typ
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 // Fetch all saved roadmaps for the user
-export async function fetchRoadmaps(token: string): Promise<RoadmapCard[]> {
+export async function fetchRoadmaps(): Promise<RoadmapCard[]> {
   
   const res = await fetch(`${baseUrl}/roadmaps`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -25,13 +24,12 @@ export async function fetchRoadmaps(token: string): Promise<RoadmapCard[]> {
 
 
 // Create a new roadmap based on user prompt
-export async function createRoadmap(token: string, data: CreateRoadmapRequest): Promise<CreateRoadmapResponse> {
+export async function createRoadmap(data: CreateRoadmapRequest): Promise<CreateRoadmapResponse> {
   
   const res = await fetch(`${baseUrl}/roadmaps`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
@@ -48,13 +46,12 @@ export async function createRoadmap(token: string, data: CreateRoadmapRequest): 
 
 
 // Delete a roadmap
-export async function deleteRoadmap(token: string, roadmapId: string): Promise<void> {
+export async function deleteRoadmap(roadmapId: string): Promise<void> {
   
   const res = await fetch(`${baseUrl}/roadmaps/${roadmapId}`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {

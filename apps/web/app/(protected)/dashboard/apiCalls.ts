@@ -3,12 +3,11 @@ import { StatsCardType, Collection, WeeklyVideoData, KnowledgeItem, RecommendedC
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 // Update functions to accept token parameter
-export async function fetchUserStats(token: string): Promise<StatsCardType[]> {
+export async function fetchUserStats(): Promise<StatsCardType[]> {
   const res = await fetch(`${baseUrl}/user/stats`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -19,12 +18,11 @@ export async function fetchUserStats(token: string): Promise<StatsCardType[]> {
   return data as StatsCardType[];
 }
 
-export async function fetchCurrentCollection(token: string): Promise<Collection | null> {
+export async function fetchCurrentCollection(): Promise<Collection | null> {
   const res = await fetch(`${baseUrl}/user/collection/current`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
 
@@ -38,12 +36,11 @@ export async function fetchCurrentCollection(token: string): Promise<Collection 
   return data as Collection;
 }
 
-export async function fetchWeeklyLearningActivity(token: string): Promise<WeeklyVideoData[]> {
+export async function fetchWeeklyLearningActivity(): Promise<WeeklyVideoData[]> {
   const res = await fetch(`${baseUrl}/user/weekly-activity`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -54,12 +51,11 @@ export async function fetchWeeklyLearningActivity(token: string): Promise<Weekly
   return data as WeeklyVideoData[];
 }
 
-export async function fetchKnowledgeStructure(token: string): Promise<KnowledgeItem[]> {
+export async function fetchKnowledgeStructure(): Promise<KnowledgeItem[]> {
   const res = await fetch(`${baseUrl}/user/knowledge-structure`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -70,12 +66,11 @@ export async function fetchKnowledgeStructure(token: string): Promise<KnowledgeI
   return data as KnowledgeItem[];
 }
 
-export async function fetchRecommendedContent(token: string): Promise<RecommendedContent[]> {
+export async function fetchRecommendedContent(): Promise<RecommendedContent[]> {
   const res = await fetch(`${baseUrl}/user/recommendations`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
   if (!res.ok) {
@@ -87,12 +82,11 @@ export async function fetchRecommendedContent(token: string): Promise<Recommende
 }
 
 
-export async function fetchMonthlyLearningHours(token: string): Promise<MonthlyLearningHours> {
+export async function fetchMonthlyLearningHours(): Promise<MonthlyLearningHours> {
   const res = await fetch(`${baseUrl}/user/monthly-learning-hours`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
     },
   });
 

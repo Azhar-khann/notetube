@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import { PieChart, Pie, Sector, Cell, ResponsiveContainer } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@clerk/nextjs';
 import { fetchMonthlyLearningHours } from '../apiCalls';
 import { CardLoading } from '@/app/components/CardLoading';
 import { PieSectorDataItem } from 'recharts/types/polar/Pie';
@@ -180,17 +179,12 @@ const renderActiveShape = ({
 
 
 export default function LearningHoursCard() {
-  const { getToken } = useAuth();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [selectedSegment, setSelectedSegment] = useState<any>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['monthlyLearningHours'],
-    queryFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('No authentication token');
-      return fetchMonthlyLearningHours(token);
-    },
+    queryFn: () => fetchMonthlyLearningHours(),
   });
 
   if (isLoading) {

@@ -1,5 +1,4 @@
 import { Play, Library, Plus } from "lucide-react";
-import { auth } from '@clerk/nextjs/server';
 import { Collection } from "@/app/types";
 import { formatRelativeTime, formatDuration } from "@/lib/utils";
 import Link from "next/link";
@@ -7,17 +6,9 @@ import Link from "next/link";
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '';
 
 export default async function StartLearningCard() {
-  const { getToken } = await auth();
-  const token = await getToken();
-
-  if (!token) {
-    throw new Error('Unauthorized - no auth token');
-  }
-
   const response = await fetch(`${baseUrl}/user/collections/current`, {
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
     },
   });
 
