@@ -17,7 +17,7 @@ import {
 } from '../lib/llm';
 import { STRUCTURED_OUTPUT_SCHEMAS } from '../lib/llmSchemas';
 import { LLMTopicReadingsSchema } from '../routes/readings/types';
-import { fetchVideoDetails, fetchVideoDetailsFromYouTube } from '../routes/videos/services/fetchDetails';
+import { fetchVideoDetails, fetchVideoDetailsFromScrapeCreators, fetchVideoDetailsFromYouTube } from '../routes/videos/services/fetchDetails';
 import { generateVideoBreakdown } from '../routes/videos/services/generateVideoBreakdown';
 import { generateSimplifiedChapters } from '../routes/videos/services/generateSimplifiedChapters';
 import { generateVideoDescription } from '../routes/videos/services/generateVideoDescription';
@@ -108,14 +108,17 @@ const preview = (s: string, n = 90) => JSON.stringify(s.replace(/\s+/g, ' ').tri
 
 async function compareFetchers() {
   line('== Transcript sources (same video) ==');
-  const paid = await step(() => fetchVideoDetails(VIDEO_ID));
+  const hasKey = !!process.env.SCRAPE_CREATORS_API_KEY;
+  const paid = hasKey
+    ? await step(() => fetchVideoDetailsFromScrapeCreators(VIDEO_ID))
+    : { ok: false, ms: 0, attempts: 0, error: 'skipped: SCRAPE_CREATORS_API_KEY unset' };
   const free = await step(() => fetchVideoDetailsFromYouTube(VIDEO_ID));
   const describe = (name: string, r: Result<VideoDetails>) => {
     if (!r.ok) return line(`  ${pad(name, 28)} FAIL  ${secs(r.ms)}  ${r.error}`);
     const v = r.value!;
     line(`  ${pad(name, 28)} OK    ${pad(secs(r.ms), 7)} title=${JSON.stringify(v.title)} channel=${JSON.stringify(v.channel)} duration=${v.duration}s segments=${v.transcript.length}`);
   };
-  if (!process.env.SCRAPE_CREATORS_API_KEY) line('  (SCRAPE_CREATORS_API_KEY unset: fetchVideoDetails falls back to the free path too)');
+  line('  (the app calls fetchVideoDetails: free captions first, Scrape Creators only if they fail and the key is set)');
   describe('Scrape Creators', paid);
   describe('YouTube captions (free)', free);
   if (paid.ok && free.ok) {

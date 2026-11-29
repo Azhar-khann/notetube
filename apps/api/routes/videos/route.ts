@@ -15,6 +15,7 @@ import { addVideoProcess } from './services/addVideoProcess';
 import { addPlaylistProcess } from './services/addPlaylistProcess';
 import { enforceVideoCap } from './middleware';
 import { extractYoutubeId, extractPlaylistId } from './services/extractIds';
+import { PLAYLIST_NEEDS_KEY_MESSAGE } from './services/fetchDetails';
 import { createTask, completeTask, failTask, getActiveTasks } from '../generation-tasks/db';
 
 
@@ -178,6 +179,14 @@ router.post('/add-video', enforceVideoCap, tryCatchWrapper(async (req: AuthReque
  * Returns 202 with taskId immediately. Frontend polls generation-tasks for progress.
  */
 router.post('/add-playlist', enforceVideoCap, tryCatchWrapper(async (req: AuthRequest, res) => {
+  // Fail fast: the free captions path can't list a playlist's videos
+  if (!process.env.SCRAPE_CREATORS_API_KEY) {
+    return res.status(400).json({
+      error: 'Scrape Creators key required',
+      message: PLAYLIST_NEEDS_KEY_MESSAGE
+    });
+  }
+
   const validated = createPlaylistSchema.parse(req.body);
   const { youtubePlaylistLink, collectionId, categoryId } = validated;
 

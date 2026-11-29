@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { YoutubeTranscript, YoutubeTranscriptNotAvailableLanguageError } from 'youtube-transcript';
-import { fetchVideoDetailsFromYouTube, normalizeTranscriptSegments } from '../routes/videos/services/fetchDetails';
+import { YoutubeTranscript, YoutubeTranscriptDisabledError, YoutubeTranscriptNotAvailableLanguageError } from 'youtube-transcript';
+import {
+  PLAYLIST_NEEDS_KEY_MESSAGE,
+  fetchPlaylistDetails,
+  fetchVideoDetails,
+  fetchVideoDetailsFromYouTube,
+  normalizeTranscriptSegments,
+} from '../routes/videos/services/fetchDetails';
 
 describe('normalizeTranscriptSegments', () => {
   it('keeps srv3 millisecond values', () => {
@@ -49,5 +55,76 @@ describe('fetchVideoDetailsFromYouTube caption language', () => {
     mockTracks(['ar']);
     const details = await fetchVideoDetailsFromYouTube('abcdefghijk');
     expect(details.transcript.map((s) => s.text)).toEqual(['مرحبا']);
+  });
+});
+
+describe('fetchVideoDetails source order', () => {
+  const VIDEO = 'abcdefghijk';
+
+  /** Answer oEmbed and Scrape Creators requests; returns the URLs that were fetched. */
+  function stubFetch() {
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('youtube.com/oembed')) return new Response(JSON.stringify({ title: 'Free title', author_name: 'C' }));
+      if (url.includes('/video/transcript')) {
+        return new Response(JSON.stringify({ transcript: [{ text: 'paid', startMs: '0', endMs: '2000' }] }));
+      }
+      if (url.includes('scrapecreators.com')) {
+        return new Response(JSON.stringify({ title: 'Paid title', description: 'From Scrape Creators', channel: { title: 'C' } }));
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    }));
+    return urls;
+  }
+
+  const captionsWork = () =>
+    vi.spyOn(YoutubeTranscript, 'fetchTranscript').mockResolvedValue([{ text: 'free', offset: 0, duration: 1000, lang: 'en' }]);
+  const captionsDisabled = () =>
+    vi.spyOn(YoutubeTranscript, 'fetchTranscript').mockRejectedValue(new YoutubeTranscriptDisabledError(VIDEO));
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('uses the free captions even when a Scrape Creators key is set', async () => {
+    vi.stubEnv('SCRAPE_CREATORS_API_KEY', 'test-key');
+    captionsWork();
+    const urls = stubFetch();
+
+    const details = await fetchVideoDetails(VIDEO);
+
+    expect(details.title).toBe('Free title');
+    expect(urls.some((u) => u.includes('scrapecreators.com'))).toBe(false);
+  });
+
+  it('falls back to Scrape Creators when the free captions fail and a key is set', async () => {
+    vi.stubEnv('SCRAPE_CREATORS_API_KEY', 'test-key');
+    captionsDisabled();
+    stubFetch();
+
+    const details = await fetchVideoDetails(VIDEO);
+
+    expect(details).toMatchObject({ title: 'Paid title', description: 'From Scrape Creators' });
+    expect(details.transcript.map((s) => s.text)).toEqual(['paid']);
+  });
+
+  it('explains the failure and the fix when the free captions fail and there is no key', async () => {
+    vi.stubEnv('SCRAPE_CREATORS_API_KEY', '');
+    captionsDisabled();
+    stubFetch();
+
+    await expect(fetchVideoDetails(VIDEO)).rejects.toThrow(
+      "The free YouTube captions method couldn't get captions for this video: Transcript is disabled on this video (abcdefghijk). " +
+      'Adding a SCRAPE_CREATORS_API_KEY in apps/api/.env makes transcripts more reliable.'
+    );
+  });
+
+  it('says playlists need a key', async () => {
+    vi.stubEnv('SCRAPE_CREATORS_API_KEY', '');
+    await expect(fetchPlaylistDetails('PL123')).rejects.toThrow(PLAYLIST_NEEDS_KEY_MESSAGE);
   });
 });

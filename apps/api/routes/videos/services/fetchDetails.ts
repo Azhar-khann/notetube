@@ -1,5 +1,9 @@
 import { YoutubeTranscript, YoutubeTranscriptNotAvailableLanguageError } from 'youtube-transcript';
 import type { VideoDetails, Transcript } from '../types';
+import logger from '../../../lib/logger';
+
+export const PLAYLIST_NEEDS_KEY_MESSAGE =
+  'Playlists need a Scrape Creators API key (SCRAPE_CREATORS_API_KEY in apps/api/.env). Single videos work without one.';
 
 /**
  * Playlist metadata from Scrape Creators API
@@ -22,20 +26,44 @@ export interface PlaylistVideo {
 }
 
 /**
- * Fetch complete video details from Scrape Creators API
- * Includes title, description, duration, and transcript
+ * Fetch title, duration and transcript for a video.
+ *
+ * Tries the free YouTube captions path first. If that fails and
+ * SCRAPE_CREATORS_API_KEY is set, falls back to Scrape Creators, which is more
+ * reliable. Without a key, the error says how to make transcripts more reliable.
  *
  * @param youtubeVideoId 11-character YouTube video ID
- * @returns VideoDetails with all metadata and transcript
- * @throws Error if API fails or video has no captions
+ * @throws Error if no transcript could be fetched
  */
 export async function fetchVideoDetails(
   youtubeVideoId: string
 ): Promise<VideoDetails> {
-  if (!process.env.SCRAPE_CREATORS_API_KEY) {
-    return fetchVideoDetailsFromYouTube(youtubeVideoId);
-  }
+  try {
+    return await fetchVideoDetailsFromYouTube(youtubeVideoId);
+  } catch (error) {
+    const reason = (error instanceof Error ? error.message : String(error)).replace(/\.$/, '');
 
+    if (!process.env.SCRAPE_CREATORS_API_KEY) {
+      throw new Error(
+        `The free YouTube captions method couldn't get captions for this video: ${reason}. ` +
+        'Adding a SCRAPE_CREATORS_API_KEY in apps/api/.env makes transcripts more reliable.'
+      );
+    }
+
+    logger.info(`Free YouTube captions failed for ${youtubeVideoId} (${reason}); trying Scrape Creators`);
+    return fetchVideoDetailsFromScrapeCreators(youtubeVideoId);
+  }
+}
+
+/**
+ * Fetch title, description, duration and transcript from the Scrape Creators API.
+ * Needs SCRAPE_CREATORS_API_KEY.
+ *
+ * @throws Error if the API fails or the video has no captions
+ */
+export async function fetchVideoDetailsFromScrapeCreators(
+  youtubeVideoId: string
+): Promise<VideoDetails> {
   try {
     const headers = { 'x-api-key': process.env.SCRAPE_CREATORS_API_KEY! };
     const videoUrl = `https://www.youtube.com/watch?v=${youtubeVideoId}`;
@@ -168,16 +196,17 @@ async function fetchCaptionSegments(youtubeVideoId: string) {
 }
 
 /**
- * Free fallback used when SCRAPE_CREATORS_API_KEY is not set: transcript from
- * YouTube's caption tracks (youtube-transcript) and title/channel from YouTube's
- * public oEmbed endpoint. No video description is available this way.
+ * Free path, tried first for every video: transcript from YouTube's caption
+ * tracks (youtube-transcript) and title/channel from YouTube's public oEmbed
+ * endpoint. No video description is available this way.
  */
 export async function fetchVideoDetailsFromYouTube(youtubeVideoId: string): Promise<VideoDetails> {
   const videoUrl = `https://www.youtube.com/watch?v=${youtubeVideoId}`;
 
   const [segments, oembed] = await Promise.all([
     fetchCaptionSegments(youtubeVideoId).catch((error: Error) => {
-      throw new Error(`Video has no captions available (${error.message}). Please choose a video with captions enabled.`);
+      // youtube-transcript prefixes every message with "[YoutubeTranscript] 🚨 "
+      throw new Error(error.message.replace(/^\[YoutubeTranscript\]\s*🚨\s*/u, ''));
     }),
     fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(videoUrl)}&format=json`)
       .then((r) => (r.ok ? (r.json() as Promise<{ title?: string; author_name?: string }>) : null))
@@ -213,7 +242,7 @@ export async function fetchPlaylistDetails(playlistId: string): Promise<Playlist
   const apiKey = process.env.SCRAPE_CREATORS_API_KEY;
 
   if (!apiKey) {
-    throw new Error('SCRAPE_CREATORS_API_KEY is not configured');
+    throw new Error(PLAYLIST_NEEDS_KEY_MESSAGE);
   }
 
   try {
