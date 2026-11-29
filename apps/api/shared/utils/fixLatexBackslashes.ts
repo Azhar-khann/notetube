@@ -34,6 +34,8 @@ export function escapeLatexForJson(jsonString: string): string {
  * Examples:
  * - "$\\binom{n}{3}$" becomes "$\binom{n}{3}$"
  * - "$$\\sum_{i=1}^{n}$$" becomes "$$\sum_{i=1}^{n}$$"
+ * - "$a \\ b$" stays as is: a doubled backslash that isn't followed by a letter
+ *   is a LaTeX row break (matrices, aligned equations)
  *
  * @param text String that may contain LaTeX expressions with doubled backslashes
  * @returns String with single backslashes in LaTeX commands
@@ -41,13 +43,13 @@ export function escapeLatexForJson(jsonString: string): string {
 export function fixLatexBackslashes(text: string): string {
   // First, fix display math ($$...$$) - must come before inline to avoid conflicts
   let fixed = text.replace(/\$\$([^$]+)\$\$/g, (_match, latex) => {
-    const fixedLatex = latex.replace(/\\\\/g, '\\');
+    const fixedLatex = latex.replace(/\\\\(?=[A-Za-z])/g, '\\');
     return `$$${fixedLatex}$$`;
   });
 
   // Then, fix inline math ($...$)
   fixed = fixed.replace(/\$([^$]+)\$/g, (_match, latex) => {
-    const fixedLatex = latex.replace(/\\\\/g, '\\');
+    const fixedLatex = latex.replace(/\\\\(?=[A-Za-z])/g, '\\');
     return `$${fixedLatex}$`;
   });
 
@@ -102,9 +104,10 @@ export function fixLatexBackslashesInObject(obj: any): any {
  * collapses doubled backslashes inside $...$ (see fixLatexBackslashes).
  *
  * Form feed, backspace and vertical tab never appear in our content, so they are
- * always restored. Tab and carriage return are restored only when directly
- * followed by a letter. Newlines are restored only inside math and only before
- * known LaTeX commands, because real line breaks are common in Markdown.
+ * always restored. Tab and carriage return are restored only inside math and
+ * only when directly followed by a letter, so tab-indented code survives.
+ * Newlines are restored only inside math and only before known LaTeX commands,
+ * because real line breaks are common in Markdown.
  */
 const NEWLINE_COMMANDS = 'abla|eq|e|u|ot|otin|ewline|i|eg|exists|leq|geq|mid|parallel|subset|subseteq|supset|prec|succ|sim|cong|leftarrow|rightarrow|Leftarrow|Rightarrow|ormalsize';
 
@@ -112,12 +115,14 @@ export function repairLatex(text: string): string {
   let repaired = text
     .replace(/\f/g, '\\f')
     .replace(/\x08/g, '\\b')
-    .replace(/\v/g, '\\v')
-    .replace(/\t(?=[A-Za-z])/g, '\\t')
-    .replace(/\r(?=[A-Za-z])/g, '\\r');
+    .replace(/\v/g, '\\v');
 
   const newlineCommand = new RegExp(`\\n(?=(?:${NEWLINE_COMMANDS})(?![A-Za-z]))`, 'g');
-  const fixMath = (math: string) => math.replace(newlineCommand, '\\n');
+  const fixMath = (math: string) =>
+    math
+      .replace(/\t(?=[A-Za-z])/g, '\\t')
+      .replace(/\r(?=[A-Za-z])/g, '\\r')
+      .replace(newlineCommand, '\\n');
   repaired = repaired
     .replace(/\$\$([^$]+)\$\$/g, (_m, math) => `$$${fixMath(math)}$$`)
     .replace(/\$((?:[^$\n]|\n(?=[A-Za-z]))+)\$/g, (_m, math) => `$${fixMath(math)}$`);

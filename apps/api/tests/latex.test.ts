@@ -19,6 +19,20 @@ describe('repairLatex', () => {
     expect(repairLatex('$\\\\binom{n}{3}$')).toBe('$\\binom{n}{3}$');
   });
 
+  it('leaves tab-indented code outside math unchanged', () => {
+    const go = '```go\nfunc main() {\n\tfmt.Println("hello")\n\tif ok {\n\t\treturn\n\t}\n}\n```';
+    expect(repairLatex(go)).toBe(go);
+  });
+
+  it('keeps \\\\ row breaks in a pmatrix', () => {
+    const display = '$$\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$$';
+    const inline = '$\\begin{pmatrix} a & b \\\\\nc & d \\end{pmatrix}$';
+    expect(repairLatex(display)).toBe(display);
+    expect(repairLatex(inline)).toBe(inline);
+    // "\begin" written as a JSON escape arrives as a backspace + "egin"
+    expect(repairLatex('$$\x08egin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$$')).toBe(display);
+  });
+
   it('walks nested objects and arrays', () => {
     expect(repairLatexInObject({ a: ['$\frac{a}{b}$'], b: { c: 1 } })).toEqual({ a: ['$\\frac{a}{b}$'], b: { c: 1 } });
   });
