@@ -15,7 +15,7 @@ import JsonLd from "./components/JsonLd";
 
 // Main
 export default function LandingPage() {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://notetube.com";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://notetubeai.com";
 
   const webApplicationSchema = {
     "@context": "https://schema.org",
@@ -29,7 +29,7 @@ export default function LandingPage() {
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
-      description: "Free tier with 1 video. Pro plan at $14/month for unlimited access.",
+      description: "Free and open source (MIT). Run it yourself with your own OpenAI API key.",
     },
     featureList: [
       "AI-powered YouTube video summarizer",
