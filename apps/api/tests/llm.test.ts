@@ -27,12 +27,19 @@ describe('client options', () => {
 });
 
 describe('model selection', () => {
-  it('defaults to gpt-6-luna, honours LLM_MODEL and per-task overrides', () => {
-    expect(modelFor('chat')).toBe('gpt-6-luna');
-    process.env.LLM_MODEL = 'gpt-4.1-mini';
-    process.env.LLM_MODEL_VIDEO_BREAKDOWN = 'gpt-6.1-terra';
-    expect(modelFor('chat')).toBe('gpt-4.1-mini');
+  it('defaults to gpt-6.1-terra for the breakdown and description, gpt-6-luna for everything else', () => {
     expect(modelFor('videoBreakdown')).toBe('gpt-6.1-terra');
+    expect(modelFor('videoDescription')).toBe('gpt-6.1-terra');
+    expect(modelFor('chat')).toBe('gpt-6-luna');
+    expect(modelFor('quizQuestions')).toBe('gpt-6-luna');
+  });
+
+  it('LLM_MODEL replaces every default, and LLM_MODEL_<TASK> overrides one task', () => {
+    process.env.LLM_MODEL = 'gpt-4.1-mini';
+    expect(modelFor('chat')).toBe('gpt-4.1-mini');
+    expect(modelFor('videoDescription')).toBe('gpt-4.1-mini');
+    process.env.LLM_MODEL_VIDEO_BREAKDOWN = 'gpt-6-luna';
+    expect(modelFor('videoBreakdown')).toBe('gpt-6-luna');
   });
 });
 

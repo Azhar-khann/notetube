@@ -97,10 +97,12 @@ run there.
 - **Every new structured output gets a Zod schema added to `STRUCTURED_OUTPUT_SCHEMAS`
   in `lib/llmSchemas.ts`**, so `tests/strictSchemas.test.ts` checks it against OpenAI
   strict mode and the smoke script exercises it.
-- Models: `LLM_MODEL` (default `gpt-6-luna`), per-task `LLM_MODEL_<TASK>` overrides,
-  `LLM_REASONING_EFFORT` (default `low`) for reasoning models such as `gpt-6-luna`, and
-  per-task `LLM_REASONING_EFFORT_<TASK>` overrides. Temperature is only sent to
-  non-reasoning models.
+- Models: `gpt-6-luna` for every task except `videoBreakdown` and `videoDescription`,
+  which default to `gpt-6.1-terra` (`DEFAULT_TASK_MODELS` in `lib/llm.ts`, chosen from
+  the evals). `LLM_MODEL` sets one model for every task instead, and per-task
+  `LLM_MODEL_<TASK>` overrides win over both. `LLM_REASONING_EFFORT` (default `low`) for
+  reasoning models such as `gpt-6-luna`, and per-task `LLM_REASONING_EFFORT_<TASK>`
+  overrides. Temperature is only sent to non-reasoning models.
 - Strict mode can't express string lengths, so the original Zod schema validates every
   reply and one corrective retry feeds the errors back. Keep limits in Zod and say them
   in the prompt too.

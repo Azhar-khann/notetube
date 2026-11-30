@@ -4,8 +4,9 @@
  * Every model call in the API goes through this module, so models, sampling
  * and output handling are configured in one place:
  *
- * - `LLM_MODEL` picks the model for every task (default: gpt-6-luna).
- * - `LLM_MODEL_<TASK>` overrides a single task, e.g. `LLM_MODEL_VIDEO_BREAKDOWN=gpt-6.1-terra`.
+ * - By default every task uses gpt-6-luna, except the tasks in DEFAULT_TASK_MODELS.
+ * - `LLM_MODEL` picks one model for every task, replacing those defaults.
+ * - `LLM_MODEL_<TASK>` overrides a single task, e.g. `LLM_MODEL_VIDEO_BREAKDOWN=gpt-6-luna`.
  * - `LLM_REASONING_EFFORT` sets effort for reasoning models such as gpt-6-luna (default: low).
  * - `LLM_REASONING_EFFORT_<TASK>` overrides the effort for a single task.
  *
@@ -49,6 +50,23 @@ export type LLMTask = (typeof LLM_TASKS)[number];
 export const DEFAULT_MODEL = 'gpt-6-luna';
 
 /**
+ * Tasks that default to a stronger model than DEFAULT_MODEL, chosen from the
+ * evals (apps/api/evals/RESULTS.md). gpt-6.1-terra's breakdowns were more
+ * faithful and placed chapters better, and every other feature is built on the
+ * breakdown. gpt-6-luna's descriptions went over the 150-character limit on 3 of
+ * 15 videos. Together they add about 3 cents per video.
+ */
+export const DEFAULT_TASK_MODELS: Partial<Record<LLMTask, string>> = {
+  videoBreakdown: 'gpt-6.1-terra',
+  videoDescription: 'gpt-6.1-terra',
+};
+
+/** The model a task uses when neither LLM_MODEL nor LLM_MODEL_<TASK> is set. */
+export function defaultModelFor(task: LLMTask): string {
+  return DEFAULT_TASK_MODELS[task] ?? DEFAULT_MODEL;
+}
+
+/**
  * Sampling temperature per task, as originally tuned. Only sent to
  * non-reasoning models; reasoning models (gpt-5*, gpt-6*, o*) reject it.
  * `undefined` means the provider default.
@@ -86,7 +104,7 @@ export function setLLMFetch(f: typeof fetch | undefined) {
 const envKey = (task: LLMTask) => task.replace(/([A-Z])/g, '_$1').toUpperCase();
 
 export function modelFor(task: LLMTask): string {
-  return process.env[`LLM_MODEL_${envKey(task)}`] || process.env.LLM_MODEL || DEFAULT_MODEL;
+  return process.env[`LLM_MODEL_${envKey(task)}`] || process.env.LLM_MODEL || defaultModelFor(task);
 }
 
 export function isReasoningModel(model: string): boolean {
