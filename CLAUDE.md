@@ -61,7 +61,9 @@ run there.
   (default `gpt-6.2-sol`) and must differ from the models compared.
 - `evals/.cache/` holds transcripts, raw outputs and judge evidence derived from the
   creators' videos. Never commit it; commit only the harness, `videos.json`, the judge
-  prompts and `RESULTS.md` (aggregates and short judge reasons, no transcript quotes).
+  prompts, `RESULTS.md` (aggregates and short judge reasons, no transcript quotes) and
+  `findings.md` (hand-written notes, such as before/after numbers, that the report
+  copies into `RESULTS.md`).
 - Prices live in `evals/pricing.ts`; update them when OpenAI changes its prices.
 
 ## Single-user model

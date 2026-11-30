@@ -4,8 +4,9 @@
  * aggregates, scores, short judge reasons and metadata: no transcripts.
  */
 import { execSync } from 'child_process';
-import { writeFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
+import { DEFAULT_MODEL, defaultModelFor, type LLMTask } from '../lib/llm';
 import type { StepRecord } from './context';
 import type { Coverage } from './checks';
 import { isBotCheck, isVideoUrl, TOUCH_TOLERANCE_SEC } from './checks';
@@ -30,6 +31,8 @@ export interface RunMeta {
 export interface Pair { video: EvalVideo; model: string; output?: PipelineResult; judge?: JudgeResult }
 
 export const RESULTS_FILE = join(__dirname, 'RESULTS.md');
+/** Hand-written notes on what the evals found, copied into RESULTS.md so they survive regenerating it. */
+const FINDINGS_FILE = join(__dirname, 'findings.md');
 
 // ---------------------------------------------------------------------------
 // Formatting
@@ -70,6 +73,13 @@ const STEP_LABEL: Record<PipelineStep, string> = {
   readings: 'Readings, first topic (web search)',
   topicRouting: 'Chat topic routing (per question)',
   chat: 'Chat answer (per question)',
+};
+
+/** The one LLM task each step calls, used to price the app's default model per task. */
+const STEP_TASK: Record<PipelineStep, LLMTask> = {
+  breakdown: 'videoBreakdown', simplifiedChapters: 'simplifiedChapters', description: 'videoDescription',
+  titleOverview: 'titleAndOverview', topicEnhancement: 'topicEnhancement', keyTakeaways: 'keyTakeaways',
+  mindMap: 'mindMap', quiz: 'quizQuestions', readings: 'readings', topicRouting: 'topicRouting', chat: 'chat',
 };
 
 export function stepRecords(out: PipelineResult, step: PipelineStep): StepRecord[] {
@@ -307,6 +317,30 @@ function comparisonSection(ms: ModelSummary[]): string {
   ]);
 }
 
+/**
+ * What the app's default setup (DEFAULT_TASK_MODELS in lib/llm.ts) costs: each
+ * step's measured cost on the model the app uses for it, added up per video.
+ * Empty when this run didn't evaluate every model the defaults use.
+ */
+function defaultSetupLine(ms: ModelSummary[], videos: EvalVideo[]): string {
+  const byModel = new Map(ms.map((m) => [m.model, m]));
+  const modelOf = (st: PipelineStep) => defaultModelFor(STEP_TASK[st]);
+  if (!PIPELINE_STEPS.every((st) => byModel.has(modelOf(st)))) return '';
+  const perVideo = videos.flatMap((v) => {
+    const outs = PIPELINE_STEPS.map((st) => byModel.get(modelOf(st))!.pairs.find((p) => p.video.id === v.id)?.output);
+    if (outs.some((o) => !o)) return [];
+    return [{ hours: outs[0]!.durationSec / 3600, cost: sum(PIPELINE_STEPS.map((st, i) => sum(stepRecords(outs[i]!, st).map((r) => r.costUsd)))) }];
+  });
+  if (!perVideo.length) return '';
+  const others = [...new Set(PIPELINE_STEPS.filter((st) => modelOf(st) !== DEFAULT_MODEL).map(modelOf))];
+  const setup = [
+    ...others.map((m) => `\`${m}\` for ${PIPELINE_STEPS.filter((st) => modelOf(st) === m).map((st) => `\`${STEP_TASK[st]}\``).join(' and ')}`),
+    `\`${DEFAULT_MODEL}\` for every other task`,
+  ].join(', ');
+  const cost = sum(perVideo.map((x) => x.cost));
+  return `**The app's default setup** (${setup}; \`DEFAULT_TASK_MODELS\` in \`lib/llm.ts\`) costs ${usd(cost / perVideo.length)} per video and ${usd(cost / sum(perVideo.map((x) => x.hours)))} per hour of video. That adds up each step's measured cost on the model the app uses for it, over ${perVideo.length} videos. The later steps were measured on their own model's breakdown, so it's an estimate.`;
+}
+
 function perVideoSection(videos: EvalVideo[], ms: ModelSummary[]): string {
   const rows = videos.map((v) => {
     const cells = ms.flatMap((m) => {
@@ -369,8 +403,11 @@ ${table(['Category', 'Rated', 'Same score', 'Within one point'], Object.entries(
 function gitCommit(): string {
   try {
     const sha = execSync('git rev-parse --short HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    // RESULTS.md itself is written by this run, so it doesn't count as an uncommitted change.
-    const dirty = execSync("git status --porcelain -- . ':(exclude)apps/api/evals/RESULTS.md'", { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() ? ' with uncommitted changes' : '';
+    // RESULTS.md and findings.md are the report's own content, not code it ran, so they don't count as uncommitted changes.
+    const changed = execSync('git status --porcelain', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      .split('\n')
+      .filter((l) => l.trim() && !l.endsWith('evals/RESULTS.md') && !l.endsWith('evals/findings.md'));
+    const dirty = changed.length ? ' with uncommitted changes' : '';
     return `${sha}${dirty}`;
   } catch {
     return 'unknown';
@@ -382,6 +419,10 @@ export function writeReport(meta: RunMeta, videos: EvalVideo[], pairs: Pair[], v
   const durations = videos.map((v) => validation.find((r) => r.videoId === v.id)?.durationSec ?? v.approxDurationSec);
   const hours = sum(durations) / 3600;
   const judgeTotal = sum(ms.map((m) => m.judgeCostUsd)) + meta.questionCostUsd;
+  const pipelineSteps = pairs.flatMap((p) => (p.output ? allSteps(p.output) : []));
+  const transportRetries = sum(pipelineSteps.map((r) => r.failedAttempts ?? 0));
+  const setupLine = defaultSetupLine(ms, videos);
+  const findings = existsSync(FINDINGS_FILE) ? readFileSync(FINDINGS_FILE, 'utf8').trim() : '';
   const priceRows = [...meta.models, meta.judgeModel].map((m) => {
     const p = PRICES[m];
     return [m, `$${p.input.toFixed(2)}`, `$${p.cachedInput.toFixed(3)}`, `$${p.output.toFixed(2)}`, p.longContext ? `$${p.longContext.input.toFixed(2)} / $${p.longContext.output.toFixed(2)} above ${p.longContext.aboveInputTokens / 1000}K input` : '–'];
@@ -403,8 +444,8 @@ ${table(['Model', 'Input / 1M', 'Cached input / 1M', 'Output / 1M', 'Long contex
 ## Comparison
 
 ${comparisonSection(ms)}
-
-## Per model
+${setupLine ? `\n${setupLine}\n` : ''}
+${findings ? `${findings}\n\n` : ''}## Per model
 
 ${ms.map(modelSection).join('\n')}
 
@@ -441,7 +482,7 @@ ${validationSection(validation, VIDEOS)}
 - One run per video and model. Reasoning models aren't deterministic, so small differences between models can be noise.
 - The judge, \`${meta.judgeModel}\`, is in the same model family as the models it grades and may share their blind spots or favour their style. The hand-checked sample above is how we measure that.
 - Chapter and quiz evidence is the transcript of the item's own time range. A claim that is true elsewhere in the video can still be marked unsupported.
-- Latency is measured per API call from one machine${meta.models.length > 1 ? ', with up to a few videos in flight at once' : ''}, and depends on OpenAI's load at the time.
+- Latency is measured per API call from one machine${meta.models.length > 1 ? ', with up to a few videos in flight at once' : ''}, and depends on OpenAI's load at the time.${transportRetries ? ` ${transportRetries} of ${sum(pipelineSteps.map((r) => r.calls))} pipeline calls failed at the transport level (a timeout or HTTP error) and succeeded on the SDK's automatic retry. The wait for the failed attempt is included in latency, since a user waits for it too, and it explains the long tails (p95) in a few steps.` : ''}
 - For GPT-6 models the web-search content tokens are assumed to be included in the reported input tokens. Check the OpenAI billing dashboard if exact web-search cost matters.
 - Reading links that return 401/403/429 often work in a browser: some sites refuse automated clients. They're reported apart from broken links.
 ${meta.stopped ? `- **This run stopped early**: ${meta.stopped}. Missing results are listed under Failures.\n` : ''}

@@ -100,6 +100,20 @@ function pairsFor(videos: EvalVideo[], models: string[]): Pair[] {
   return models.flatMap((model) => videos.map((video) => ({ video, model, output: loadOutput(video.id, model), judge: loadJudgments(video.id, model) })));
 }
 
+/**
+ * Rebuild RESULTS.md from cached results for these videos and models, which can
+ * span several runs, and remember the set so --agreement rebuilds the same one.
+ */
+function rebuildReport(meta: RunMeta, videos: EvalVideo[], models: string[]): string {
+  const qs = videos.flatMap((v) => cachedQuestions(v.id) ?? []);
+  const updated = {
+    ...meta, models, videos: videos.map((v) => v.id),
+    questionsBy: [...new Set(qs.map((q) => q.generatedBy))], questionCostUsd: sum(qs.map((q) => q.step.costUsd)),
+  };
+  writeJson(cachePath('last-run.json'), updated);
+  return writeReport(updated, videos, pairsFor(videos, models), loadValidation());
+}
+
 // ---------------------------------------------------------------------------
 // Estimate
 // ---------------------------------------------------------------------------
@@ -180,7 +194,7 @@ async function main() {
     const meta = lastMeta();
     if (meta) {
       const lastVideos = VIDEOS.filter((v) => (meta as RunMeta & { videos: string[] }).videos.includes(v.id));
-      console.log(`Updated ${writeReport(meta, lastVideos, pairsFor(lastVideos, meta.models), loadValidation())}`);
+      console.log(`Updated ${rebuildReport(meta, lastVideos, meta.models)}`);
     }
     return;
   }
@@ -204,7 +218,7 @@ async function main() {
     if (args.calibrate) return calibrate(videos, models);
     const meta = lastMeta();
     if (!meta) throw new Error('No previous run found in .cache/last-run.json.');
-    console.log(`Wrote ${writeReport({ ...meta, models }, videos, pairsFor(videos, models), loadValidation())}`);
+    console.log(`Wrote ${rebuildReport(meta, videos, models)}`);
     return;
   }
 
