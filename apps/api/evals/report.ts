@@ -358,9 +358,20 @@ function perVideoSection(videos: EvalVideo[], ms: ModelSummary[]): string {
   return table(['Video', 'Length', ...ms.flatMap((m) => [`${m.model} cost`, 'processing', 'chapters', 'mean score'])], rows);
 }
 
+/**
+ * Judge results arrive in whatever order the judge calls finish, so rows built
+ * from them are sorted by video, then item and criterion, for a report that only
+ * changes when the results do.
+ */
+const videoOrder = new Map(VIDEOS.map((v) => [v.id, v.index]));
+const byVideoAndItem = (a: { videoId: string; item: string; criterion?: string }, b: { videoId: string; item: string; criterion?: string }) =>
+  (videoOrder.get(a.videoId) ?? 0) - (videoOrder.get(b.videoId) ?? 0) ||
+  a.item.localeCompare(b.item, 'en', { numeric: true }) ||
+  (a.criterion ?? '').localeCompare(b.criterion ?? '');
+
 function worstSection(ms: ModelSummary[], videos: EvalVideo[]): string {
   const title = new Map(videos.map((v) => [v.id, shortTitle(v)]));
-  const all = ms.flatMap((m) => m.judgments);
+  const all = ms.flatMap((m) => [...m.judgments].sort(byVideoAndItem)); // models in run order, then video order for ties
   return CATEGORIES.map((cat) => {
     const worst = all.filter((j) => j.category === cat).sort((a, b) => a.score - b.score).slice(0, 3);
     if (!worst.length) return `**${cat}**: nothing judged.`;
@@ -371,7 +382,7 @@ function worstSection(ms: ModelSummary[], videos: EvalVideo[]): string {
 
 function videoClaimSection(ms: ModelSummary[], videos: EvalVideo[]): string {
   const title = new Map(videos.map((v) => [v.id, shortTitle(v)]));
-  const flags = ms.flatMap((m) => m.videoClaimFlags);
+  const flags = ms.flatMap((m) => [...m.videoClaimFlags].sort(byVideoAndItem));
   if (!flags.length) return 'None: the quiz judge found no wrong or misleading claims in the videos behind the judged questions.';
   return `The quiz judge scores against the transcript, so a quiz answer that repeats a video's mistake can still score well. It also flags those cases separately: ${flags.length} judged question(s).
 
