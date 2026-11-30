@@ -21,6 +21,10 @@ Single-part videos keep the same prompt, so videos 1-13 replayed from the cache 
 
 The prompt change alone fixed it. In the run after the fix, the repair didn't need to move any chapter, no reply needed the corrective retry, and the breakdown cost the same within $0.003 per video. Each number is from one run before and one run after.
 
+## Chat answer spans corrected by hand
+
+The judge wrote an answer span for each chat question: the part of the video that answers it. The routing check and the chat judge's evidence both use it. All 45 spans were read against the transcripts, and 5 were wrong. 3 pointed at the wrong part of the video, 1 stopped before the worked result, and 1 started a minute early. All 5 were corrected by hand and the chat answers re-judged. Routing went from 41 to 44 of 45 for gpt-6-luna and from 38 to 41 of 45 for gpt-6.1-terra. In all three wrong-place cases, both models had picked the topic that holds the answer.
+
 ## Latency tails
 
 The longest waits in the step tables, gpt-6.1-terra's mind map (p95 5.4 min) and readings (p95 5.3 min), are calls that stalled for about 5 minutes before the SDK retried them. On retry they succeeded in 6-22 s. They ran in the full run, before `lib/llm.ts` set a 2-minute request timeout, and account for 3 of the 4 retried calls in these results. The fourth stalled in the run after the fix: gpt-6.1-terra's mind map on video 14. The new timeout cut it off at 2 minutes, and the retry succeeded in 30 s.
