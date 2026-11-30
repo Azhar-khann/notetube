@@ -9,7 +9,8 @@
  *   pnpm eval --rejudge                  judge cached outputs again, no pipeline calls
  *   pnpm eval --regen-questions          write the 3 chat questions per video again (judge model)
  *   pnpm eval --export-review            write 20 judgments with evidence for a person to score
- *   pnpm eval --agreement                score the filled-in review against the judge
+ *   pnpm eval --export-lowest            write the 10 lowest-scoring judgments the same way (cache only, no API calls)
+ *   pnpm eval --agreement                score the filled-in reviews against the judge's current scores
  *   pnpm eval --report-only              rebuild RESULTS.md from the cache
  *   pnpm eval --calibrate                compare the cost estimate with cached usage
  *
@@ -29,7 +30,7 @@ import { judgeFingerprint, judgeOutput, loadJudgments, type JudgeResult } from '
 import { loadOutput, pipelineFingerprint, runPipeline, type PipelineResult } from './pipeline';
 import { costOfEstimate, judgeCalls, pipelineCalls, priceFor, questionCalls, transcriptTokens } from './pricing';
 import { allSteps, stepRecords, writeReport, type Pair, type RunMeta } from './report';
-import { exportReview, REVIEW_CSV, scoreAgreement } from './review';
+import { exportLowest, exportReview, scoreAgreement } from './review';
 import { cachedTranscript, loadTranscript, validateVideo, type ValidationRow } from './transcripts';
 import { cachePath, clip, errText, formatSegments, formatTime, mapLimit, readJson, sum, VIDEOS, writeJson, type EvalVideo } from './util';
 
@@ -50,6 +51,8 @@ const { values: args } = parseArgs({
     'dry-run': { type: 'boolean' },
     'export-review': { type: 'boolean' },
     'review-size': { type: 'string', default: '20' },
+    'export-lowest': { type: 'boolean' },
+    'lowest-size': { type: 'string', default: '10' },
     agreement: { type: 'boolean' },
     'report-only': { type: 'boolean' },
     calibrate: { type: 'boolean' },
@@ -188,9 +191,25 @@ async function main() {
   if (models.includes(JUDGE_MODEL)) throw new Error(`The judge (${JUDGE_MODEL}) must be a different model from the ones compared. Set EVAL_JUDGE_MODEL.`);
   if (droppedOverrides.length) console.log(`Ignoring per-task overrides from .env for this run: ${droppedOverrides.join(', ')}`);
 
+  if (args['export-lowest']) {
+    // From cached judgments of the last report's videos and models: no API calls.
+    const meta = lastMeta() as (RunMeta & { videos: string[] }) | undefined;
+    if (!meta) throw new Error('No previous run found in .cache/last-run.json.');
+    const lastVideos = VIDEOS.filter((v) => meta.videos.includes(v.id));
+    const judged = meta.models.flatMap((m) => lastVideos.flatMap((v) => loadJudgments(v.id, m)?.judgments ?? []));
+    const r = exportLowest(judged, lastVideos, Number(args['lowest-size']) || 10);
+    console.log(`Wrote the ${r.count} lowest-scoring of ${judged.length} judgments for review: ${r.md} and ${r.csv}`);
+    return;
+  }
+
   if (args.agreement) {
     const a = scoreAgreement();
-    console.log(`Rated ${a.rated} judgments from ${REVIEW_CSV}: same score ${a.exact}/${a.rated}, within one point ${a.within1}/${a.rated}, pass/fail agreement ${a.passAgree}/${a.rated}.`);
+    for (const s of [a.random, a.lowest]) {
+      if (!s) continue;
+      console.log(`Rated ${s.rated} of ${s.exported} judgments in ${s.file}: same score ${s.exact}/${s.rated}, within one point ${s.within1}/${s.rated}, pass/fail agreement ${s.passAgree}/${s.rated}.`);
+      if (s.changed.length) console.log(`  Re-judged since export (the current score is used): ${s.changed.join(', ')}`);
+      if (s.missing.length) console.log(`  No current judgment found, left out: ${s.missing.join(', ')}`);
+    }
     const meta = lastMeta();
     if (meta) {
       const lastVideos = VIDEOS.filter((v) => (meta as RunMeta & { videos: string[] }).videos.includes(v.id));

@@ -10,7 +10,7 @@ import { runStep } from '../evals/context';
 import { quizJudgePrompt } from '../evals/judge/prompts';
 import { sampleChapters, type Judgment } from '../evals/judge/run';
 import { costOf, costOfEstimate, pipelineCalls } from '../evals/pricing';
-import { agreementFrom, parseCsv, sampleJudgments } from '../evals/review';
+import { agreementFrom, lowestJudgments, pairWithCurrentScores, parseCsv, sampleJudgments } from '../evals/review';
 import { englishScore } from '../evals/transcripts';
 import { transcriptRange } from '../evals/util';
 import type { VideoBreakdown } from '../routes/videos/types';
@@ -281,6 +281,32 @@ describe('human review', () => {
     ]);
     expect(a).toMatchObject({ rated: 3, exact: 1, within1: 2, passAgree: 1 });
     expect(a.byCategory.quiz).toEqual({ rated: 2, exact: 1, within1: 2 });
+    expect(a.judgeScores).toEqual({ 5: 1, 4: 1, 2: 1 });
+  });
+
+  it('picks the lowest scores, breaking ties the same way whatever the input order', () => {
+    const scored = pool.map((x, i) => ({ ...x, score: i === 7 ? 1 : i % 3 === 0 ? 3 : 5 }));
+    const low = lowestJudgments(scored, 5);
+    expect(low.map((x) => x.score)).toEqual([1, 3, 3, 3, 3]);
+    expect(low[0].id).toBe(scored[7].id);
+    expect(lowestJudgments([...scored].reverse(), 5).map((x) => x.id)).toEqual(low.map((x) => x.id));
+  });
+
+  it("pairs hand scores with the judge's current score, even if the item was re-judged under a new id", () => {
+    const current = [
+      { ...j('same-id', 'quiz'), item: 'topic 1 q1', criterion: 'answerable', score: 5 },
+      { ...j('new-id', 'chat'), item: 'question 2', criterion: 'grounded', score: 3 },
+    ];
+    const row = (judgmentId: string, category: string, item: string, criterion: string, exportedScore: number) =>
+      ({ reviewId: judgmentId, judgmentId, category, criterion, videoId: 'v', model: 'm', item, exportedScore, human: 4 });
+    const { paired, changed, missing } = pairWithCurrentScores([
+      row('same-id', 'quiz', 'topic 1 q1', 'answerable', 5),
+      row('old-id', 'chat', 'question 2', 'grounded', 5), // re-judged: new id, new score
+      row('gone', 'chat', 'question 9', 'grounded', 4),
+    ], () => current);
+    expect(paired).toEqual([{ category: 'quiz', judge: 5, human: 4 }, { category: 'chat', judge: 3, human: 4 }]);
+    expect(changed).toEqual(['old-id (judge 5 -> 3)']);
+    expect(missing).toEqual(['gone']);
   });
 });
 

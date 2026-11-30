@@ -13,8 +13,9 @@ import { isBotCheck, isVideoUrl, TOUCH_TOLERANCE_SEC } from './checks';
 import { CATEGORIES, QUIZ_JUDGE_LIMIT, type Category, type JudgeResult, type Judgment, type VideoClaimFlag } from './judge/run';
 import type { PipelineResult } from './pipeline';
 import { PRICES, PRICES_CHECKED } from './pricing';
+import { savedAgreement, type SampleAgreement } from './review';
 import type { ValidationRow } from './transcripts';
-import { cachePath, clip, formatTime, mean, percentile, readJson, sum, VIDEOS, writeJson, type EvalVideo } from './util';
+import { cachePath, clip, formatTime, mean, percentile, sum, VIDEOS, writeJson, type EvalVideo } from './util';
 
 export interface RunMeta {
   startedAt: string;
@@ -392,12 +393,22 @@ function failuresSection(pairs: Pair[], videos: EvalVideo[]): string {
   return rows.length ? table(['Video', 'Model', 'Step', 'Error'], rows) : 'None.';
 }
 
-function agreementSection(): string {
-  const a = readJson<{ rated: number; exact: number; within1: number; passAgree: number; byCategory: Record<string, { rated: number; exact: number; within1: number }> }>(cachePath('agreement.json'));
-  if (!a || !a.rated) return 'Not measured yet. `pnpm eval --export-review` writes 20 judgments with their evidence for a person to score; `pnpm eval --agreement` then reports how often the judge agrees.';
-  return `${a.rated} judgments scored by hand. Same score: ${pct(a.exact, a.rated)}. Within one point: ${pct(a.within1, a.rated)}. Agree on pass/fail (4-5 vs 1-3): ${pct(a.passAgree, a.rated)}.
+function sampleAgreement(a: SampleAgreement, what: string): string {
+  const onlyHigh = Object.keys(a.judgeScores).every((s) => Number(s) >= 4);
+  return `**${what}**: ${a.rated} judgments scored by hand. Same score: ${pct(a.exact, a.rated)}. Within one point: ${pct(a.within1, a.rated)}. Agree on pass/fail (4-5 vs 1-3): ${pct(a.passAgree, a.rated)}.${onlyHigh ? ` The judge scored every judgment in this sample 4 or 5, so it shows how far a person agrees with the judge's high scores, not its low ones.` : ''}${a.changed.length ? ` ${a.changed.length} were re-judged after they were exported, and the judge's current score is used.` : ''}
 
 ${table(['Category', 'Rated', 'Same score', 'Within one point'], Object.entries(a.byCategory).map(([c, s]) => [c, String(s.rated), pct(s.exact, s.rated), pct(s.within1, s.rated)]))}`;
+}
+
+function agreementSection(): string {
+  const a = savedAgreement();
+  if (!a?.random?.rated) return 'Not measured yet. `pnpm eval --export-review` writes 20 judgments with their evidence for a person to score; `pnpm eval --agreement` then reports how often the judge agrees.';
+  const lowest = a.lowest?.rated
+    ? sampleAgreement(a.lowest, `The ${a.lowest.exported} lowest judge scores`)
+    : a.lowest
+      ? `A second sample, the ${a.lowest.exported} lowest judge scores (\`pnpm eval --export-lowest\`), still has to be scored by hand.`
+      : 'A sample of the lowest judge scores is still to come (`pnpm eval --export-lowest`).';
+  return `${sampleAgreement(a.random, `A random sample of ${a.random.exported}, spread across categories`)}\n\n${lowest}`;
 }
 
 function gitCommit(): string {
