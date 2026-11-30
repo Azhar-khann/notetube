@@ -21,8 +21,8 @@ beforeEach(() => {
 afterEach(resetFakeOpenAI);
 
 describe('client options', () => {
-  it("leaves the request timeout to the OpenAI SDK's default (10 minutes)", () => {
-    expect(getChatModel('videoBreakdown').timeout).toBeUndefined();
+  it('times out after 2 minutes, so stalled calls are retried', () => {
+    expect(getChatModel('videoBreakdown').timeout).toBe(120_000);
   });
 });
 

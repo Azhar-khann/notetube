@@ -109,7 +109,9 @@ export function getChatModel(task: LLMTask, opts: { streaming?: boolean } = {}):
         ? { temperature }
         : {}),
     maxRetries: 3, // transport-level retries (429 / 5xx / timeouts), handled by the OpenAI SDK
-    // No timeout override: the OpenAI SDK's default (10 minutes) applies. Some calls on long videos take over 5 minutes.
+    // Calls in the evals took at most 42 s; the rare ones that stall are retried after 2 minutes.
+    // (Without this, Node's fetch gives up after 5 minutes with no response headers, before the SDK's 10-minute default.)
+    timeout: 2 * 60_000,
     streaming: opts.streaming,
     ...(fetchOverride ? { configuration: { fetch: fetchOverride } } : {}),
   });
