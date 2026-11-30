@@ -57,6 +57,80 @@ function chunkTranscript(
   return chunks;
 }
 
+interface TimeRange {
+  start: number; // seconds
+  end: number;
+}
+
+/**
+ * The part of the video each chunk covers, in seconds: consecutive ranges from
+ * 0 to the video's end, split where each chunk's transcript ends.
+ */
+function chunkRanges(chunks: Transcript[][], duration: number): TimeRange[] {
+  const ranges: TimeRange[] = [];
+  chunks.forEach((chunk, i) => {
+    const start = i === 0 ? 0 : ranges[i - 1].end;
+    const end = i === chunks.length - 1 ? duration : Math.max(start, Math.floor(chunk[chunk.length - 1].endMs / 1000));
+    ranges.push({ start, end });
+  });
+  return ranges;
+}
+
+/** True for a chapter with valid times that overlaps the range. */
+function overlapsRange(chapter: { startTime: number; endTime: number }, range: TimeRange): boolean {
+  const { startTime, endTime } = chapter;
+  return Number.isFinite(startTime) && Number.isFinite(endTime) && startTime < endTime && endTime > range.start && startTime < range.end;
+}
+
+/**
+ * The breakdown schema for one chunk. A reply with no chapter inside the chunk's
+ * range fails validation, so generateStructured's corrective retry tells the
+ * model the range it must cover. (The JSON Schema sent to OpenAI is unchanged.)
+ */
+function breakdownSchemaFor(range: TimeRange) {
+  return LLMVideoBreakdownSchema.refine(
+    (breakdown) => breakdown.topics.some((topic) => topic.chapters.some((chapter) => overlapsRange(chapter, range))),
+    { message: `No chapter falls inside ${range.start}s-${range.end}s. The chapters must cover exactly ${range.start}s to ${range.end}s, with times in seconds.` }
+  );
+}
+
+/**
+ * Make one chunk's chapters cover its time range exactly, as a safety net after
+ * generation: drop chapters outside the range (or inside an earlier chapter),
+ * clip the rest to it, and make each chapter start where the previous one ends,
+ * the first at the range start and the last at the range end. Topics left with
+ * no chapters are dropped. Returns new objects; the input is not changed.
+ */
+export function repairChapterBoundaries<C extends { startTime: number; endTime: number }, T extends { chapters: C[] }>(
+  topics: T[],
+  range: TimeRange
+): { topics: T[]; dropped: number; moved: number } {
+  const copies = topics.map((t) => ({ ...t, chapters: t.chapters.map((c) => ({ ...c })) }));
+  const all = copies.flatMap((t) => t.chapters);
+  const inRange = all
+    .filter((c) => overlapsRange(c, range))
+    .sort((a, b) => a.startTime - b.startTime || a.endTime - b.endTime);
+
+  let moved = 0;
+  const kept = new Set<C>();
+  let previousEnd = range.start;
+  for (const c of inRange) {
+    const end = Math.min(c.endTime, range.end);
+    if (end <= previousEnd) continue; // inside the previous chapter
+    if (c.startTime !== previousEnd) { c.startTime = previousEnd; moved++; }
+    if (c.endTime !== end) { c.endTime = end; moved++; }
+    previousEnd = end;
+    kept.add(c);
+  }
+  const last = inRange.filter((c) => kept.has(c)).pop();
+  if (last && last.endTime !== range.end) { last.endTime = range.end; moved++; }
+
+  const repaired = copies
+    .map((t) => ({ ...t, chapters: t.chapters.filter((c) => kept.has(c)).sort((a, b) => a.startTime - b.startTime) }))
+    .filter((t) => t.chapters.length > 0);
+  return { topics: repaired as T[], dropped: all.length - kept.size, moved };
+}
+
 /**
  * Format transcript segments with timestamps for LLM
  */
@@ -132,7 +206,8 @@ export async function generateVideoBreakdown(
         0,
         1,
         null,
-        duration
+        duration,
+        { start: 0, end: duration }
       );
       return breakdown;
     }
@@ -140,6 +215,7 @@ export async function generateVideoBreakdown(
     // Long video - chunk processing
     logger.info(`Video is ${Math.floor(duration / 60)} minutes, chunking into 2-hour segments...`);
     const chunks = chunkTranscript(transcript, CHUNK_DURATION_MS);
+    const ranges = chunkRanges(chunks, duration);
     logger.info(`Split into ${chunks.length} chunks`);
 
     const chunkBreakdowns: VideoBreakdown[] = [];
@@ -155,7 +231,8 @@ export async function generateVideoBreakdown(
         i,
         chunks.length,
         previousSummary,
-        duration
+        duration,
+        ranges[i]
       );
 
       chunkBreakdowns.push(chunkBreakdown);
@@ -192,17 +269,21 @@ async function generateChunkBreakdown(
   chunkIndex: number,
   totalChunks: number,
   previousSummary: string | null,
-  videoDuration: number
+  videoDuration: number,
+  range: TimeRange
 ): Promise<VideoBreakdown> {
   const formattedTranscript = formatTranscript(chunk);
-  const chunkStartSeconds = Math.floor(chunk[0].startMs / 1000);
-  const chunkEndSeconds = Math.floor(chunk[chunk.length - 1].endMs / 1000);
+  const multiPart = totalChunks > 1;
+  // A part of a long video covers exactly its own range; a single-chunk video keeps the original prompt.
+  const chunkStartSeconds = multiPart ? range.start : Math.floor(chunk[0].startMs / 1000);
+  const chunkEndSeconds = multiPart ? range.end : Math.floor(chunk[chunk.length - 1].endMs / 1000);
   const chunkDurationMinutes = Math.floor((chunkEndSeconds - chunkStartSeconds) / 60);
+  const isLastPart = chunkIndex === totalChunks - 1;
 
   let contextInfo = '';
   let summaryInstruction = '';
-  
-  if (totalChunks > 1) {
+
+  if (multiPart) {
     contextInfo = `\nCONTEXT: This is part ${chunkIndex + 1} of ${totalChunks} (covering ${Math.floor(chunkStartSeconds / 60)}-${Math.floor(chunkEndSeconds / 60)} minutes).`;
 
     if (previousSummary) {
@@ -214,14 +295,32 @@ async function generateChunkBreakdown(
       summaryInstruction = `Create an "overallSummary" that provides a comprehensive overview of the main topics covered so far.`;
     }
 
-    if (chunkIndex === totalChunks - 1) {
+    if (isLastPart) {
       contextInfo += `\n\nThis is the FINAL part - create a comprehensive overall summary that captures the entire video's content and key takeaways.`;
+    } else {
+      summaryInstruction += ` The video continues after this part, so do not say that the video or its transcript ends at ${chunkEndSeconds}s, and do not describe the rest of the video as missing.`;
     }
   } else {
     summaryInstruction = `Create an "overallSummary" that provides a comprehensive overview of the video's content and key takeaways.`;
   }
 
   const videoDurationMinutes = Math.floor(videoDuration / 60);
+
+  const coverageRequirements = multiPart
+    ? `- This part covers ${range.start}s to ${range.end}s of the video. Create chapters for this part only: the other parts are broken down separately
+- The first chapter MUST start at ${range.start} seconds
+- The final chapter MUST end at ${range.end} seconds
+- There must be NO gaps between chapters - each chapter's startTime must equal the previous chapter's endTime
+- ALL transcript content in this part must be covered - do not skip or omit any portions
+- Do NOT create chapters outside ${range.start}s-${range.end}s, and do not add placeholder chapters for parts of the video that are not in this transcript`
+    : `- Chapters MUST cover the ENTIRE video from start (0s) to end (${videoDuration}s)
+- The first chapter MUST start at 0 seconds
+- The final chapter MUST end at ${videoDuration} seconds
+- There must be NO gaps between chapters - each chapter's startTime must equal the previous chapter's endTime
+- ALL transcript content must be covered - do not skip or omit any portions`;
+  const exampleStart = multiPart ? range.start : 0;
+  const exampleEnd = multiPart ? range.end : videoDuration;
+  const exampleLastSummary = multiPart ? 'Final chapter - must end at the end of this part' : 'Final chapter - must end at video duration';
 
   const prompt = `You are an expert educational content analyzer. Analyze this video transcript and create a structured detailed breakdown organized by TOPICS.
 
@@ -252,11 +351,7 @@ Guidelines:
 ${totalChunks > 1 ? '- Continue topic and chapter numbering naturally from previous parts' : ''}
 
 CRITICAL COVERAGE REQUIREMENTS:
-- Chapters MUST cover the ENTIRE video from start (0s) to end (${videoDuration}s)
-- The first chapter MUST start at 0 seconds
-- The final chapter MUST end at ${videoDuration} seconds
-- There must be NO gaps between chapters - each chapter's startTime must equal the previous chapter's endTime
-- ALL transcript content must be covered - do not skip or omit any portions
+${coverageRequirements}
 
 TOPIC ORGANIZATION REQUIREMENTS:
 - Create multiple distinct topics - do NOT put too many chapters under a single topic
@@ -274,25 +369,31 @@ Return ONLY valid JSON:
       "chapters": [
         {
           "title": "First chapter title",
-          "startTime": 0,
-          "endTime": 180,
+          "startTime": ${exampleStart},
+          "endTime": ${exampleStart + 180},
           "summary": "Detailed chapter summary"
         },
         {
           "title": "Last chapter title",
           "startTime": ...,
-          "endTime": ${videoDuration},
-          "summary": "Final chapter - must end at video duration"
+          "endTime": ${exampleEnd},
+          "summary": "${exampleLastSummary}"
         }
       ]
     }
   ]
 }`;
 
-  const llmBreakdown = await generateStructured('videoBreakdown', LLMVideoBreakdownSchema, prompt, { name: 'video_breakdown' });
+  const llmBreakdown = await generateStructured('videoBreakdown', breakdownSchemaFor(range), prompt, { name: 'video_breakdown' });
+
+  // The schema guarantees at least one chapter inside the range, so the repair always keeps one.
+  const repair = repairChapterBoundaries(llmBreakdown.topics, range);
+  if (repair.dropped || repair.moved) {
+    logger.warn(`Repaired chapter boundaries for ${range.start}-${range.end}s: dropped ${repair.dropped} chapter(s), moved ${repair.moved} boundary time(s)`);
+  }
 
   // Add transcripts to chapters
-  const topicsWithTranscripts: TopicWithChapters[] = llmBreakdown.topics.map((topic) => ({
+  const topicsWithTranscripts: TopicWithChapters[] = repair.topics.map((topic) => ({
     id: randomUUID(),      // Generate UUID for topic
     topic: topic.topic,
     description: topic.description,
