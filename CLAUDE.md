@@ -21,12 +21,15 @@ apps/api   Express + Drizzle (Postgres) + LangChain/OpenAI backend   (@notetube/
   lib/llmSchemas.ts   every Zod schema used for structured output
   lib/strictJsonSchema.ts  Zod -> OpenAI strict JSON Schema
   routes/<feature>/   route.ts / routes.ts, db.ts, types.ts, services/
+  routes/demo/        the demo's nightly date refresh (GET /demo/refresh-dates, see "Demo mode")
   shared/             cross-feature services and utils (e.g. LaTeX repair)
   tests/              offline vitest tests (fake OpenAI endpoint, PGlite in-process Postgres; no network, no Docker)
   scripts/smoke.ts    real-API smoke test
   evals/              eval harness (`pnpm eval`): videos.json, judge/ prompts, RESULTS.md; .cache/ is gitignored
   demo/               demo seed (`pnpm demo:seed`): content.ts (layout and hand-written data), build.ts (cache -> rows),
-                      database.ts, generate.ts (`demo:generate`: the cached roadmap and recommendations)
+                      database.ts, generate.ts (`demo:generate`: the cached roadmap and recommendations),
+                      dates.ts (`demo:dates`), check.ts (`demo:check`)
+  vercel.json         Vercel config for the deployed demo: only the nightly cron
 apps/web   Next.js 14 (App Router) frontend, TanStack Query  (@notetube/web)
 docker-compose.yml    local Postgres 16 (notetube/notetube@localhost:5432/notetube)
 ```
@@ -51,6 +54,8 @@ pnpm eval --dry-run               # estimated cost of an eval run; spends nothin
 pnpm eval [--videos 1,4] [--budget 5]   # REAL OpenAI calls (cached); writes apps/api/evals/RESULTS.md
 pnpm demo:seed [--reset]          # fill an EMPTY database with the read-only demo, from the eval cache; no API calls
 pnpm --filter @notetube/api demo:generate [--run]  # cost estimate; --run makes the demo roadmap and recommendations (REAL calls, cached)
+pnpm --filter @notetube/api demo:dates [--age N]  # move the demo's dates forward to today (--age: back N days, for testing)
+pnpm demo:check <api-url> <site-url> [--refresh]  # check a running demo end to end; --refresh also runs the date refresh
 ```
 
 `GET http://localhost:3001/home` returns "Hello World" when the API is up.
@@ -107,7 +112,7 @@ nothing (with a tooltip) and is refused by the API.
   - It drops readings whose link check was a 404 or DNS error, and roadmap and recommendation
     links that don't resolve. Hand-checked exceptions live in `KNOWN_BROKEN_LINKS` and
     `MISLABELLED_ROADMAP_LINKS`.
-  - Dates are relative to when it runs (re-seed at deploy).
+  - Dates are relative to when it runs, in UTC days like the dashboard's `CURRENT_DATE`.
   - The demo user's id is fixed (`DEMO_USER_ID`).
 - API: `middleware/demoMode.ts` serves only `DEMO_ROUTES`, the reads the demo pages make, and
   answers everything else with a 403 pointing to the repo. It is an allowlist because some GETs
@@ -118,6 +123,14 @@ nothing (with a tooltip) and is refused by the API.
   - `POST /quiz/submit` grades without saving.
   - `GET /notifications` lists without creating reminders, and `GET /user/recommendations`
     serves the saved ones without generating.
+- Dates: `routes/demo/db.ts` moves every date the demo user's rows hold forward by whole days, so
+  the last watched video is always today and the dashboard reads the same every day.
+  - It runs as one statement, never moves dates backwards, and moves nothing on a second run the
+    same day. A compare-and-swap on the demo user's row makes a duplicate or concurrent run a no-op.
+  - `DEMO_DATE_COLUMNS` lists every date column; a test fails when the schema gains one it lacks.
+  - `GET /demo/refresh-dates` runs it nightly (Vercel Cron, `apps/api/vercel.json`). It is the one
+    route outside `DEMO_ROUTES`: mounted before the guard, it answers only in demo mode and only
+    to `Authorization: Bearer $CRON_SECRET`.
 - Web: `DEMO_MODE` is inlined at build time (`next.config.mjs`), so build with it set.
   - `lib/demo.ts` holds the flag and the tooltip texts.
   - `DemoBanner` sits on every page. Fixed and full-height elements subtract `--demo-banner-h`,
@@ -129,6 +142,34 @@ nothing (with a tooltip) and is refused by the API.
   `DATABASE_URL=postgres://notetube:notetube@localhost:5432/notetube_demo pnpm demo:seed`.
   Then run the API with `DEMO_MODE=true OPENAI_API_KEY=` and the same `DATABASE_URL`, and the
   web app with `DEMO_MODE=true`.
+
+## Deploying the demo
+
+Live at https://notetube-demo.vercel.app (API: https://notetube-demo-api.vercel.app), on Vercel
+Hobby and Neon's free tier, with no model calls: it costs nothing.
+
+- Two Vercel projects, Git-connected to this repo (production branch `main`). Each skips deploys
+  when its root directory didn't change. Both use region `cle1` (next to Neon's us-east-2) and Node 22.x.
+  - `notetube-demo-api`: root `apps/api`, Express preset. `index.ts`'s default export runs as one
+    function; it only listens itself when `VERCEL` is unset. Env: `DEMO_MODE=true`, `DATABASE_URL`
+    (Neon, pooled), `FRONTEND_URL` (the site, for CORS), and `CRON_SECRET` (Production only).
+  - `notetube-demo`: root `apps/web`, Next.js. Env: `DEMO_MODE=true`, `NEXT_PUBLIC_BACKEND_URL`,
+    `NEXT_PUBLIC_APP_URL`, all inlined at build time (redeploy after changing them).
+  - The demo settings apply to Production and Preview, so no deployment runs outside demo mode.
+    Previews can't load data in the browser: CORS allows only the production site.
+  - No OpenAI, Scrape Creators or LangSmith keys in either project.
+- Never connect this repo to the old `notetube-backend` / `notetube-frontend` projects, which run
+  notetubeai.com. The Vercel GitHub app must keep those two repos selected alongside this one.
+- The demo database is `DEMO_DATABASE_URL` in `apps/api/.env`; never print or commit it. Deploys never
+  touch it. Migrate it with `DATABASE_URL` set to it with `-pooler` removed from the host
+  (`pnpm db:migrate`), then seed it from a machine with the eval cache (`pnpm demo:seed`).
+  The nightly refresh means it never needs re-seeding.
+- After a deploy: `pnpm demo:check https://notetube-demo-api.vercel.app https://notetube-demo.vercel.app`.
+  `--refresh` also runs the date refresh, with `CRON_SECRET` from `apps/api/.env` (it must match
+  the project's).
+- Quirks: the cron fires between 00:00 and 00:59 UTC, so until then the site shows yesterday's
+  state (the chart's last bar empty, goals a day closer). Monthly learning hours count only the
+  current calendar month, so they dip in a month's first days.
 
 ## Environment
 
