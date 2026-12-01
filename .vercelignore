@@ -1,0 +1,10 @@
+# What `vercel deploy` must never upload from a checkout. Unlike git, the Vercel CLI uploads
+# .env files unless they're listed here. (Git-connected deployments build from the repo
+# and never see these files.)
+**/.env
+**/.env.*
+!**/.env.example
+apps/api/evals/.cache
+**/node_modules
+**/.next
+**/dist

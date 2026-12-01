@@ -2,7 +2,6 @@
   "name": "@notetube/api",
   "version": "1.0.0",
   "scripts": {
-    "vercel-build": "drizzle-kit migrate",
     "dev": "tsx watch index.ts",
     "build": "tsc",
     "start": "node dist/index.js",

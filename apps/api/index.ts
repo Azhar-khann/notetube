@@ -101,8 +101,13 @@ async function start() {
     });
 }
 
-start().catch((error) => {
-    logger.error(`Could not start: ${error instanceof Error ? error.message : error}. Is the database running and migrated (pnpm db:up && pnpm db:migrate)?`);
-    process.exit(1);
-});
-  
+// On Vercel the app runs as a function (the default export below) and Vercel serves it;
+// everywhere else (pnpm dev, node dist/index.js) it listens itself.
+if (!process.env.VERCEL) {
+    start().catch((error) => {
+        logger.error(`Could not start: ${error instanceof Error ? error.message : error}. Is the database running and migrated (pnpm db:up && pnpm db:migrate)?`);
+        process.exit(1);
+    });
+}
+
+export default app;
