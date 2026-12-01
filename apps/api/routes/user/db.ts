@@ -21,9 +21,20 @@ export async function getUserStats(userId: string): Promise<UserStatsQueryResult
       totalCollections: sql<number>`COUNT(DISTINCT ${collections.id})::integer`,
       totalVideos: sql<number>`COUNT(DISTINCT ${videos.id})::integer`,
       completedVideos: sql<number>`COUNT(DISTINCT CASE WHEN ${videos.completed} = true THEN ${videos.id} END)::integer`,
-      totalWatchTime: sql<number>`COALESCE(SUM(CASE WHEN ${videos.completed} = true THEN ${videos.duration} ELSE 0 END) / 60, 0)::integer`,
+      // A subquery: summed over the joins below, each video would count once per collection and goal.
+      totalWatchTime: sql<number>`(SELECT COALESCE(SUM(v.duration), 0) / 60 FROM videos v WHERE v.user_id = ${users.id} AND v.completed = true)::integer`,
       totalGoals: sql<number>`COUNT(DISTINCT ${goals.id})::integer`,
-      completedGoals: sql<number>`COUNT(DISTINCT CASE WHEN ${goals.completed} = true THEN ${goals.id} END)::integer`,
+      // Achieved = every video in the goal is completed, as the goals page works it out
+      // (goals.completed is never set by the app).
+      completedGoals: sql<number>`(
+        SELECT COUNT(*) FROM goals g
+        WHERE g.user_id = ${users.id}
+          AND EXISTS (SELECT 1 FROM goal_videos gv WHERE gv.goal_id = g.id)
+          AND NOT EXISTS (
+            SELECT 1 FROM goal_videos gv JOIN videos v ON v.id = gv.video_id
+            WHERE gv.goal_id = g.id AND v.completed = false
+          )
+      )::integer`,
     })
     .from(users)
     .leftJoin(collections, eq(users.id, collections.userId))
