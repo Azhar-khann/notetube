@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { categories, collections, goals, messages, notifications, quiz, roadmapResources, roadmaps, userRecommendations, users, videos } from '../db/schema';
-import { DEMO_CATEGORIES, DEMO_GOALS, DEMO_ROADMAP_ADDITIONS, DEMO_USER_ID } from '../demo/content';
+import { DEMO_CATEGORIES, DEMO_GOALS, DEMO_PROGRESS, DEMO_ROADMAP_ADDITIONS, DEMO_USER_ID } from '../demo/content';
 import {
   buildDemoRecommendations, buildDemoRoadmap, buildDemoVideoRows, buildNote, checkDemoRoadmap, checkDemoVideo, currentClockFormat, takeQuiz,
 } from '../demo/build';
@@ -155,18 +155,41 @@ describe('seeding the demo database', () => {
     expect(taken).toHaveLength(4);
     expect(taken.every((q) => (q.topics as { questions: { userAnswer: number | null }[] }[]).every((t) => t.questions.every((x) => x.userAnswer !== null)))).toBe(true);
 
-    // Completions go up and down over the last week, and today always has some.
+    // Completions go up and down over the last week, and today (a UTC day, like CURRENT_DATE) always has some.
     const done = await db.select({ completedAt: videos.completedAt }).from(videos).where(eq(videos.completed, true));
     const perDay = new Map<string, number>();
     for (const { completedAt } of done) {
-      const day = completedAt!.toDateString();
+      const day = completedAt!.toISOString().slice(0, 10);
       perDay.set(day, (perDay.get(day) ?? 0) + 1);
     }
-    expect(perDay.get(new Date().toDateString())).toBeGreaterThan(0);
+    expect(perDay.get(new Date().toISOString().slice(0, 10))).toBeGreaterThan(0);
     expect(new Set(perDay.values()).size).toBeGreaterThan(1);
 
     expect(await db.select().from(userRecommendations)).toHaveLength(1);
     expect(await inspectDatabase()).toEqual({ kind: 'demo' });
+  });
+
+  it("puts each day's activity on its own UTC day, even when seeded just after midnight UTC", async () => {
+    const now = new Date();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 20));
+    try {
+      await seedDemoDatabase(allSources(), generated(), { reset: false });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    // The dashboard counts days by the database's CURRENT_DATE, which is UTC.
+    const rows = await db
+      .select({
+        youtubeId: videos.youtubeVideoId,
+        completedDaysAgo: sql<number | null>`CURRENT_DATE - DATE(${videos.completedAt})`,
+        watchedDaysAgo: sql<number>`CURRENT_DATE - DATE(${videos.updatedAt})`,
+      })
+      .from(videos);
+    const daysAgo = new Map(rows.map((r) => [r.youtubeId, r]));
+    for (const c of DEMO_PROGRESS.completed) expect([c.videoId, daysAgo.get(c.videoId)!.completedDaysAgo]).toEqual([c.videoId, c.daysAgo]);
+    for (const p of DEMO_PROGRESS.partlyWatched) expect([p.videoId, daysAgo.get(p.videoId)!.watchedDaysAgo]).toEqual([p.videoId, p.daysAgo]);
   });
 
   it('refuses to run twice unless --reset, which replaces the demo data', async () => {

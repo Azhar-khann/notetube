@@ -114,14 +114,19 @@ export class SeedRefused extends Error {}
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
-/** Times relative to when the seed runs, so re-seeding at deploy keeps every date current. */
+/**
+ * Times relative to when the seed runs. Days are UTC days, like the database's CURRENT_DATE
+ * that the dashboard counts by, wherever the seed runs; the nightly date refresh
+ * (routes/demo/db.ts) then keeps them current by moving them forward whole days.
+ */
 function clock(now = Date.now()) {
-  const startOfToday = new Date(now).setHours(0, 0, 0, 0);
+  const startOfToday = new Date(now).setUTCHours(0, 0, 0, 0);
   return {
     ago: (ms: number) => new Date(now - ms),
-    // Activity days ago, or earlier today, but never before midnight: today's must count as today's.
+    // Activity days ago (earlier today for 0), but never before that day's midnight, so each
+    // day's activity counts on that day even when the seed runs just after midnight.
     daysAgo: (days: number, minutes = 0) =>
-      days === 0 ? new Date(Math.max(now - (30 + minutes) * MINUTE, startOfToday + MINUTE)) : new Date(now - days * DAY - minutes * MINUTE),
+      new Date(Math.max(now - days * DAY - (days === 0 ? 30 + minutes : minutes) * MINUTE, startOfToday - days * DAY + MINUTE)),
   };
 }
 
