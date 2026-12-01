@@ -12,6 +12,8 @@ import { Goal, UpdateGoalData } from '../types';
 import { fetchCategoriesWithVideos, updateGoal, deleteGoal, addVideosToGoal, removeVideoFromGoal } from '../apiCalls';
 import { useToast } from '@/app/external/hooks/use-toast';
 import { formatDate, formatDuration } from '@/lib/utils';
+import DemoDisabled from '@/app/components/DemoDisabled';
+import { DEMO_MODE } from '@/lib/demo';
 
 interface ExpandedGoalProps {
   goal: Goal;
@@ -56,6 +58,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
   const { data: categories = [] } = useQuery({
     queryKey: ['categories-with-videos'],
     queryFn: () => fetchCategoriesWithVideos(),
+    enabled: !DEMO_MODE, // only for adding videos, which the read-only demo doesn't allow
     staleTime: 1000 * 60 * 10,
   });
 
@@ -322,6 +325,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
                 <label className="text-sm font-medium text-gray-700">
                   Videos ({goal.videos.length})
                 </label>
+                <DemoDisabled side="bottom" align="end">
                 <button
                   onClick={() => setIsVideoSelectorOpen(true)}
                   className="flex items-center gap-1 text-sm text-[#c6613f] hover:text-orange-700 font-medium"
@@ -329,6 +333,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
                   <CirclePlus className="w-4 h-4" />
                   Add Videos
                 </button>
+                </DemoDisabled>
               </div>
 
               <div className="space-y-2 max-h-64 overflow-y-auto">
@@ -381,6 +386,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
                         >
                           <ExternalLink className="w-4 h-4 text-gray-400" />
                         </a>
+                        <DemoDisabled side="bottom" align="end">
                         <button
                           onClick={() => removeVideoMutation.mutate(video.id)}
                           className="p-1.5 hover:bg-red-100 rounded-lg transition-colors"
@@ -388,6 +394,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
                         >
                           <X className="w-4 h-4 text-red-400" />
                         </button>
+                        </DemoDisabled>
                       </div>
                     </div>
                   );
@@ -429,6 +436,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
                 </button>
                 </div>
             ) : (
+                <DemoDisabled>
                 <button
                   onClick={() => setIsEditing(true)}
                   className="px-6 py-2 button-color hover:bg-orange-700 text-white font-medium rounded-full transition-colors flex items-center gap-2"
@@ -436,6 +444,7 @@ export default function ExpandedGoal({ goal, onClose }: ExpandedGoalProps) {
                   <Settings className="w-4 h-4" />
                   Edit Goal
                 </button>
+                </DemoDisabled>
             )}
           </div>
         </div>

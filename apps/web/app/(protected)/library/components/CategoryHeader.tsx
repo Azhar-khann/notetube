@@ -8,6 +8,7 @@ import { truncateText } from '@/lib/utils';
 import AddCollectionButton from './AddCollectionButton';
 import GeneralModal from '@/app/components/GeneralModal';
 import AlertDialog from '@/app/components/AlertDialog';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 // Available color options
 const COLOR_OPTIONS = [
@@ -196,6 +197,7 @@ export default function CategoryHeader({
                     {/* Category Actions */}
                     <div className="flex items-center gap-2 md:gap-3 self-end sm:self-auto">
                         {/* Add Collection Button */}
+                        <DemoDisabled side="bottom">
                         <button 
                             onClick={handleAddCollection}
                             data-add-collection
@@ -203,10 +205,12 @@ export default function CategoryHeader({
                         >
                             <Plus className="w-4 h-4 md:w-5 md:h-5" strokeWidth={2.5}/>
                         </button>
+                        </DemoDisabled>
 
                         {/* Category Options Menu */}
                         {!editingCategory && (
                             <div className="relative">
+                                <DemoDisabled side="bottom" align="end">
                                 <button 
                                     onClick={(e) => {
                                         e.stopPropagation();
@@ -218,6 +222,7 @@ export default function CategoryHeader({
                                         <span className="hidden sm:inline">edit</span>
                                     </div>
                                 </button>
+                                </DemoDisabled>
                                 
                                 {/* Category Dropdown Menu */}
                                 {openCategoryDropdown && (

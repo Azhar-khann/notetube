@@ -11,6 +11,7 @@ import { useToast } from '@/app/external/hooks/use-toast';
 import { formatDate } from '@/lib/utils';
 import { fetchUser } from '@/app/(protected)/library/apiCalls';
 import { User } from '@/app/types';
+import { DEMO_MODE, DEMO_TOOLTIPS } from '@/lib/demo';
 
 export default function AILearningPage() {
   const router = useRouter();
@@ -81,15 +82,16 @@ export default function AILearningPage() {
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   placeholder="e.g., I want to understand machine learning basics, or teach me about Renaissance art, or help me learn Spanish..."
+                  title={DEMO_MODE ? DEMO_TOOLTIPS.ai : undefined}
                   className="w-full px-4 sm:px-5 md:px-6 py-3 sm:py-3.5 md:py-4 pr-14 sm:pr-16 border shadow-sm border-gray-300 rounded-xl sm:rounded-2xl focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 resize-none text-gray-700 placeholder-gray-400 text-sm sm:text-base leading-relaxed"
                   style={{ borderWidth: 'thin' }}
                   rows={3}
-                  disabled={createRoadmapMutation.isPending}
+                  disabled={createRoadmapMutation.isPending || DEMO_MODE}
                 />
                 
                 <button
                   type="submit"
-                  disabled={!inputValue.trim() || createRoadmapMutation.isPending}
+                  disabled={!inputValue.trim() || createRoadmapMutation.isPending || DEMO_MODE}
                   className="absolute bottom-3 sm:bottom-4 right-3 sm:right-4 w-9 h-9 sm:w-10 sm:h-10 button-color text-white rounded-full flex items-center justify-center hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
                 >
                   {createRoadmapMutation.isPending ? (

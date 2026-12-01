@@ -4,6 +4,8 @@ import { Noto_Serif } from 'next/font/google';
 import "./globals.css";
 import ReactQueryProvider from "./reactQueryProvider";
 import Script from 'next/script'; 
+import DemoBanner, { DEMO_BANNER_HEIGHT } from "./components/DemoBanner";
+import { DEMO_MODE } from "@/lib/demo";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -72,10 +74,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-      <html lang="en" className={notoSerif.variable}>
+      <html
+        lang="en"
+        className={notoSerif.variable}
+        style={DEMO_MODE ? ({ "--demo-banner-h": DEMO_BANNER_HEIGHT } as React.CSSProperties) : undefined}
+      >
       <body
           className={`${geistSans.variable} ${geistMono.variable} antialiased ` }
       >
+          <DemoBanner />
           <ReactQueryProvider>
           {children}
           </ReactQueryProvider>

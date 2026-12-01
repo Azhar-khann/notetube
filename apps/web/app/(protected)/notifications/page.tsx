@@ -17,6 +17,8 @@ import { useToast } from "@/app/external/hooks/use-toast";
 import { formatRelativeTime } from "@/lib/utils";
 import GeneralModal from "@/app/components/GeneralModal";
 import { useState } from "react";
+import DemoDisabled from '@/app/components/DemoDisabled';
+import { DEMO_MODE, DEMO_TOOLTIPS } from '@/lib/demo';
 
 export default function NotificationsPage() {
   const queryClient = useQueryClient();
@@ -116,6 +118,7 @@ export default function NotificationsPage() {
           
 
           {notifications.length > 0 && (
+            <DemoDisabled side="bottom" align="end" className="self-end sm:self-auto">
             <button
               onClick={markAllAsRead}
               disabled={markAllAsReadMutation.isPending}
@@ -131,6 +134,7 @@ export default function NotificationsPage() {
                 {markAllAsReadMutation.isPending ? "Marking..." : "Mark all"}
               </span>
             </button>
+            </DemoDisabled>
           )}
         </div>
         
@@ -173,11 +177,11 @@ export default function NotificationsPage() {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    markAsRead(notification.id);
+                    if (!DEMO_MODE) markAsRead(notification.id); // read-only demo: shows the tooltip instead
                   }}
                   disabled={markAsReadMutation.isPending}
                   className="absolute top-3 right-3 sm:top-4 sm:right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 sm:p-1.5 hover:bg-gray-200 rounded-full disabled:opacity-50"
-                  title="Mark as read"
+                  title={DEMO_MODE ? DEMO_TOOLTIPS.readOnly : "Mark as read"}
                 >
                   <IconCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600" strokeWidth={2.5} />
                 </button>

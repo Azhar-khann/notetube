@@ -12,6 +12,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchQuiz, submitQuiz } from './apiCalls';
 import { useToast } from '@/app/external/hooks/use-toast';
 import { getTopicColor } from '../constants/colors';
+import { DEMO_MODE } from '@/lib/demo';
 
 const notoSerif = Noto_Serif({
   weight: ['400','500','600','700'],
@@ -77,6 +78,21 @@ export default function QuizPage({params}: {params: { collectionId: string; vide
   const handleSubmitQuiz = async () => {
     if (!quiz) return;
     await submitQuizMutation.mutateAsync({ answers });
+  };
+
+  // Read-only demo: start the quiz over in the browser (the API grades without saving, and the
+  // demo user's own result, if any, stays as it is).
+  const handleTryAgain = () => {
+    setAnswers({});
+    queryClient.setQueryData<Quiz | null>(['quiz', params.videoId], (current) => current && {
+      ...current,
+      isSubmitted: false,
+      score: 0,
+      topics: current.topics.map((topic) => ({
+        ...topic,
+        questions: topic.questions.map((q) => ({ ...q, correctAnswer: undefined, userAnswer: null })),
+      })),
+    });
   };
 
   const toggleTopic = (index: number) => {
@@ -261,6 +277,20 @@ export default function QuizPage({params}: {params: { collectionId: string; vide
             'Submit Quiz'
           )}
             </button>
+          </div>
+        )}
+
+        {DEMO_MODE && (
+          <div className="flex flex-col items-center gap-3 pt-6 px-4 text-center text-xs sm:text-sm text-gray-500">
+            <p>Read-only demo: your answers are graded but not saved.</p>
+            {quiz.isSubmitted && (
+              <button
+                onClick={handleTryAgain}
+                className="px-6 sm:px-8 py-3 rounded-full font-medium button-color text-white hover:bg-orange-600 text-sm sm:text-base"
+              >
+                Try again
+              </button>
+            )}
           </div>
         )}
 

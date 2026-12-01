@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Editor } from '@tiptap/react';
 import { saveNotes } from '../apiCalls';
 import { useToast } from '@/app/external/hooks/use-toast';
+import { DEMO_MODE } from '@/lib/demo';
 
 export type SaveStatus = 'saved' | 'saving' | 'error' | 'idle';
 
@@ -34,7 +35,8 @@ export function useAutoSave({
 
   // Auto-save function
   const performSave = useCallback(async () => {
-    if (!editor || isSavingRef.current) return;
+    // The read-only demo never saves notes.
+    if (!editor || isSavingRef.current || DEMO_MODE) return;
 
     const content = editor.getJSON();
     const contentHtml = editor.getHTML();

@@ -25,7 +25,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             "flex flex-col md:flex-row bg-[#f9f5ed73] dark:bg-neutral-800  min-h-screen border border-neutral-200 dark:border-neutral-700"
         )}>
             {/* Sidebar: Hidden on mobile, visible on md+ */}
-            <div className="md:w-64 lg:w-72 md:fixed md:left-0 md:top-0 md:h-screen md:overflow-y-auto xl:ml-4 2xl:ml-24">
+            <div className="md:w-64 lg:w-72 md:fixed md:left-0 md:top-[var(--demo-banner-h)] md:h-[calc(100vh_-_var(--demo-banner-h))] md:overflow-y-auto xl:ml-4 2xl:ml-24">
               <Sidebar />
             </div>
 

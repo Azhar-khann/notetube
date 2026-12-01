@@ -5,6 +5,7 @@ import { Star, Clock, List, PlayCircleIcon, MoreHorizontal, Edit, Trash2, Check 
 import { VideoResource } from '../types';
 import { formatDate, truncateText } from '@/lib/utils';
 import AddContent from '@/app/(protected)/components/AddContent';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 interface ResourceCardProps {
   resource: VideoResource;
@@ -70,6 +71,7 @@ export default function ResourceCard({
           {/* Dropdown Menu next to channel */}
           {resource.id && (
             <div className="relative">
+              <DemoDisabled side="bottom" align="end">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -80,6 +82,7 @@ export default function ResourceCard({
               >
                 <MoreHorizontal className="w-6 h-6 text-gray-500 hover:text-gray-700" strokeWidth={2} />
               </button>
+              </DemoDisabled>
 
               {openDropdown && (
                 <>
@@ -133,6 +136,7 @@ export default function ResourceCard({
               className="p-2 rounded-lg bg-[#ececec] hover:bg-[#e0ded9] text-[#797e8b] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             />
             {resource.id && (
+              <DemoDisabled side="bottom" align="end">
               <button
                 onClick={handleToggleComplete}
                 disabled={isUpdating}
@@ -145,6 +149,7 @@ export default function ResourceCard({
               >
                 <Check className="w-4 h-4" />
               </button>
+              </DemoDisabled>
             )}
           </div>
         </div>

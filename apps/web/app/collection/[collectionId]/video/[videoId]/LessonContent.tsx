@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchCollection, fetchVideo } from './apiCalls';
 import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { Noto_Serif } from 'next/font/google';
+import DemoDisabled from '@/app/components/DemoDisabled';
 import { formatClock } from '@/lib/utils';
 
 interface LessonContentProps {
@@ -301,6 +302,7 @@ export default function LessonContent({ collectionId, videoId }: LessonContentPr
             </button>
             </div>
 
+            <DemoDisabled side="bottom" align="end" className="w-full sm:w-auto">
             <button
             onClick={handleAddNoteClick}
             className="flex items-center  gap-1 px-3 py-2 hover:bg-gray-100 text-gray-600 text-sm font-medium rounded-full transition-colors w-full sm:w-auto"
@@ -308,6 +310,7 @@ export default function LessonContent({ collectionId, videoId }: LessonContentPr
             <IconPlus className="w-4 h-4" strokeWidth={3} />
             Add Note
             </button>
+            </DemoDisabled>
           </div>
 
           {/* Tab Content */}

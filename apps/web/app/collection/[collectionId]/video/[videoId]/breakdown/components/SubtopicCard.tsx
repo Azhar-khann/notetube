@@ -4,6 +4,8 @@ import React from "react";
 import { Clock, Maximize2, PlayCircle } from "lucide-react";
 import StyledMarkdown from "@/app/collection/[collectionId]/video/[videoId]/components/StyledMarkdown";
 import { Subtopic } from "../types";
+import DemoDisabled from "@/app/components/DemoDisabled";
+import { DEMO_TOOLTIPS } from "@/lib/demo";
 
 interface SubtopicCardProps {
   subtopic: Subtopic;
@@ -24,7 +26,8 @@ export default function SubtopicCard({
           <h3 className="text-lg font-medium text-gray-600 font-serif flex-1">
             {subtopic.title}
           </h3>
-          {/* Expand Button */}
+          {/* Expand Button (opens AI-generated details, off in the read-only demo) */}
+          <DemoDisabled tooltip={DEMO_TOOLTIPS.subtopicDetails} side="bottom" align="end" className="flex-shrink-0">
           <button
             onClick={() => onOpenModal(subtopic, mainTopicColor)}
             className="flex-shrink-0 p-2 rounded-lg bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700 transition-all"
@@ -32,6 +35,7 @@ export default function SubtopicCard({
           >
             <Maximize2 className="w-4 h-4" strokeWidth={2} />
           </button>
+          </DemoDisabled>
         </div>
 
         {/* Timestamp and duration */}

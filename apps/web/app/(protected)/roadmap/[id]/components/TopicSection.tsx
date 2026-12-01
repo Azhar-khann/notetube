@@ -5,6 +5,8 @@ import { Clock, Trash2, Plus, Check, GripVertical } from 'lucide-react';
 import { Topic, VideoResource, UpdateTopicRequest } from '../types';
 import ResourceCard from './ResourceCard';
 import GeneralModal from '@/app/components/GeneralModal';
+import DemoDisabled from '@/app/components/DemoDisabled';
+import { DEMO_MODE, DEMO_TOOLTIPS } from '@/lib/demo';
 
 interface TopicSectionProps {
   topic: Topic;
@@ -34,6 +36,9 @@ export default function TopicSection({
   isUpdating = false,
   dragHandleProps
 }: TopicSectionProps) {
+  // In the read-only demo the fields look editable, as in the app, but clicking only shows the tooltip.
+  const editable = Boolean(topic.id) && !DEMO_MODE;
+  const editHint = (hint: string) => (topic.id ? (DEMO_MODE ? DEMO_TOOLTIPS.readOnly : hint) : '');
   const [editingField, setEditingField] = useState<string | null>(null);
   const [tempName, setTempName] = useState(topic.name);
   const [tempOverview, setTempOverview] = useState(topic.overview);
@@ -122,11 +127,11 @@ export default function TopicSection({
                 />
               ) : (
                 <h2
-                  onClick={() => !isUpdating && topic.id && setEditingField('name')}
+                  onClick={() => !isUpdating && editable && setEditingField('name')}
                   className={`text-xl  font-normal text-gray-600 font-serif ${
                     topic.id ? 'cursor-pointer hover:bg-stone-200/50 hover:p-3 px-2 py-1 rounded-2xl  transition-all duration-200' : ''
                   }`}
-                  title={topic.id ? 'Click to edit' : ''}
+                  title={editHint('Click to edit')}
                 >
                   {topic.name}
                 </h2>
@@ -152,11 +157,11 @@ export default function TopicSection({
                 />
               ) : (
                 <div
-                  onClick={() => !isUpdating && topic.id && setEditingField('duration')}
+                  onClick={() => !isUpdating && editable && setEditingField('duration')}
                   className={`flex items-center gap-1.5 sm:gap-2 bg-stone-100 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full ${
                     topic.id ? 'cursor-pointer hover:bg-stone-200' : ''
                   }`}
-                  title={topic.id ? 'Click to edit duration' : ''}
+                  title={editHint('Click to edit duration')}
                 >
                   <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500" />
                   <span className="text-[10px] sm:text-xs font-medium text-gray-700">{topic.duration}</span>
@@ -169,18 +174,21 @@ export default function TopicSection({
           <div className="flex items-center gap-2 self-start sm:self-auto">
             {/* Drag Handle */}
             {topic.id && dragHandleProps && (
+              <DemoDisabled side="bottom" align="end">
               <button
-                {...dragHandleProps}
+                {...(DEMO_MODE ? {} : dragHandleProps)}
                 className="flex-shrink-0 p-2 bg-gray-100 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-all cursor-grab active:cursor-grabbing disabled:opacity-50"
                 title="Drag to reorder"
                 disabled={isUpdating}
               >
                 <GripVertical className="w-4 h-4" />
               </button>
+              </DemoDisabled>
             )}
 
             {/* Topic Completion Toggle */}
             {topic.id && (
+              <DemoDisabled side="bottom" align="end">
               <button
                 onClick={handleToggleCompletion}
                 disabled={isUpdating}
@@ -193,10 +201,12 @@ export default function TopicSection({
               >
                 <Check className="w-4 h-4" />
               </button>
+              </DemoDisabled>
             )}
 
             {/* Add Resource Button */}
             {topic.id && (
+              <DemoDisabled side="bottom" align="end">
               <button
                 onClick={handleAddResource}
                 disabled={isUpdating}
@@ -205,10 +215,12 @@ export default function TopicSection({
               >
                 <Plus className="w-4 h-4" />
               </button>
+              </DemoDisabled>
             )}
 
             {/* Delete Button */}
             {topic.id && (
+              <DemoDisabled side="bottom" align="end">
               <button
                 onClick={handleDelete}
                 disabled={isUpdating}
@@ -217,6 +229,7 @@ export default function TopicSection({
               >
                 <Trash2 className="w-4 h-4" />
               </button>
+              </DemoDisabled>
             )}
           </div>
         </div>
@@ -241,11 +254,11 @@ export default function TopicSection({
         ) : (
           <div className="ml-6">
             <p
-              onClick={() => !isUpdating && topic.id && setEditingField('overview')}
+              onClick={() => !isUpdating && editable && setEditingField('overview')}
               className={`text-xs sm:text-sm md:text-[0.95rem] text-[#67645c] w-full sm:w-[85%] md:w-[80%] lg:w-[70%] xl:w-[60%] line-clamp-3 ${
                 topic.id ? 'cursor-pointer hover:bg-stone-200/50 hover:p-3 px-2 py-1 rounded-2xl transition-all duration-200' : ''
               }`}
-              title={topic.id ? 'Click to edit' : ''}
+              title={editHint('Click to edit')}
             >
               {topic.overview}
             </p>

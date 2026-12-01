@@ -97,7 +97,7 @@ export default function NavigationWrapper({ children }: CollectionWrapperProps) 
   }
 
   return (
-    <div className={`w-full ${isLessonRoute ? 'overflow-y-hidden' : 'overflow-y-auto'} h-screen`}>
+    <div className={`w-full ${isLessonRoute ? 'overflow-y-hidden' : 'overflow-y-auto'} h-[calc(100vh_-_var(--demo-banner-h))]`}>
       {/* Mobile Sidebar Overlay */}
       {mobileSidebarOpen && (
         <div 

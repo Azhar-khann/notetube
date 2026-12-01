@@ -9,6 +9,7 @@ import { useToast } from '@/app/external/hooks/use-toast';
 import { formatTimestamp } from '../LessonContent';
 import { formatDate, truncateText } from '@/lib/utils';
 import GeneralModal from '@/app/components/GeneralModal';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 interface TimestampNotesProps {
   videoId: string;
@@ -212,12 +213,14 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
           <IconNote className="w-12 h-12 text-gray-300 mx-auto mb-4" strokeWidth={1.5}/>
           <p className="text-gray-600 mb-3">No notes yet. Start taking notes while watching!</p>
           {!showAddNote && (
+            <DemoDisabled>
             <button
               onClick={() => onToggleAddNote(true)}
               className="px-4 py-2 bg-stone-200/75 hover:bg-stone-300/75 text-gray-700 text-sm font-normal rounded-3xl transition-colors"
             >
               Add Your First Note
             </button>
+            </DemoDisabled>
           )}
         </div>
       ) : (
@@ -276,12 +279,15 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
                         <IconClock className="w-3 h-3 text-gray-600" />
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                        <DemoDisabled side="bottom" align="end">
                         <button
                           onClick={(e) => handleEditNote(note, e)}
                           className="p-1 text-gray-400 hover:text-orange-500 transition-all"
                         >
                           <IconEdit className="w-4 h-4" />
                         </button>
+                        </DemoDisabled>
+                        <DemoDisabled side="bottom" align="end">
                         <button
                           onClick={(e) => handleDeleteNote(note.id, e)}
                           disabled={deleteNoteMutation.isPending}
@@ -289,6 +295,7 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
                         >
                           <IconTrash className="w-4 h-4" />
                         </button>
+                        </DemoDisabled>
                       </div>
                     </div>
                     

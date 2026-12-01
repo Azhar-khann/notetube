@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteRoadmap } from '../apiCalls';
 import { useToast } from '@/app/external/hooks/use-toast';
 import Link from 'next/link';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 interface RoadmapCardProps {
   title: string;
@@ -110,6 +111,7 @@ export default function RoadmapCard({ title, overview, roadmapId, createdAt, top
                     <ExternalLink className="w-4 h-4" />
                     Open
                   </Link>
+                  <DemoDisabled side="bottom" className="flex w-full">
                   <button
                     onClick={handleDelete}
                     disabled={deleteRoadmapMutation.isPending}
@@ -118,6 +120,7 @@ export default function RoadmapCard({ title, overview, roadmapId, createdAt, top
                     <Trash2 className="w-4 h-4" />
                     {deleteRoadmapMutation.isPending ? 'Deleting...' : 'Delete'}
                   </button>
+                  </DemoDisabled>
                 </div>
               </>
             )}

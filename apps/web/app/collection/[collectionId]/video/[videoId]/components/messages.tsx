@@ -76,7 +76,7 @@ export function Messages(){
 
     return (
         <div className={`pt-2 pb-11 w-full overflow-hidden ${!isEmpty ? 'pl-4 sm:pl-10' : ''}`} >
-            <div className='flex scroll-mb-20 max-h-[calc(93vh-3.5rem-7rem)] pb-28 border-zinc-200 flex-1 flex-col-reverse gap-4 p-3 overflow-y-auto scrollbar-thumb-blue scrollbar-thumb-rounded scrollbar-track-blue-lighter scrollbar-w-2 scrolling-touch'>
+            <div className='flex scroll-mb-20 max-h-[calc(93vh_-_3.5rem_-_7rem_-_var(--demo-banner-h))] pb-28 border-zinc-200 flex-1 flex-col-reverse gap-4 p-3 overflow-y-auto scrollbar-thumb-blue scrollbar-thumb-rounded scrollbar-track-blue-lighter scrollbar-w-2 scrolling-touch'>
                 {data?.pages.map((page, pageIndex) => (
                     <div key={pageIndex} >
                         {page.map((msg, index) => (

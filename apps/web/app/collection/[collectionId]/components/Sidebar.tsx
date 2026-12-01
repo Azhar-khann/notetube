@@ -37,7 +37,7 @@ export default function Sidebar({
     <>
       {/* Desktop Sidebar - UNCHANGED */}
       <div
-        className="hidden lg:block fixed top-0 left-0 h-screen transition-all duration-300"
+        className="hidden lg:block fixed top-[var(--demo-banner-h)] left-0 h-[calc(100vh_-_var(--demo-banner-h))] transition-all duration-300"
         onMouseEnter={() => setExpanded(true)}
         onMouseLeave={() => setExpanded(false)}
       >
@@ -174,7 +174,7 @@ export default function Sidebar({
       </div>
 
       {/* Mobile Sidebar - NEW */}
-      <div className={`lg:hidden fixed top-0 left-0 h-screen w-72 bg-white border-r border-gray-100 z-50 transition-transform duration-300 ${
+      <div className={`lg:hidden fixed top-[var(--demo-banner-h)] left-0 h-[calc(100vh_-_var(--demo-banner-h))] w-72 bg-white border-r border-gray-100 z-50 transition-transform duration-300 ${
         mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         {/* Header */}

@@ -5,6 +5,8 @@ import { Plus } from 'lucide-react';
 import { addPlaylist, addVideo, fetchCategories } from '../library/apiCalls';
 import { Category, Collection } from '../library/types';
 import { useToast } from '@/app/external/hooks/use-toast';
+import DemoDisabled from '@/app/components/DemoDisabled';
+import { DEMO_MODE, DEMO_TOOLTIPS } from '@/lib/demo';
 
 interface AddContentProps {
     contentType: 'video' | 'playlist';
@@ -110,6 +112,16 @@ export default function AddContent({ contentType, link, className }: AddContentP
         };
         return colorMap[subject.toLowerCase() as keyof typeof colorMap] || 'bg-gray-100 text-gray-600';
     };
+
+    if (DEMO_MODE) {
+        return (
+            <DemoDisabled tooltip={DEMO_TOOLTIPS.addVideo} side="bottom" align="end">
+                <button className={className || "p-1.5 rounded-full bg-[#eceae6] text-[#797e8b]"}>
+                    <Plus className="w-4 h-4" strokeWidth={2.5} />
+                </button>
+            </DemoDisabled>
+        );
+    }
 
     return (
         <div className="relative">

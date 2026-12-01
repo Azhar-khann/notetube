@@ -6,6 +6,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { generateQuiz } from '../apiCalls';
 import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { useToast } from '@/app/external/hooks/use-toast';
+import DemoDisabled from '@/app/components/DemoDisabled';
+import { DEMO_TOOLTIPS } from '@/lib/demo';
 
 const FILL_DURATION = 32; // seconds
 
@@ -134,6 +136,8 @@ export default function GenerateQuiz({ videoId }: GenerateQuizProps) {
 
           {/* Button */}
           <div className="pt-4">
+            {/* Generating calls AI, which is off in the read-only demo */}
+            <DemoDisabled tooltip={DEMO_TOOLTIPS.ai} className="mx-auto flex w-fit">
             <button
               onClick={() => generateQuizMutation.mutate()}
               disabled={isDisabled}
@@ -165,6 +169,7 @@ export default function GenerateQuiz({ videoId }: GenerateQuizProps) {
                 </>
               )}
             </button>
+            </DemoDisabled>
 
             {isGenerating && (
               <div className="w-full max-w-xs mx-auto mt-4">

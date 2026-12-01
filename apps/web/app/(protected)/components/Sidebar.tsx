@@ -229,7 +229,7 @@ export function Sidebar_customized() {
       )}
 
       {/* Mobile Sidebar */}
-      <div className={`md:hidden fixed top-0 left-0 h-full w-64 bg-[#f9f5ed] z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto ${
+      <div className={`md:hidden fixed top-[var(--demo-banner-h)] left-0 h-[calc(100%_-_var(--demo-banner-h))] w-64 bg-[#f9f5ed] z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         <SidebarContent />

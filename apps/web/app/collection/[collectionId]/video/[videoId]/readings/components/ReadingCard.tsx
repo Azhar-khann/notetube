@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { ExternalLink, Clock, Check, Award, Info } from 'lucide-react';
 import { Reading } from '../types';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 interface ReadingCardProps {
   reading: Reading;
@@ -75,7 +76,8 @@ export default function ReadingCard({ reading, topicColor, onToggleCompletion, i
                   <Info className="w-4 h-4" strokeWidth={2}/>
                 </button>
               )}
-              {/* Completion button */}
+              {/* Completion button (saves, so it's off in the read-only demo) */}
+              <DemoDisabled side="bottom" align="end">
               <button
                 onClick={() => onToggleCompletion(reading)}
                 disabled={isUpdating}
@@ -88,6 +90,7 @@ export default function ReadingCard({ reading, topicColor, onToggleCompletion, i
               >
                 <Check className="w-4 h-4" />
               </button>
+              </DemoDisabled>
             </div>
           </div>
 

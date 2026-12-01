@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Height of the read-only demo banner (app/components/DemoBanner.tsx); 0 outside demo mode.
+   Fixed and full-height elements subtract it so nothing hides under the banner. */
+:root {
+  --demo-banner-h: 0px;
+}
+body {
+  padding-top: var(--demo-banner-h);
+}
+
 
 
 .scrollbar-w-2::-webkit-scrollbar {

@@ -1,6 +1,8 @@
 'use client'
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import DemoDisabled from './DemoDisabled';
+import { DEMO_MODE, DEMO_TOOLTIPS } from '@/lib/demo';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, X, CirclePlus, ChevronDown, Check, Loader2 } from 'lucide-react';
 import { IconPlus } from '@tabler/icons-react';
@@ -733,6 +735,14 @@ export default function AddVideoButton({ variant = 'icon', className, collection
             </div>
         </div>
     ) : null;
+
+    if (DEMO_MODE) {
+        return (
+            <DemoDisabled tooltip={DEMO_TOOLTIPS.addVideo} side="bottom" className={variant === 'sidebar' ? 'w-full' : undefined}>
+                {renderButton()}
+            </DemoDisabled>
+        );
+    }
 
     return (
         <>

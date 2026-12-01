@@ -9,6 +9,7 @@ import { Collection } from '../types';
 import { truncateText, formatRelativeTime } from '@/lib/utils';
 import GeneralModal from '@/app/components/GeneralModal';
 import AlertDialog from '@/app/components/AlertDialog';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 interface CollectionCardProps {
   collection: Collection;
@@ -233,6 +234,7 @@ export default function CollectionCard({
                 
                 {/* Edit Menu */}
                 <div className="relative flex-shrink-0 bottom-1.5">
+            <DemoDisabled side="bottom" align="end">
             <button 
               onClick={(e) => {
                 e.stopPropagation();
@@ -245,6 +247,7 @@ export default function CollectionCard({
                 <span className="text-xs text-gray-500">edit</span>
               </div>
             </button>
+            </DemoDisabled>
             
             {/* Dropdown Menu */}
             {openDropdown && (

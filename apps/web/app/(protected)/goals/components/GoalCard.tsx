@@ -9,6 +9,7 @@ import { useToast } from '@/app/external/hooks/use-toast';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import AlertDialog from '@/app/components/AlertDialog';
 import { formatDate, formatDuration } from '@/lib/utils';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 const VIDEO_TAG_COLORS = ['#10b98120', '#3ba9f620', '#f5db0b20'];
 
@@ -125,6 +126,7 @@ export default function GoalCard({ goal, onExpand }: GoalCardProps) {
                       <ExternalLink className="w-4 h-4" />
                       Open
                     </button>
+                    <DemoDisabled side="bottom" className="flex w-full">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -136,6 +138,7 @@ export default function GoalCard({ goal, onExpand }: GoalCardProps) {
                       <Trash2 className="w-4 h-4" />
                       Delete
                     </button>
+                    </DemoDisabled>
                   </div>
                 </>
               )}

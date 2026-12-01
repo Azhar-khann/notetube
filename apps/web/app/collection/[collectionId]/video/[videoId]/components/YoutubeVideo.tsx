@@ -2,6 +2,7 @@
 import React, { RefObject, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateVideoProgress } from '../apiCalls';
+import { DEMO_MODE } from '@/lib/demo';
 
 declare global {
   interface Window {
@@ -97,7 +98,7 @@ export default function YoutubeVideo({
               
               // Check for playing state - use both numeric and constant for reliability
               if (e.data === 1 || (YT && YT.PlayerState && e.data === YT.PlayerState.PLAYING)) {
-                startProgressTracking(e.target);
+                if (!DEMO_MODE) startProgressTracking(e.target); // the read-only demo saves no progress
                 startTimeUpdateTracking(e.target);
                 isTrackingRef.current = true;
               } else {
