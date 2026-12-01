@@ -1,15 +1,7 @@
 import { generateStructured } from '../../../lib/llm';
 import type { TopicWithChapters, MainTopic, LLMTopicEnhancement } from '../types';
 import { LLMTopicEnhancementSchema } from '../types';
-
-/**
- * Format seconds to timestamp string (MM:SS)
- */
-function formatTimestamp(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${minutes}:${secs.toString().padStart(2, '0')}`;
-}
+import { formatClock } from '../../../shared/utils/formatClock';
 
 /**
  * Calculate duration string from seconds
@@ -136,7 +128,7 @@ OUTPUT FORMAT (JSON only):
           id: chapter.id,
           title: chapter.title,
           description: enhanced.description,
-          timestamp: formatTimestamp(chapter.startTime),
+          timestamp: formatClock(chapter.startTime),
           duration: formatDuration(chapter.endTime - chapter.startTime),
           keyPoints: enhanced.keyPoints,
           tags: enhanced.tags,

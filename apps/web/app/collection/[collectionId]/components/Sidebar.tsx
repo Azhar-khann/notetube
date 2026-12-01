@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import AddVideoButton from '@/app/components/AddVideoButton';
+import { formatClock } from '@/lib/utils';
 
 interface SidebarProps {
   collection: Collection;
@@ -16,11 +17,6 @@ interface SidebarProps {
 }
 
 // Helper function to format seconds to MM:SS
-function formatDuration(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
 
 export default function Sidebar({ 
   collection, 
@@ -184,7 +180,7 @@ export default function Sidebar({
                               </div>
                               <div className="flex items-center gap-2 mt-1">
                                 <span className="text-xs text-gray-500 whitespace-nowrap">
-                                  {formatDuration(video.duration)}
+                                  {formatClock(video.duration)}
                                 </span>
                                 {completed && (
                                   <span className="text-xs text-green-600 font-medium whitespace-nowrap">Completed</span>
@@ -329,7 +325,7 @@ export default function Sidebar({
                           </div>
                           <div className="flex items-center gap-2 mt-1">
                             <span className="text-xs text-gray-500 whitespace-nowrap">
-                              {formatDuration(video.duration)}
+                              {formatClock(video.duration)}
                             </span>
                             {completed && (
                               <span className="text-xs text-green-600 font-medium whitespace-nowrap">Completed</span>

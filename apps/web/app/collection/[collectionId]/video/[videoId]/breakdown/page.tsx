@@ -12,13 +12,9 @@ import StyledMarkdown from '@/app/collection/[collectionId]/video/[videoId]/comp
 import { fetchBreakdown } from './apiCalls';
 import { getTopicColor } from '../constants/colors';
 import type { Breakdown, Subtopic } from './types';
+import { formatClock } from '@/lib/utils';
 
 // Helper to format seconds to MM:SS
-const formatDuration = (seconds: number): string => {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
-};
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const CustomTooltip = ({ active, payload }: any) => {
@@ -90,7 +86,7 @@ export default function BreakdownPage({ params }: { params: { collectionId: stri
       <div className="text-center mb-12">
         <div className="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-600 rounded-full text-sm font-medium mb-4">
           <Clock className="w-4 h-4" />
-          {formatDuration(breakdownData.videoDuration)}
+          {formatClock(breakdownData.videoDuration)}
         </div>
         <h1 className="sm:text-[2.6rem] text-3xl font-normal text-gray-600/90 font-serif mb-6">
           {breakdownData.title}

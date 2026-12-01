@@ -125,10 +125,6 @@ export function HeroSection() {
             >
             <div className="flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-green-600" />
-              <span>Join 200+ learners</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-green-600" />
               <span>Free and open source</span>
             </div>
             </motion.div>

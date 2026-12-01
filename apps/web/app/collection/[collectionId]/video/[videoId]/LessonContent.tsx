@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchCollection, fetchVideo } from './apiCalls';
 import { fetchActiveTasks } from '@/app/shared/apiCalls/generationTasks';
 import { Noto_Serif } from 'next/font/google';
+import { formatClock } from '@/lib/utils';
 
 interface LessonContentProps {
   collectionId: string;
@@ -35,12 +36,6 @@ export function formatTimestamp(seconds: number): string {
   }
 }
 
-// Convert seconds to MM:SS format
-function formatTime(seconds: number): string {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
 
 export default function LessonContent({ collectionId, videoId }: LessonContentProps) {
   const [activeTab, setActiveTab] = useState<'keypoints' | 'notes'>('keypoints');
@@ -160,7 +155,7 @@ export default function LessonContent({ collectionId, videoId }: LessonContentPr
             {!isProcessing && (
               <>
                 <p className="text-xs font-medium inline-flex items-center gap-2 text-gray-500 mt-2">
-                  <span className="px-2 py-0.5 bg-gray-100 rounded-full">{formatTime(video.duration)}</span>
+                  <span className="px-2 py-0.5 bg-gray-100 rounded-full">{formatClock(video.duration)}</span>
                   <span className="text-gray-300">•</span>
                   <span>{video.topics.length} Topics</span>
                 </p>
@@ -171,7 +166,7 @@ export default function LessonContent({ collectionId, videoId }: LessonContentPr
             )}
             {isProcessing && (
               <p className="text-xs font-medium inline-flex items-center gap-2 text-gray-500 mt-2">
-                <span className="px-2 py-0.5 bg-gray-100 rounded-full">{formatTime(video.duration)}</span>
+                <span className="px-2 py-0.5 bg-gray-100 rounded-full">{formatClock(video.duration)}</span>
               </p>
             )}
           </div>
