@@ -19,6 +19,7 @@
     "test": "pnpm --filter @notetube/api test",
     "smoke": "pnpm --filter @notetube/api smoke",
     "eval": "pnpm --filter @notetube/api eval",
-    "demo:seed": "pnpm --filter @notetube/api demo:seed"
+    "demo:seed": "pnpm --filter @notetube/api demo:seed",
+    "demo:check": "pnpm --filter @notetube/api demo:check"
   }
 }
