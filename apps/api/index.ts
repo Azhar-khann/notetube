@@ -8,6 +8,7 @@ import logger from './lib/logger';
 
 
 import cors from 'cors';
+import { corsOptions } from './lib/cors';
 import { attachLocalUser, getLocalUser } from './middleware/auth';
 import { demoModeGuard } from './middleware/demoMode';
 import { isDemoMode } from './lib/demoMode';
@@ -31,11 +32,8 @@ import { refreshDemoDatesRoute } from './routes/demo/route';
 
 const app = express();
 
-app.use(cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    credentials: true
-}));
+// Only the web app's origins (FRONTEND_URL, comma-separated) may read the API's answers.
+app.use(cors(corsOptions()));
 
 // Read-only demo: the nightly date refresh (Vercel Cron) is the one write it allows. It checks
 // for demo mode and the cron secret itself, so it comes before the guard (routes/demo/route.ts).
