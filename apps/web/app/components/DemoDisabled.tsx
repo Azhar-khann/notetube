@@ -7,6 +7,9 @@ import { DEMO_MODE, DEMO_TOOLTIPS } from '@/lib/demo';
  * `inert` wrapper takes no clicks or keyboard focus (and, unlike `disabled`, triggers no
  * disabled styles), and a tooltip says why on hover or focus. A click on it stops here, so it
  * doesn't reach a parent either (a card that opens on click, a dialog's backdrop).
+ *
+ * Wrap only the control that saves, deletes, generates or calls AI. Controls that just open
+ * or show something (a dialog, a menu, an edit form) stay usable in the demo.
  */
 export default function DemoDisabled({
   children,

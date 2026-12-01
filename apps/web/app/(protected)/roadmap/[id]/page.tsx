@@ -40,7 +40,6 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import DemoDisabled from '@/app/components/DemoDisabled';
 import { DEMO_MODE, DEMO_TOOLTIPS } from '@/lib/demo';
 
 export default function RoadmapPage() {
@@ -511,7 +510,6 @@ export default function RoadmapPage() {
               AI-designed path with curated resources. Personalize, track, and master your learning journey.
               </p>
               <div className="w-16 sm:w-20 md:w-24 mt-2 sm:mt-3 h-0.5 sm:h-1 bg-gradient-to-r from-yellow-600 to-yellow-600 mx-auto rounded-full mb-6"></div>
-              <DemoDisabled side="bottom" className="mx-auto flex w-fit">
               <button
               onClick={() => setAddTopicModal({ isOpen: true })}
               className="flex items-center gap-1 px-4 py-2 button-color text-white rounded-full text-sm font-medium hover:bg-orange-700 transition-colors mx-auto"
@@ -520,7 +518,6 @@ export default function RoadmapPage() {
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Add Topic</span>
               </button>
-              </DemoDisabled>
             </div>
 
             {/* DnD Context */}

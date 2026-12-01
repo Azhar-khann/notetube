@@ -206,7 +206,6 @@ export default function TopicSection({
 
             {/* Add Resource Button */}
             {topic.id && (
-              <DemoDisabled side="bottom" align="end">
               <button
                 onClick={handleAddResource}
                 disabled={isUpdating}
@@ -215,12 +214,10 @@ export default function TopicSection({
               >
                 <Plus className="w-4 h-4" />
               </button>
-              </DemoDisabled>
             )}
 
             {/* Delete Button */}
             {topic.id && (
-              <DemoDisabled side="bottom" align="end">
               <button
                 onClick={handleDelete}
                 disabled={isUpdating}
@@ -229,7 +226,6 @@ export default function TopicSection({
               >
                 <Trash2 className="w-4 h-4" />
               </button>
-              </DemoDisabled>
             )}
           </div>
         </div>

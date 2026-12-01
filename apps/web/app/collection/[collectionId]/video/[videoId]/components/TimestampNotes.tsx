@@ -168,6 +168,7 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
               </p>
             </div>
             <div className="flex items-center gap-2">
+              <DemoDisabled>
               <button
                 onClick={handleAddNote}
                 disabled={!newNote.trim() || createNoteMutation.isPending}
@@ -179,6 +180,7 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
               >
                 {createNoteMutation.isPending ? 'Saving...' : 'Save Note'}
               </button>
+              </DemoDisabled>
               <button
                 onClick={handleCancel}
                 className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition-colors"
@@ -213,14 +215,12 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
           <IconNote className="w-12 h-12 text-gray-300 mx-auto mb-4" strokeWidth={1.5}/>
           <p className="text-gray-600 mb-3">No notes yet. Start taking notes while watching!</p>
           {!showAddNote && (
-            <DemoDisabled>
             <button
               onClick={() => onToggleAddNote(true)}
               className="px-4 py-2 bg-stone-200/75 hover:bg-stone-300/75 text-gray-700 text-sm font-normal rounded-3xl transition-colors"
             >
               Add Your First Note
             </button>
-            </DemoDisabled>
           )}
         </div>
       ) : (
@@ -249,6 +249,7 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
                       autoFocus
                     />
                     <div className="flex items-center gap-2">
+                      <DemoDisabled side="bottom">
                       <button
                         onClick={handleSaveEdit}
                         disabled={updateNoteMutation.isPending}
@@ -256,6 +257,7 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
                       >
                         {updateNoteMutation.isPending ? 'Saving...' : 'Save'}
                       </button>
+                      </DemoDisabled>
                       <button
                         onClick={handleCancelEdit}
                         className="px-3 py-1 bg-gray-300 text-white hover:bg-gray-400 text-xs font-medium rounded-full transition-colors"
@@ -279,14 +281,12 @@ export default function TimestampNotes({ videoId, showAddNote, onToggleAddNote, 
                         <IconClock className="w-3 h-3 text-gray-600" />
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                        <DemoDisabled side="bottom" align="end">
                         <button
                           onClick={(e) => handleEditNote(note, e)}
                           className="p-1 text-gray-400 hover:text-orange-500 transition-all"
                         >
                           <IconEdit className="w-4 h-4" />
                         </button>
-                        </DemoDisabled>
                         <DemoDisabled side="bottom" align="end">
                         <button
                           onClick={(e) => handleDeleteNote(note.id, e)}

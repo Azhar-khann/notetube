@@ -113,16 +113,6 @@ export default function AddContent({ contentType, link, className }: AddContentP
         return colorMap[subject.toLowerCase() as keyof typeof colorMap] || 'bg-gray-100 text-gray-600';
     };
 
-    if (DEMO_MODE) {
-        return (
-            <DemoDisabled tooltip={DEMO_TOOLTIPS.addVideo} side="bottom" align="end">
-                <button className={className || "p-1.5 rounded-full bg-[#eceae6] text-[#797e8b]"}>
-                    <Plus className="w-4 h-4" strokeWidth={2.5} />
-                </button>
-            </DemoDisabled>
-        );
-    }
-
     return (
         <div className="relative">
             <button
@@ -148,6 +138,8 @@ export default function AddContent({ contentType, link, className }: AddContentP
                             <p className="text-xs font-semibold text-gray-700">
                                 Select {contentType === 'video' ? 'Collection' : 'Category'}
                             </p>
+                            {/* Picking one adds the video, so the read-only demo lists them but adds nothing. */}
+                            {DEMO_MODE && <p className="mt-0.5 text-[11px] text-gray-500">{DEMO_TOOLTIPS.addVideo}</p>}
                         </div>
                         <div className="max-h-64 overflow-y-auto p-2">
                             {isLoading ? (
@@ -162,8 +154,8 @@ export default function AddContent({ contentType, link, className }: AddContentP
                                     </div>
                                 ) : (
                                     categories.map((category) => (
+                                        <DemoDisabled key={category.id} tooltip={DEMO_TOOLTIPS.addVideo} className="flex w-full">
                                         <button
-                                            key={category.id}
                                             onClick={() => handleSelect(category.id)}
                                             className="w-full py-3 px-3 rounded-full text-left hover:bg-orange-100 transition-colors flex items-center justify-between"
                                         >
@@ -175,6 +167,7 @@ export default function AddContent({ contentType, link, className }: AddContentP
                                                 <span className="text-sm font-medium text-gray-700">{category.name}</span>
                                             </div>
                                         </button>
+                                        </DemoDisabled>
                                     ))
                                 )
                             ) : (
@@ -194,8 +187,8 @@ export default function AddContent({ contentType, link, className }: AddContentP
                                                     {category.name}
                                                 </div>
                                                 {categoryCollections.map((collection) => (
+                                                    <DemoDisabled key={collection.id} tooltip={DEMO_TOOLTIPS.addVideo} className="flex w-full">
                                                     <button
-                                                        key={collection.id}
                                                         onClick={() => handleSelect(collection.id)}
                                                         className="w-full py-2.5 px-3 rounded-full text-left hover:bg-orange-100 transition-colors"
                                                     >
@@ -208,6 +201,7 @@ export default function AddContent({ contentType, link, className }: AddContentP
                                                             </span>
                                                         </div>
                                                     </button>
+                                                    </DemoDisabled>
                                                 ))}
                                             </div>
                                         );

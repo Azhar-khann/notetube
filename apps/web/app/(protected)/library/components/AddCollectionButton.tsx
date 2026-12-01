@@ -6,6 +6,8 @@ import { addCollection } from '../apiCalls';
 import { CollectionFormData } from '../types';
 import { CirclePlus } from 'lucide-react';
 import { useToast } from '@/app/external/hooks/use-toast';
+import DemoDisabled from '@/app/components/DemoDisabled';
+import { DEMO_MODE } from '@/lib/demo';
 
 interface AddCollectionModalProps {
     isOpen: boolean;
@@ -113,6 +115,7 @@ export default function AddCollectionButton({ isOpen, onClose, categoryId }: Add
                 {/* Action Buttons */}
                 <div className="flex gap-3 mt-6 w-[50%] mx-auto">
                     <div className="relative group flex-1">
+                        <DemoDisabled className="flex w-full">
                         <button
                             onClick={handleSaveCollection}
                             disabled={!isFormValid || addCollectionMutation.isPending}
@@ -121,9 +124,10 @@ export default function AddCollectionButton({ isOpen, onClose, categoryId }: Add
                             <CirclePlus className="w-4 h-4" />
                             {addCollectionMutation.isPending ? 'Adding...' : 'Add Collection'}
                         </button>
+                        </DemoDisabled>
                         
-                        {/* Tooltip */}
-                        {!isFormValid && (
+                        {/* Tooltip (the read-only demo shows its own) */}
+                        {!isFormValid && !DEMO_MODE && (
                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
                                 Please enter a collection title
                                 <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-gray-800"></div>

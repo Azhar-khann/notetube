@@ -3,6 +3,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { VideoResource, UpdateResourceRequest } from '../types';
+import DemoDisabled from '@/app/components/DemoDisabled';
+import { DEMO_MODE } from '@/lib/demo';
 
 interface EditResourceModalProps {
   isOpen: boolean;
@@ -107,6 +109,7 @@ export default function EditResourceModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (DEMO_MODE) return; // the read-only demo shows the form but saves nothing (Enter submits it too)
     if (isFormValid && hasChanges && !isSubmitting) {
       // Only send changed fields
       const updates: UpdateResourceRequest = {};
@@ -293,6 +296,7 @@ export default function EditResourceModal({
               Cancel
             </button>
             <div className="relative group">
+              <DemoDisabled>
               <button
                 type="submit"
                 disabled={!isFormValid || !hasChanges || isSubmitting}
@@ -300,7 +304,8 @@ export default function EditResourceModal({
               >
                 {isSubmitting ? 'Saving...' : 'Save Changes'}
               </button>
-              {(!isFormValid || !hasChanges) && !isSubmitting && (
+              </DemoDisabled>
+              {(!isFormValid || !hasChanges) && !isSubmitting && !DEMO_MODE && (
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-1.5 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
                   {!isFormValid ? 'Please fill in all required fields' : 'No changes made'}
                 </div>

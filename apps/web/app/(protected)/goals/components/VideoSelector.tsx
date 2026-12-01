@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { X, ChevronDown, ChevronRight, Check, Play, Clock, Plus } from 'lucide-react';
 import { CategoryWithVideos, SelectableVideo } from '../types';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 interface VideoSelectorProps {
   categories: CategoryWithVideos[];
@@ -11,6 +12,8 @@ interface VideoSelectorProps {
   onClose: () => void;
   onConfirm: () => void;
   excludeVideoIds?: string[]; // Videos already in the goal (for editing)
+  /** Confirming saves (adding to an existing goal), so the read-only demo keeps it inert. */
+  confirmSaves?: boolean;
 }
 
 // Format duration from seconds to readable string
@@ -35,6 +38,7 @@ export default function VideoSelector({
   onSelectionChange,
   onClose,
   onConfirm,
+  confirmSaves = false,
   excludeVideoIds = [],
 }: VideoSelectorProps) {
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
@@ -102,6 +106,17 @@ export default function VideoSelector({
     }
     return count;
   }, [categories, excludeVideoIds]);
+
+  const confirmButton = (
+    <button
+      onClick={onConfirm}
+      disabled={selectedVideoIds.length === 0}
+      className="px-4 py-2 button-color hover:bg-orange-700 text-base disabled:bg-stone-200 disabled:cursor-not-allowed text-white font-medium rounded-full transition-colors flex items-center gap-1"
+    >
+      <Plus className="w-4 h-4" />
+      Add Videos
+    </button>
+  );
 
   return (
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
@@ -283,14 +298,7 @@ export default function VideoSelector({
 
         {/* Footer */}
         <div className="p-3  border-stone-200 flex items-center justify-center">
-            <button
-            onClick={onConfirm}
-            disabled={selectedVideoIds.length === 0}
-            className="px-4 py-2 button-color hover:bg-orange-700 text-base disabled:bg-stone-200 disabled:cursor-not-allowed text-white font-medium rounded-full transition-colors flex items-center gap-1"
-            >
-            <Plus className="w-4 h-4" />
-            Add Videos
-            </button>
+            {confirmSaves ? <DemoDisabled>{confirmButton}</DemoDisabled> : confirmButton}
         </div>
       </div>
     </div>

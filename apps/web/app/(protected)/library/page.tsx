@@ -6,7 +6,6 @@ import AddVideoButton from '../../components/AddVideoButton';
 import { fetchCategories } from './apiCalls';
 import { Category } from './types';
 import { Library } from 'lucide-react';
-import DemoDisabled from '../../components/DemoDisabled';
 
 export default async function LearningsPage() {
     // Fetch initial categories
@@ -40,14 +39,10 @@ export default async function LearningsPage() {
                             <SearchModal />
 
                             {/* Reorder Categories */}
-                            <DemoDisabled side="bottom">
-                                <ReorderCategoriesButton initialCategories={initialCategories} />
-                            </DemoDisabled>
+                            <ReorderCategoriesButton initialCategories={initialCategories} />
 
                             {/* New Category */}
-                            <DemoDisabled side="bottom">
-                                <AddCategoryButton />
-                            </DemoDisabled>
+                            <AddCategoryButton />
 
                             {/* Add Video */}
                             <AddVideoButton />

@@ -155,6 +155,7 @@ export default function CategoryHeader({
                                     />
                                     
                                     <div className="flex gap-2">
+                                        <DemoDisabled side="bottom">
                                         <button
                                             onClick={handleSaveCategoryEdit}
                                             disabled={updateCategoryMutation.isPending}
@@ -162,6 +163,7 @@ export default function CategoryHeader({
                                         >
                                             {updateCategoryMutation.isPending ? 'Saving...' : 'Save'}
                                         </button>
+                                        </DemoDisabled>
                                         <button
                                             onClick={handleCancelEdit}
                                             className="px-2.5 md:px-3 py-1 bg-gray-200 text-gray-700 text-xs md:text-sm rounded-full hover:bg-gray-300"
@@ -197,7 +199,6 @@ export default function CategoryHeader({
                     {/* Category Actions */}
                     <div className="flex items-center gap-2 md:gap-3 self-end sm:self-auto">
                         {/* Add Collection Button */}
-                        <DemoDisabled side="bottom">
                         <button 
                             onClick={handleAddCollection}
                             data-add-collection
@@ -205,12 +206,10 @@ export default function CategoryHeader({
                         >
                             <Plus className="w-4 h-4 md:w-5 md:h-5" strokeWidth={2.5}/>
                         </button>
-                        </DemoDisabled>
 
                         {/* Category Options Menu */}
                         {!editingCategory && (
                             <div className="relative">
-                                <DemoDisabled side="bottom" align="end">
                                 <button 
                                     onClick={(e) => {
                                         e.stopPropagation();
@@ -222,7 +221,6 @@ export default function CategoryHeader({
                                         <span className="hidden sm:inline">edit</span>
                                     </div>
                                 </button>
-                                </DemoDisabled>
                                 
                                 {/* Category Dropdown Menu */}
                                 {openCategoryDropdown && (

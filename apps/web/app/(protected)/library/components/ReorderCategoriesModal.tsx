@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { X, ChevronUp, ChevronDown } from 'lucide-react';
 import { Category } from '../types';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 interface ReorderCategoriesModalProps {
   isOpen: boolean;
@@ -133,6 +134,7 @@ export default function ReorderCategoriesModal({
               >
                 Cancel
               </button>
+              <DemoDisabled>
               <button
                 onClick={handleSave}
                 disabled={isSaving}
@@ -140,6 +142,7 @@ export default function ReorderCategoriesModal({
               >
                 {isSaving ? 'Saving...' : 'Save'}
               </button>
+              </DemoDisabled>
             </div>
           </div>
         </div>

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { AddResourceRequest } from '../types';
+import DemoDisabled from '@/app/components/DemoDisabled';
+import { DEMO_MODE } from '@/lib/demo';
 
 interface AddResourceModalProps {
   isOpen: boolean;
@@ -77,6 +79,7 @@ export default function AddResourceModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (DEMO_MODE) return; // the read-only demo shows the form but saves nothing (Enter submits it too)
     if (isFormValid && !isSubmitting) {
       onSubmit(formData);
     }
@@ -247,6 +250,7 @@ export default function AddResourceModal({
               Cancel
             </button>
             <div className="relative group">
+              <DemoDisabled>
               <button
                 type="submit"
                 disabled={!isFormValid || isSubmitting}
@@ -254,7 +258,8 @@ export default function AddResourceModal({
               >
                 {isSubmitting ? 'Adding...' : 'Add Resource'}
               </button>
-              {!isFormValid && !isSubmitting && (
+              </DemoDisabled>
+              {!isFormValid && !isSubmitting && !DEMO_MODE && (
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-1.5 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
                   Please fill in all required fields
                 </div>

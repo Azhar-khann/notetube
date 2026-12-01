@@ -71,7 +71,6 @@ export default function ResourceCard({
           {/* Dropdown Menu next to channel */}
           {resource.id && (
             <div className="relative">
-              <DemoDisabled side="bottom" align="end">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -82,7 +81,6 @@ export default function ResourceCard({
               >
                 <MoreHorizontal className="w-6 h-6 text-gray-500 hover:text-gray-700" strokeWidth={2} />
               </button>
-              </DemoDisabled>
 
               {openDropdown && (
                 <>

@@ -191,6 +191,7 @@ export default function CollectionCard({
                 onClick={(e) => e.stopPropagation()}
               />
               <div className="flex gap-2 mt-2">
+                <DemoDisabled side="bottom">
                 <button
             onClick={(e) => {
               e.stopPropagation();
@@ -201,6 +202,7 @@ export default function CollectionCard({
                 >
             {updateCollectionMutation.isPending ? 'Saving...' : 'Save'}
                 </button>
+                </DemoDisabled>
                 <button
             onClick={(e) => {
               e.stopPropagation();
@@ -234,7 +236,6 @@ export default function CollectionCard({
                 
                 {/* Edit Menu */}
                 <div className="relative flex-shrink-0 bottom-1.5">
-            <DemoDisabled side="bottom" align="end">
             <button 
               onClick={(e) => {
                 e.stopPropagation();
@@ -247,7 +248,6 @@ export default function CollectionCard({
                 <span className="text-xs text-gray-500">edit</span>
               </div>
             </button>
-            </DemoDisabled>
             
             {/* Dropdown Menu */}
             {openDropdown && (

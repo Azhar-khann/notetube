@@ -10,7 +10,6 @@ import ExpandedGoal from './components/ExpandedGoal';
 import EmptyGoalsState from './components/EmptyGoalsState';
 import { Goal } from './types';
 import { fetchGoals } from './apiCalls';
-import DemoDisabled from '@/app/components/DemoDisabled';
 
 interface GoalsContentProps {
   initialGoals: Goal[];
@@ -71,7 +70,6 @@ export default function GoalsContent({ initialGoals }: GoalsContentProps) {
         <>
           {/* Section Header - Your Goals */}
           <div className="text-center mb-12 sm:mb-16 md:mb-20">
-            <DemoDisabled side="bottom" className="mx-auto mb-6 flex w-fit">
             <button
               onClick={() => setIsAddGoalOpen(true)}
               className="flex items-center gap-1 px-4 py-2 mb-6 button-color text-white rounded-full text-sm font-medium hover:bg-orange-700 transition-colors mx-auto"
@@ -79,7 +77,6 @@ export default function GoalsContent({ initialGoals }: GoalsContentProps) {
               <CirclePlus className="w-4 h-4" />
               <span className="hidden sm:inline">Add Goal</span>
             </button>
-            </DemoDisabled>
             <p className="text-gray-500 text-sm max-w-[34rem] mx-auto sm:text-base mb-6">
               Link videos from your library to goals and track your progress automatically.
             </p>

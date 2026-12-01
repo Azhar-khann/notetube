@@ -1,6 +1,7 @@
 'use client'
 import { AlertTriangle, Info, CheckCircle, AlertCircle } from 'lucide-react';
 import { ReactNode } from 'react';
+import DemoDisabled from './DemoDisabled';
 
 type AlertVariant = 'danger' | 'warning' | 'info' | 'success';
 
@@ -104,7 +105,9 @@ export default function AlertDialog({
               {cancelText}
             </button>
           )}
+          {/* Every confirmation in the app confirms a delete, so the read-only demo shows it but keeps it inert. */}
           {onConfirm && (
+            <DemoDisabled>
             <button
               onClick={handleConfirm}
               className={`px-4 py-2 ${config.confirmBgColor} text-white rounded-full text-sm font-medium transition-colors flex items-center gap-2`}
@@ -112,6 +115,7 @@ export default function AlertDialog({
               <Icon className="w-4 h-4" />
               {confirmText}
             </button>
+            </DemoDisabled>
           )}
         </div>
       </div>

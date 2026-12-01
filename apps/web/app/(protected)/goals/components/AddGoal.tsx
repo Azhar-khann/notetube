@@ -9,6 +9,7 @@ import VideoSelector from './VideoSelector';
 import { GoalFormData, GOAL_COLORS } from '../types';
 import { fetchCategoriesWithVideos, addGoal } from '../apiCalls';
 import { useToast } from '@/app/external/hooks/use-toast';
+import DemoDisabled from '@/app/components/DemoDisabled';
 
 interface AddGoalProps {
   onClose: () => void;
@@ -215,6 +216,7 @@ export default function AddGoal({ onClose }: AddGoalProps) {
 
             {/* Footer */}
             <div className="sticky mt-2 bottom-0 bg-[#f9f5ed] p-4  border-stone-200 flex items-center justify-center rounded-b-2xl">
+            <DemoDisabled>
             <button
               onClick={handleSubmit}
               disabled={!isValid || addGoalMutation.isPending}
@@ -223,6 +225,7 @@ export default function AddGoal({ onClose }: AddGoalProps) {
               <CirclePlus className="w-4 h-4" />
               {addGoalMutation.isPending ? 'Adding...' : 'Add Goal'}
             </button>
+            </DemoDisabled>
             </div>
         </div>
       </div>
