@@ -106,7 +106,12 @@ export default function SearchModal() {
                                         {filteredResults.map((collection) => (
                                             <Link
                                                 key={collection.id}
-                                                href={`/dashboard/Collection/${collection.id}`}
+                                                href={
+                                                    // Same target as CollectionCard: the last watched video, or the collection page
+                                                    collection.lastWatchedVideo
+                                                        ? `/collection/${collection.id}/video/${collection.lastWatchedVideo.id}`
+                                                        : `/collection/${collection.id}`
+                                                }
                                                 onClick={handleClose}
                                                 className="block p-4 rounded-2xl border border-transparent hover:bg-[#fcfaf573] hover:border-yellow-500/75 transition-all cursor-pointer group"
                                             >
