@@ -1,6 +1,6 @@
 'use client'
 import { Collection, Video } from '../types';
-import { IconBook, IconLibrary } from '@tabler/icons-react';
+import { IconLibrary } from '@tabler/icons-react';
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -83,40 +83,6 @@ export default function Sidebar({
                 collectionId={collectionId}
                 expanded={expanded}
               />
-            </div>
-
-            {/* Study Guide - Disabled */}
-            <div className="p-4 border-b border-gray-100">
-              <div className={`relative w-full transition-all duration-200 ${
-                  expanded 
-                    ? 'rounded-full p-3 bg-gray-50 border border-gray-200 opacity-60 cursor-not-allowed' 
-                    : 'flex justify-center'
-                }`}>
-                {expanded ? (
-                  <>
-                    <div className={`flex items-center gap-3 transition-opacity duration-300 ${expanded ? 'opacity-100' : 'opacity-0'}`}>
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center bg-gray-200 text-gray-400 flex-shrink-0">
-                        <IconBook className="w-4 h-4" strokeWidth={2} />
-                      </div>
-                      <div className="text-left flex-1 overflow-hidden">
-                        <p className="text-sm font-medium whitespace-nowrap text-gray-500">
-                          Study Guide
-                        </p>
-                        <p className="text-xs text-gray-400 whitespace-nowrap">Course overview</p>
-                      </div>
-                    </div>
-                    <div className="absolute top-1/2 right-3 -translate-y-1/2">
-                      <span className="text-[10px] font-semibold px-2 py-0.5 bg-orange-100 text-orange-600 rounded-full whitespace-nowrap">
-                        Coming Soon
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#e7e5e473] text-gray-600">
-                    <IconBook className="w-4 h-4" strokeWidth={2} />
-                  </div>
-                )}
-              </div>
             </div>
 
             {/* Videos List */}
@@ -245,28 +211,6 @@ export default function Sidebar({
               collectionId={collectionId}
               expanded={true}
             />
-          </div>
-
-          {/* Study Guide - Disabled */}
-          <div className="p-4 border-b border-gray-100">
-            <div className="relative w-full rounded-full p-3 bg-gray-50 border border-gray-200 opacity-60 cursor-not-allowed">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-gray-200 text-gray-400 flex-shrink-0">
-                  <IconBook className="w-4 h-4" strokeWidth={2} />
-                </div>
-                <div className="text-left flex-1 overflow-hidden">
-                  <p className="text-sm font-medium whitespace-nowrap text-gray-500">
-                    Study Guide
-                  </p>
-                  <p className="text-xs text-gray-400 whitespace-nowrap">Course overview</p>
-                </div>
-              </div>
-              <div className="absolute top-1/2 right-3 -translate-y-1/2">
-                <span className="text-[10px] font-semibold px-2 py-0.5 bg-orange-100 text-orange-600 rounded-full whitespace-nowrap">
-                  Coming Soon
-                </span>
-              </div>
-            </div>
           </div>
 
           {/* Videos List */}

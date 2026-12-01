@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Target, User as UserIcon, Home, BookOpen, Book, Menu, X, Map } from 'lucide-react';
+import { Bell, Target, User as UserIcon, Home, Book, Menu, X, Map } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchUser } from '@/app/(protected)/library/apiCalls';
 import { User } from '@/app/types';
@@ -83,12 +83,6 @@ export function Sidebar_customized() {
       href: '/profile',
       label: 'Profile',
       icon: UserIcon,
-    },
-    {
-      href: '/guide',
-      label: 'Guide',
-      icon: BookOpen,
-      disabled: true,
     },
   ];
 
@@ -188,23 +182,9 @@ export function Sidebar_customized() {
           
           {profileItems.map((item) => {
             const isActive = pathname === item.href;
-            const isDisabled = item.disabled;
 
             return (
               <li key={item.href}>
-                {isDisabled ? (
-                  <div
-                    className="flex items-center justify-between px-4 md:px-5 py-2 md:py-2.5 rounded-full text-sm md:text-base cursor-not-allowed opacity-50"
-                  >
-                    <div className="flex items-center">
-                      <item.icon size={17} fill="white" strokeWidth={2.5} className="mr-2 md:mr-3 text-gray-400" />
-                      <span className="text-gray-400">{item.label}</span>
-                    </div>
-                    <span className="text-xs px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full font-semibold">
-                      Soon
-                    </span>
-                  </div>
-                ) : (
                   <Link
                     href={item.href}
                     onClick={() => setIsMobileMenuOpen(false)}
@@ -217,7 +197,6 @@ export function Sidebar_customized() {
                     <item.icon size={17} fill={isActive ? '#000' : 'white'} strokeWidth={isActive ? 0 : 2.5} className="mr-2 md:mr-3" />
                     <span>{item.label}</span>
                   </Link>
-                )}
               </li>
             );
           })}
