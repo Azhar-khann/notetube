@@ -17,4 +17,5 @@ export const DEMO_TOOLTIPS = {
   ai: 'AI features are off in the read-only demo',
   chat: 'Chat is off in the read-only demo',
   subtopicDetails: 'AI explanations are off in the demo',
+  notesNotSaved: 'Not saved in the demo',
 } as const;

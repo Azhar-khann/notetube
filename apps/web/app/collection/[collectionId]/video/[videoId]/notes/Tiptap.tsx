@@ -14,7 +14,6 @@ import { useAutoSave } from './hooks/useAutoSave';
 import './style.css';
 
 import 'katex/dist/katex.min.css';
-import { DEMO_MODE, DEMO_TOOLTIPS } from '@/lib/demo';
 
 interface TiptapProps {
   videoId: string;
@@ -84,7 +83,6 @@ const Tiptap = ({ videoId, initialContent }: TiptapProps) => {
       },
     },
     content: initialContent || null,
-    editable: !DEMO_MODE, // the read-only demo shows the notes but doesn't edit them
     immediatelyRender: false,
   });
 
@@ -97,10 +95,8 @@ const Tiptap = ({ videoId, initialContent }: TiptapProps) => {
   return (
     <div className="flex flex-col space-y-4">
       <div className="sticky top-0 z-50 bg-[#fcfbf7] w-full sm:w-[95%] lg:w-[55%] mx-auto overflow-x-auto md:overflow-x-visible">
-        <div className="flex flex-col gap-3 min-w-max md:min-w-0" title={DEMO_MODE ? DEMO_TOOLTIPS.readOnly : undefined}>
-          <fieldset disabled={DEMO_MODE} className="contents">
-            <Tools editor={editor} />
-          </fieldset>
+        <div className="flex flex-col gap-3 min-w-max md:min-w-0">
+          <Tools editor={editor} />
         </div>
       </div>
       <div className="flex-1 w-full mx-auto">

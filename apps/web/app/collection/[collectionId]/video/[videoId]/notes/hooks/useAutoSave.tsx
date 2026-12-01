@@ -71,9 +71,9 @@ export function useAutoSave({
     performSave();
   }, [performSave]);
 
-  // Debounced auto-save on content change
+  // Debounced auto-save on content change (none in the read-only demo, whose edits are never saved)
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || DEMO_MODE) return;
 
     const handleUpdate = () => {
       hasUnsavedChangesRef.current = true;
@@ -101,6 +101,7 @@ export function useAutoSave({
 
   // Save on page unload if there are unsaved changes
   useEffect(() => {
+    if (DEMO_MODE) return;
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (hasUnsavedChangesRef.current && !isSavingRef.current) {
         e.preventDefault();
