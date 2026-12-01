@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import express from 'express';
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
 import { db } from '../db';
 import { categories, collections, goalVideos, goals, videos } from '../db/schema';
 import { getUserStats } from '../routes/user/db';
-import { getLocalUser } from '../middleware/auth';
+import { attachLocalUser, getLocalUser } from '../middleware/auth';
+import userRouter from '../routes/user/route';
 
 vi.mock('../db', async () => {
   const { createTestDb } = await import('./helpers/testDb');
@@ -46,6 +50,49 @@ describe('getUserStats', () => {
 
     // 60 minutes, not 60 x 2 collections x 3 goals; one goal has every video completed (an empty one doesn't count).
     expect(stats).toMatchObject({ totalCollections: 2, totalVideos: 2, completedVideos: 1, totalGoals: 3, completedGoals: 1, totalWatchTime: 60 });
+  });
+});
+
+/** A collection with one video (completed `daysAgo` days ago, if given), for the tests below. */
+async function videoIn(userId: string, collectionId: string, completedDaysAgo?: number) {
+  const completedAt = completedDaysAgo === undefined ? null : new Date(Date.now() - completedDaysAgo * 86_400_000);
+  const [video] = await db
+    .insert(videos)
+    .values({
+      userId, collectionId, youtubeVideoId: 'v', title: 'Video', duration: 600, watchProgress: completedAt ? 600 : 0,
+      completed: completedAt !== null, completedAt,
+    })
+    .returning();
+  return video;
+}
+
+async function collectionFor(userId: string) {
+  const [category] = await db.insert(categories).values({ userId, name: 'Math', color: '#10B981' }).returning();
+  const [collection] = await db.insert(collections).values({ userId, categoryId: category.id, title: 'Linear Algebra' }).returning();
+  return collection;
+}
+
+describe('GET /user/weekly-activity', () => {
+  it('returns the last 7 days, oldest first and today last, so a Monday still has a week behind it', async () => {
+    const user = await getLocalUser();
+    const collection = await collectionFor(user.id);
+    for (const daysAgo of [0, 0, 3, 8]) await videoIn(user.id, collection.id, daysAgo); // 8 days ago is outside the window
+
+    const app = express();
+    app.use(attachLocalUser as any);
+    app.use('/user', userRouter);
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/user/weekly-activity`);
+    const week = (await res.json()) as { day: string; date: string; videosCompleted: number }[];
+    server.close();
+
+    const today = new Date();
+    expect(week.map((d) => d.date)).toEqual(
+      [6, 5, 4, 3, 2, 1, 0].map((n) => new Date(today.getTime() - n * 86_400_000).toISOString().slice(0, 10))
+    );
+    expect(week.at(-1)!.day).toBe(today.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }));
+    expect(week.map((d) => d.videosCompleted)).toEqual([0, 0, 0, 1, 0, 0, 2]);
   });
 });
 

@@ -6,7 +6,8 @@ export interface Stats {
 
 // Weekly learning activity
 export interface WeeklyVideoData {
-  day: string;
+  day: string; // short weekday name, e.g. "Mon"
+  date: string; // YYYY-MM-DD
   videosCompleted: number;
 }
 
@@ -63,8 +64,8 @@ export interface UserStatsQueryResult {
 }
 
 export interface WeeklyActivityQueryResult {
-  dayOfWeek: number; // 0 = Sunday, 1 = Monday, etc.
-  videosCompleted: number;
+  today: string; // YYYY-MM-DD, the database's CURRENT_DATE
+  days: Array<{ date: string; videosCompleted: number }>; // only days with completions
 }
 
 export interface KnowledgeStructureQueryResult {

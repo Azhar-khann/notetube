@@ -239,7 +239,7 @@ export function DashboardPreview() {
             {/* Weekly Chart Card */}
             <div className="rounded-xl sm:rounded-2xl border border-stone-200 p-3 sm:p-4 md:p-5">
               <h3 className="font-semibold text-stone-900 text-sm sm:text-base mb-3 sm:mb-4">
-                Videos Completed this week
+                Videos Completed in the last 7 days
               </h3>
               <div className="h-32 sm:h-40 md:h-44">
                 <ResponsiveContainer width="100%" height="100%">

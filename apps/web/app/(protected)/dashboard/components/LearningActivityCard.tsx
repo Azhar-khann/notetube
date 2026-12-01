@@ -69,37 +69,16 @@ export default function LearningActivityCard() {
     return <CardLoading variant="shimmer" animated={true} lines={6} className="h-[24rem] md:h-[27rem]" />;
   }
 
-  // Get current day of the week
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'short' });
-
-  // All days of the week
-  const allDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-  // Find today's index
-  const todayIndex = allDays.indexOf(today);
-
-  // Create complete week data
-  const completeWeekData = allDays.map((day, index) => {
-    const existingData = weeklyData.find(d => d.day === day);
-    const isToday = day === today;
-    const isFuture = index > todayIndex;
-
-    if (existingData) {
-      return { ...existingData, isToday, isFuture };
-    }
-
-    // For future days, set to zero
-    return {
-      day,
-      videosCompleted: isFuture ? 0 : 0,
-      isToday,
-      isFuture
-    };
-  });
+  // The API returns the last 7 days, oldest first, so today is the last point.
+  const completeWeekData = weeklyData.map((day, index) => ({
+    ...day,
+    isToday: index === weeklyData.length - 1,
+    isFuture: false,
+  }));
 
   return (
     <div className="background p-6 border ">
-      <h3 className="text-lg font-semibold text-gray-800 mb-6">Videos Completed this week</h3>
+      <h3 className="text-lg font-semibold text-gray-800 mb-6">Videos Completed in the last 7 days</h3>
       
       <div className="h-80 w-full">
         <ResponsiveContainer width="100%" height="100%">

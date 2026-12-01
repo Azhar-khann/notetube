@@ -68,24 +68,23 @@ router.get('/collections/current', tryCatchWrapper(async (req: AuthRequest, res)
 
 /**
  * GET /api/user/weekly-activity
- * Returns weekly learning activity (videos completed per day)
+ * Returns videos completed per day for the last 7 days, oldest first and today last,
+ * so the chart always has a week behind it (a calendar week is empty on a Monday).
  */
 router.get('/weekly-activity', tryCatchWrapper(async (req: AuthRequest, res) => {
-  const activity = await getWeeklyActivity(req.user!.id);
+  const { today, days } = await getWeeklyActivity(req.user!.id);
+  const counts = new Map(days.map(d => [d.date, d.videosCompleted]));
 
-  // Map day of week (0-6) to day names
-  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-  // Create a map of existing data
-  const activityMap = new Map(
-    activity.map(item => [item.dayOfWeek, item.videosCompleted])
-  );
-
-  // Create the response with all days of the week (starting from Monday)
-  const weeklyData: WeeklyVideoData[] = [1, 2, 3, 4, 5, 6, 0].map(dayIndex => ({
-    day: dayNames[dayIndex],
-    videosCompleted: activityMap.get(dayIndex) || 0
-  }));
+  const weeklyData: WeeklyVideoData[] = [6, 5, 4, 3, 2, 1, 0].map(daysAgo => {
+    const day = new Date(`${today}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - daysAgo);
+    const date = day.toISOString().slice(0, 10);
+    return {
+      day: day.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+      date,
+      videosCompleted: counts.get(date) ?? 0,
+    };
+  });
 
   return res.json(weeklyData);
 }));

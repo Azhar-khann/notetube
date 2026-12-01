@@ -11,7 +11,8 @@ export interface StatsCardType {
 }
 
 export interface WeeklyVideoData {
-  day: string;
+  day: string; // short weekday name, e.g. "Mon"
+  date: string; // YYYY-MM-DD; the API sends the last 7 days, today last
   videosCompleted: number;
 }
 

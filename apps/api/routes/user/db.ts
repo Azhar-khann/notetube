@@ -129,12 +129,18 @@ export async function getCurrentCollection(userId: string): Promise<Collection |
 }
 
 /**
- * Get weekly learning activity (videos completed per day for the current week)
+ * Get learning activity for the last 7 days, today included: videos completed per day.
+ * Days are the database's dates, so "today" here matches CURRENT_DATE.
  */
-export async function getWeeklyActivity(userId: string): Promise<WeeklyActivityQueryResult[]> {
-  const rows = await db
+export async function getWeeklyActivity(userId: string): Promise<WeeklyActivityQueryResult> {
+  const [{ today }] = await db
+    .select({ today: sql<string>`CURRENT_DATE::text` })
+    .from(users)
+    .where(eq(users.id, userId));
+
+  const days = await db
     .select({
-      dayOfWeek: sql<number>`EXTRACT(DOW FROM ${videos.completedAt})::integer`,
+      date: sql<string>`DATE(${videos.completedAt})::text`,
       videosCompleted: sql<number>`COUNT(${videos.id})::integer`,
     })
     .from(videos)
@@ -142,14 +148,13 @@ export async function getWeeklyActivity(userId: string): Promise<WeeklyActivityQ
       and(
         eq(videos.userId, userId),
         eq(videos.completed, true),
-        sql`${videos.completedAt} >= date_trunc('week', CURRENT_DATE)`,
-        sql`${videos.completedAt} < date_trunc('week', CURRENT_DATE) + interval '1 week'`
+        sql`${videos.completedAt} >= CURRENT_DATE - interval '6 days'`,
+        sql`${videos.completedAt} < CURRENT_DATE + interval '1 day'`
       )
     )
-    .groupBy(sql`EXTRACT(DOW FROM ${videos.completedAt})`)
-    .orderBy(sql`EXTRACT(DOW FROM ${videos.completedAt})`);
+    .groupBy(sql`DATE(${videos.completedAt})`);
 
-  return rows;
+  return { today, days };
 }
 
 /**
