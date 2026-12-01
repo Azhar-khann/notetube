@@ -4,7 +4,8 @@ import { db } from '../db';
 import { categories, collections, goals, messages, notifications, quiz, roadmapResources, roadmaps, userRecommendations, users, videos } from '../db/schema';
 import { DEMO_CATEGORIES, DEMO_GOALS, DEMO_PROGRESS, DEMO_ROADMAP_ADDITIONS, DEMO_USER_ID } from '../demo/content';
 import {
-  buildDemoRecommendations, buildDemoRoadmap, buildDemoVideoRows, buildNote, checkDemoRoadmap, checkDemoVideo, currentClockFormat, takeQuiz,
+  buildDemoRecommendations, buildDemoRoadmap, buildDemoVideoRows, buildNote, checkDemoReadings, checkDemoRoadmap, checkDemoVideo, currentClockFormat,
+  takeQuiz,
 } from '../demo/build';
 import { SeedRefused, inspectDatabase, seedDemoDatabase } from '../demo/database';
 import { allSources, clearDatabase, fakeRecommendations, fakeRoadmap, fakeSource, generated } from './helpers/demoFixtures';
@@ -31,17 +32,47 @@ describe('demo rows', () => {
     expect(rows.quiz.topics.flatMap((t) => t.questions.map((q) => q.id))).toEqual([1, 2, 3, 4]);
   });
 
+  it('has readings for every topic, numbered 1..N across topics as the app does', () => {
+    const rows = buildDemoVideoRows(fakeSource('5C_HPTJg5ek'));
+
+    expect(rows.readings.topics.map((t) => [t.topic, t.description, t.readings.map((r) => [r.id, r.url])])).toEqual([
+      ['Topic 0', 'Further reading', [[1, 'https://example.com/fine'], [2, 'https://example.com/bot-check']]],
+      ['Topic 1', 'More reading', [[3, 'https://example.com/more']]],
+    ]);
+  });
+
   it('drops readings with a confirmed broken link and keeps ones a bot check refused', () => {
     const rows = buildDemoVideoRows(fakeSource('5C_HPTJg5ek'));
 
-    expect(rows.readings.topics[0].readings.map((r) => [r.id, r.url])).toEqual([
-      [1, 'https://example.com/fine'],
-      [2, 'https://example.com/bot-check'],
+    expect(rows.droppedReadings).toEqual([
+      { url: 'https://example.com/gone', reason: 'HTTP 404' },
+      { url: 'https://example.com/moved-away', reason: 'HTTP 404' },
     ]);
-    expect(rows.droppedReadings).toEqual([{ url: 'https://example.com/gone', reason: 'HTTP 404' }]);
 
     const dns = buildDemoVideoRows(fakeSource('5C_HPTJg5ek', [{ status: 200, ok: true }, { error: 'getaddrinfo ENOTFOUND example.com' }, { error: 'fetch failed' }]));
-    expect(dns.droppedReadings.map((d) => d.url)).toEqual(['https://example.com/gone']);
+    expect(dns.droppedReadings.map((d) => d.url)).toEqual(['https://example.com/gone', 'https://example.com/moved-away']);
+  });
+
+  it('leaves out a topic whose every reading has a broken link', () => {
+    const source = fakeSource('5C_HPTJg5ek');
+    source.moreReadings.readingUrls[0] = { ...source.moreReadings.readingUrls[0], ok: false, status: 410 };
+
+    expect(buildDemoVideoRows(source).readings.topics.map((t) => t.topic)).toEqual(['Topic 0']);
+  });
+
+  it('reports topics without readings and readings without a link check', () => {
+    const source = fakeSource('5C_HPTJg5ek');
+    expect(checkDemoReadings(source.result, source.moreReadings)).toEqual([]);
+    expect(checkDemoReadings(source.result, undefined)).toEqual(['no readings for topics 2-2 (run pnpm --filter @notetube/api demo:readings --run)']);
+
+    source.moreReadings.readingUrls.pop();
+    expect(checkDemoReadings(source.result, source.moreReadings)).toEqual(['reading https://example.com/moved-away has no link check']);
+
+    source.moreReadings.topics[0].step = { ...source.moreReadings.topics[0].step, ok: false, value: undefined, error: 'timeout' };
+    expect(checkDemoReadings(source.result, source.moreReadings)).toEqual(["topic 1's readings failed: timeout"]);
+    expect(checkDemoReadings(source.result, { ...source.moreReadings, topics: [] })).toEqual([
+      'topic 1 has no readings (run pnpm --filter @notetube/api demo:readings --run)',
+    ]);
   });
 
   it("re-formats cached subtopic timestamps in the app's h:mm:ss format", () => {
@@ -123,14 +154,14 @@ describe('seeding the demo database', () => {
     const summary = await seedDemoDatabase(allSources(), generated(), { reset: false });
 
     expect(summary).toMatchObject({
-      categories: 5, collections: 10, videos: 15, quizQuestions: 60, readingsKept: 30, messages: 90,
+      categories: 5, collections: 10, videos: 15, quizQuestions: 60, readingsKept: 45, messages: 90,
       goals: { total: 5, achieved: 1 },
       roadmap: { topics: 3, resources: 5, resourcesDone: 4, topicsDone: 2 },
       recommendations: { kept: 1 },
       progress: { completed: 7, partlyWatched: 8 },
       notes: 3, timestampNotes: 9,
     });
-    expect(summary.readingsDropped).toHaveLength(15);
+    expect(summary.readingsDropped).toHaveLength(30);
     expect(summary.roadmap.linksDropped).toHaveLength(1);
     expect((await db.select().from(categories)).map((c) => c.name).sort()).toEqual(DEMO_CATEGORIES.map((c) => c.name).sort());
     expect(await db.select({ id: users.id }).from(users)).toEqual([{ id: DEMO_USER_ID }]);

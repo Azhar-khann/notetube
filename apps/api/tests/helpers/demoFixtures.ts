@@ -13,7 +13,7 @@ import type { StepRecord } from '../../evals/context';
 import type { UrlCheck } from '../../evals/checks';
 import { DEMO_MODEL, DEMO_ROADMAP_GOAL, DEMO_VIDEO_IDS } from '../../demo/content';
 import type { DemoVideoSource } from '../../demo/build';
-import type { CachedRecommendations, CachedRoadmap } from '../../demo/generated';
+import type { CachedRecommendations, CachedRoadmap, CachedTopicReadings } from '../../demo/generated';
 
 export const TRANSCRIPT = "[0:00] the creator's own words";
 
@@ -24,7 +24,10 @@ function step<T>(value: T, item?: string): StepRecord<T> {
   };
 }
 
-/** A small cached output in the eval harness's format: 2 topics, 3 readings, 3 chat turns. */
+/**
+ * A small cached output in the eval harness's format: 2 topics, 3 chat turns, and readings for
+ * both topics: 3 for the first (from the eval) and 2 for the second (from demo/readings.ts).
+ */
 export function fakeSource(youtubeId: string, urlChecks?: Partial<UrlCheck>[]): DemoVideoSource {
   const topics = [0, 1].map((t) => ({
     id: randomUUID(),
@@ -63,7 +66,20 @@ export function fakeSource(youtubeId: string, urlChecks?: Partial<UrlCheck>[]): 
     },
     checks: { readingUrls: urls.map((url, i) => ({ url, checkedAt: '2026-11-30T00:00:00Z', ok: false, ...checks[i] })) },
   };
-  return { youtubeId, title: `Title of ${youtubeId}`, duration: 120, result };
+  const moreUrls = ['https://example.com/more', 'https://example.com/moved-away'];
+  const moreReadings: CachedTopicReadings = {
+    youtubeId, model: 'gpt-6.1-terra', effort: 'low',
+    topics: [{
+      index: 1,
+      topic: 'Topic 1',
+      step: step({ description: 'More reading', readings: moreUrls.map((url) => ({ title: url, url, source: 'Example', excerpt: 'Excerpt' })) }, '1'),
+    }],
+    readingUrls: [
+      { url: moreUrls[0], checkedAt: '2026-12-01T00:00:00Z', ok: true, status: 200 },
+      { url: moreUrls[1], checkedAt: '2026-12-01T00:00:00Z', ok: false, status: 404 },
+    ],
+  };
+  return { youtubeId, title: `Title of ${youtubeId}`, duration: 120, result, moreReadings };
 }
 
 export const allSources = () => new Map(DEMO_VIDEO_IDS.map((id) => [id, fakeSource(id)]));

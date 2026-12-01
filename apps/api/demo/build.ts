@@ -20,7 +20,8 @@ import {
   DEMO_MODEL, DEMO_ROADMAP_ADDITIONS, DEMO_ROADMAP_GOAL, DEMO_VIDEO_IDS, KNOWN_BROKEN_LINKS, MISLABELLED_ROADMAP_LINKS, type NoteBlock,
 } from './content';
 import {
-  recommendationsCacheFile, roadmapCacheFile, type CachedRecommendations, type CachedRoadmap, type LinkCheck,
+  recommendationsCacheFile, roadmapCacheFile, topicReadingsCacheFile, type CachedRecommendations, type CachedRoadmap,
+  type CachedTopicReadings, type LinkCheck,
 } from './generated';
 
 export interface DemoVideoSource {
@@ -28,6 +29,8 @@ export interface DemoVideoSource {
   title: string; // the video's YouTube title, as the app stores it
   duration: number; // seconds
   result: PipelineResult;
+  /** Readings for the topics after the first (demo/readings.ts); the eval made the first topic's. */
+  moreReadings: CachedTopicReadings;
 }
 
 /** One video's rows, without the ids that link them (database.ts fills those in). */
@@ -86,6 +89,24 @@ export function checkDemoVideo(youtubeId: string, result: PipelineResult | undef
   return problems;
 }
 
+/** Problems with the readings for a video's topics after the first; empty when every topic has them. */
+export function checkDemoReadings(result: PipelineResult, cached: CachedTopicReadings | undefined): string[] {
+  const topics = result.steps.breakdown?.value?.topics ?? [];
+  if (topics.length <= 1) return [];
+  if (!cached) return [`no readings for topics 2-${topics.length} (run pnpm --filter @notetube/api demo:readings --run)`];
+  const problems: string[] = [];
+  const checked = new Set(cached.readingUrls.map((check) => check.url));
+  for (let index = 1; index < topics.length; index++) {
+    const topic = cached.topics.find((t) => t.index === index);
+    if (!topic) problems.push(`topic ${index} has no readings (run pnpm --filter @notetube/api demo:readings --run)`);
+    else if (!topic.step.ok || !topic.step.value) problems.push(`topic ${index}'s readings failed${topic.step.error ? `: ${topic.step.error}` : ''}`);
+    for (const reading of topic?.step.value?.readings ?? []) {
+      if (!checked.has(reading.url)) problems.push(`reading ${reading.url} has no link check`);
+    }
+  }
+  return problems;
+}
+
 /**
  * Load all the demo videos from the eval cache. Throws one error listing every
  * problem with every video, so nothing is written unless all of them are complete.
@@ -96,11 +117,13 @@ export function loadDemoVideos(): Map<string, DemoVideoSource> {
   for (const youtubeId of DEMO_VIDEO_IDS) {
     const result = readJson<PipelineResult>(cachePath('outputs', youtubeId, `${DEMO_MODEL}.json`));
     const details = readJson<{ details: VideoDetails }>(cachePath('transcripts', `${youtubeId}.json`))?.details;
+    const moreReadings = readJson<CachedTopicReadings>(topicReadingsCacheFile(youtubeId));
     const videoProblems = checkDemoVideo(youtubeId, result, details);
+    if (videoProblems.length === 0) videoProblems.push(...checkDemoReadings(result!, moreReadings));
     if (videoProblems.length > 0) {
       problems.push(...videoProblems.map((p) => `${youtubeId}: ${p}`));
     } else {
-      sources.set(youtubeId, { youtubeId, title: details!.title, duration: details!.duration, result: result! });
+      sources.set(youtubeId, { youtubeId, title: details!.title, duration: details!.duration, result: result!, moreReadings: moreReadings! });
     }
   }
   if (problems.length > 0) {
@@ -156,18 +179,28 @@ export function buildDemoVideoRows(source: DemoVideoSource): DemoVideoRows {
     questions: value!.questions.map((q) => ({ ...q, id: questionId++, userAnswer: null })),
   }));
 
-  // As generateReadings does, for the one topic the eval generated readings for (the first).
-  const checks = new Map((source.result.checks.readingUrls ?? []).map((check) => [check.url, check]));
+  // As generateReadings does: every topic's readings, ids running 1..N across topics. The eval made
+  // the first topic's, demo/readings.ts the rest. Confirmed-broken links are left out, and so is a
+  // topic left with none.
+  const checks = new Map(
+    [...(source.result.checks.readingUrls ?? []), ...source.moreReadings.readingUrls].map((check) => [check.url, check])
+  );
+  const topicReadings = [
+    { index: 0, value: steps.readings!.value! },
+    ...source.moreReadings.topics.map((t) => ({ index: t.index, value: t.step.value! })),
+  ].sort((a, b) => a.index - b.index);
   const droppedReadings: DemoVideoRows['droppedReadings'] = [];
-  const llmReadings = steps.readings!.value!;
   let readingId = 1;
-  const readings = llmReadings.readings.flatMap((reading) => {
-    const reason = brokenLinkReason(checks.get(reading.url));
-    if (reason) {
-      droppedReadings.push({ url: reading.url, reason });
-      return [];
-    }
-    return [{ ...reading, id: readingId++, completed: false }];
+  const readingTopics = topicReadings.flatMap(({ index, value }) => {
+    const readings = value.readings.flatMap((reading) => {
+      const reason = brokenLinkReason(checks.get(reading.url));
+      if (reason) {
+        droppedReadings.push({ url: reading.url, reason });
+        return [];
+      }
+      return [{ ...reading, id: readingId++, completed: false }];
+    });
+    return readings.length > 0 ? [{ topic: sourceBreakdown.topics[index].topic, description: value.description, readings }] : [];
   });
 
   return {
@@ -192,9 +225,7 @@ export function buildDemoVideoRows(source: DemoVideoSource): DemoVideoRows {
       conceptMap: steps.mindMap!.value!,
     },
     quiz: { title, topics: quizTopics },
-    readings: {
-      topics: [{ topic: breakdown.topics[0].topic, description: llmReadings.description, readings }],
-    },
+    readings: { topics: readingTopics },
     messages: steps.chat!.flatMap((turn) => [
       { message: turn.question, isUserMessage: true },
       { message: turn.answer.value!, isUserMessage: false },

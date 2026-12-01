@@ -15,6 +15,7 @@
     "eval": "tsx evals/run.ts",
     "demo:seed": "tsx demo/seed.ts",
     "demo:generate": "tsx demo/generate.ts",
+    "demo:readings": "tsx demo/readings.ts",
     "demo:dates": "tsx demo/dates.ts",
     "demo:check": "tsx demo/check.ts"
   },
