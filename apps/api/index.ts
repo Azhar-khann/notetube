@@ -27,6 +27,7 @@ import goalsRouter from './routes/goals/routes';
 import generationTasksRouter from './routes/generation-tasks/routes';
 import { cleanupOrphanedTasks } from './routes/generation-tasks/db';
 import { requireProcessedVideo } from './shared/middleware/requireProcessedVideo';
+import { refreshDemoDatesRoute } from './routes/demo/route';
 
 const app = express();
 
@@ -35,6 +36,10 @@ app.use(cors({
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true
 }));
+
+// Read-only demo: the nightly date refresh (Vercel Cron) is the one write it allows. It checks
+// for demo mode and the cron secret itself, so it comes before the guard (routes/demo/route.ts).
+app.get('/demo/refresh-dates', refreshDemoDatesRoute);
 
 // Read-only demo (DEMO_MODE=true): refuse every write and model call with a 403.
 app.use(demoModeGuard);

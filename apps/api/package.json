@@ -15,7 +15,8 @@
     "smoke": "tsx scripts/smoke.ts",
     "eval": "tsx evals/run.ts",
     "demo:seed": "tsx demo/seed.ts",
-    "demo:generate": "tsx demo/generate.ts"
+    "demo:generate": "tsx demo/generate.ts",
+    "demo:dates": "tsx demo/dates.ts"
   },
   "license": "MIT",
   "description": "Notetube API: Express + Drizzle + LangChain",
