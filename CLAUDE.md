@@ -28,7 +28,7 @@ apps/api   Express + Drizzle (Postgres) + LangChain/OpenAI backend   (@notetube/
   evals/              eval harness (`pnpm eval`): videos.json, judge/ prompts, RESULTS.md; .cache/ is gitignored
   demo/               demo seed (`pnpm demo:seed`): content.ts (layout and hand-written data), build.ts (cache -> rows),
                       database.ts, generate.ts (`demo:generate`: the cached roadmap and recommendations),
-                      dates.ts (`demo:dates`), check.ts (`demo:check`)
+                      readings.ts (`demo:readings`), dates.ts (`demo:dates`), check.ts (`demo:check`)
   vercel.json         Vercel config for the deployed demo: only the nightly cron
 apps/web   Next.js 14 (App Router) frontend, TanStack Query  (@notetube/web)
 docker-compose.yml    local Postgres 16 (notetube/notetube@localhost:5432/notetube)
@@ -54,6 +54,7 @@ pnpm eval --dry-run               # estimated cost of an eval run; spends nothin
 pnpm eval [--videos 1,4] [--budget 5]   # REAL OpenAI calls (cached); writes apps/api/evals/RESULTS.md
 pnpm demo:seed [--reset]          # fill an EMPTY database with the read-only demo, from the eval cache; no API calls
 pnpm --filter @notetube/api demo:generate [--run]  # cost estimate; --run makes the demo roadmap and recommendations (REAL calls, cached)
+pnpm --filter @notetube/api demo:readings [--run] [--cap 6]  # cost estimate; --run makes readings for every topic (REAL calls, cached, hard cap)
 pnpm --filter @notetube/api demo:dates [--age N]  # move the demo's dates forward to today (--age: back N days, for testing)
 pnpm demo:check <api-url> <site-url> [--refresh]  # check a running demo end to end; --refresh also runs the date refresh
 ```
@@ -102,8 +103,13 @@ nothing (with a tooltip) and is refused by the API.
     The roadmap and recommendations come from `evals/.cache/demo/`, which
     `demo:generate --run` makes once with the app's own generators, checking each YouTube link
     with oEmbed.
-  - What a user would type or do (goals, notes, two roadmap resources, quiz scores, progress) is
-    hand-written in `demo/content.ts`.
+  - Readings cover every topic, as in the app. The evals made them only for each video's first
+    topic; `demo:readings --run` makes the rest once with the app's generator (through the eval
+    harness, so calls are cached and counted against `--cap`) and checks every link
+    (`evals/.cache/demo/readings/`). The seed refuses to run until every topic has readings.
+  - What a user would type or do (goals, notes, timestamp notes on ten videos, two roadmap
+    resources, quiz scores, progress) is hand-written in `demo/content.ts`. Timestamp notes come
+    from the breakdowns, never the transcripts, and the seed checks each is within the part watched.
   - Notifications are made by the app's own goal checks, run once by the seed.
   - The seed needs `evals/.cache/` locally and checks everything is there before connecting. It
     prints the database it writes to, and refuses any database that isn't empty, or that holds
@@ -135,9 +141,13 @@ nothing (with a tooltip) and is refused by the API.
   - `lib/demo.ts` holds the flag and the tooltip texts.
   - `DemoBanner` sits on every page. Fixed and full-height elements subtract `--demo-banner-h`,
     which is 0 outside demo mode.
-  - `DemoDisabled` wraps controls that write or call AI. They keep their look; an `inert`
-    wrapper takes the clicks and shows a tooltip. Background writes (watch progress, notes
-    autosave) don't fire.
+  - Controls that only open or show something work: dialogs, menus, edit forms, delete
+    confirmations. `DemoDisabled` wraps only the control that saves, deletes, generates or calls
+    AI (a dialog's submit, `AlertDialog`'s confirm). It keeps its look; an `inert` wrapper takes
+    the click and shows a tooltip. Forms that submit on Enter also return early in demo mode.
+  - The notes editor can be typed in and formatted but never saves: autosave is off, and "Not
+    saved in the demo" shows where the save status would. Background writes (watch progress)
+    don't fire.
 - Locally: create an empty database and run migrations against it, then the seed:
   `DATABASE_URL=postgres://notetube:notetube@localhost:5432/notetube_demo pnpm demo:seed`.
   Then run the API with `DEMO_MODE=true OPENAI_API_KEY=` and the same `DATABASE_URL`, and the
@@ -163,7 +173,8 @@ Hobby and Neon's free tier, with no model calls: it costs nothing.
 - The demo database is `DEMO_DATABASE_URL` in `apps/api/.env`; never print or commit it. Deploys never
   touch it. Migrate it with `DATABASE_URL` set to it with `-pooler` removed from the host
   (`pnpm db:migrate`), then seed it from a machine with the eval cache (`pnpm demo:seed`).
-  The nightly refresh means it never needs re-seeding.
+  The nightly refresh keeps the dates current; re-seed (`pnpm demo:seed --reset`, which replaces
+  only the demo user's rows) only after changing the demo content.
 - After a deploy: `pnpm demo:check https://notetube-demo-api.vercel.app https://notetube-demo.vercel.app`.
   `--refresh` also runs the date refresh, with `CRON_SECRET` from `apps/api/.env` (it must match
   the project's).
