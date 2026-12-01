@@ -17,7 +17,8 @@ import type { RoadmapContent } from '../routes/roadmap/types';
 import { formatClock } from '../shared/utils/formatClock';
 import type { RecommendedContent } from '../routes/user/types';
 import {
-  DEMO_MODEL, DEMO_ROADMAP_ADDITIONS, DEMO_ROADMAP_GOAL, DEMO_VIDEO_IDS, KNOWN_BROKEN_LINKS, MISLABELLED_ROADMAP_LINKS, type NoteBlock,
+  DEMO_MODEL, DEMO_NOTES, DEMO_PROGRESS, DEMO_ROADMAP_ADDITIONS, DEMO_ROADMAP_GOAL, DEMO_TIMESTAMP_NOTES, DEMO_VIDEO_IDS, KNOWN_BROKEN_LINKS,
+  MISLABELLED_ROADMAP_LINKS, type NoteBlock,
 } from './content';
 import {
   recommendationsCacheFile, roadmapCacheFile, topicReadingsCacheFile, type CachedRecommendations, type CachedRoadmap,
@@ -130,6 +131,24 @@ export function loadDemoVideos(): Map<string, DemoVideoSource> {
     throw new Error(`The eval cache is missing demo content (run pnpm eval for ${DEMO_MODEL} first):\n  ${problems.join('\n  ')}`);
   }
   return sources;
+}
+
+/**
+ * Timestamp notes the demo user couldn't have written: past the part of the video they've
+ * watched (all of a finished video, the watched fraction of the others, none of an unwatched one).
+ */
+export function checkDemoTimestampNotes(sources: Map<string, DemoVideoSource>): string[] {
+  const problems: string[] = [];
+  for (const { videoId, timestamps } of [...DEMO_NOTES, ...DEMO_TIMESTAMP_NOTES]) {
+    const duration = sources.get(videoId)?.duration ?? 0;
+    const completed = DEMO_PROGRESS.completed.some((c) => c.videoId === videoId);
+    const fraction = completed ? 1 : DEMO_PROGRESS.partlyWatched.find((p) => p.videoId === videoId)?.fraction ?? 0;
+    const watched = Math.round(duration * fraction);
+    for (const [seconds] of timestamps) {
+      if (seconds > watched) problems.push(`${videoId}: a timestamp note at ${formatClock(seconds)} is past the ${formatClock(watched)} watched`);
+    }
+  }
+  return problems;
 }
 
 /**

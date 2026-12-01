@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { categories, collections, goals, messages, notifications, quiz, roadmapResources, roadmaps, userRecommendations, users, videos } from '../db/schema';
-import { DEMO_CATEGORIES, DEMO_GOALS, DEMO_PROGRESS, DEMO_ROADMAP_ADDITIONS, DEMO_USER_ID } from '../demo/content';
+import { DEMO_CATEGORIES, DEMO_GOALS, DEMO_NOTES, DEMO_PROGRESS, DEMO_ROADMAP_ADDITIONS, DEMO_TIMESTAMP_NOTES, DEMO_USER_ID } from '../demo/content';
 import {
-  buildDemoRecommendations, buildDemoRoadmap, buildDemoVideoRows, buildNote, checkDemoReadings, checkDemoRoadmap, checkDemoVideo, currentClockFormat,
-  takeQuiz,
+  buildDemoRecommendations, buildDemoRoadmap, buildDemoVideoRows, buildNote, checkDemoReadings, checkDemoRoadmap, checkDemoTimestampNotes, checkDemoVideo,
+  currentClockFormat, takeQuiz,
 } from '../demo/build';
 import { SeedRefused, inspectDatabase, seedDemoDatabase } from '../demo/database';
 import { allSources, clearDatabase, fakeRecommendations, fakeRoadmap, fakeSource, generated } from './helpers/demoFixtures';
@@ -138,6 +138,23 @@ describe('demo roadmap, recommendations and notes', () => {
     expect(note.contentHtml).toBe('<h2>Idea</h2><p>Steps &amp; slopes</p><ol><li><p>One</p></li><li><p>Two</p></li></ol>');
   });
 
+  it('places timestamp notes only within the part of a video the demo user has watched', () => {
+    const sources = allSources();
+    for (const source of sources.values()) source.duration = 10_000;
+    expect(checkDemoTimestampNotes(sources)).toEqual([]);
+
+    // 30% of a 10-minute video is 3:00; a note at 8:00 can't have been written yet.
+    sources.get('kCc8FmEb1nY')!.duration = 600;
+    expect(checkDemoTimestampNotes(sources)).toEqual(['kCc8FmEb1nY: a timestamp note at 8:00 is past the 3:00 watched', 'kCc8FmEb1nY: a timestamp note at 14:40 is past the 3:00 watched', 'kCc8FmEb1nY: a timestamp note at 22:20 is past the 3:00 watched']);
+  });
+
+  it('writes timestamp notes on ten videos, 2 to 4 each, and none twice', () => {
+    const videos = [...DEMO_NOTES, ...DEMO_TIMESTAMP_NOTES].map((n) => n.videoId);
+    expect(new Set(videos).size).toBe(videos.length);
+    expect(videos).toHaveLength(10);
+    expect(DEMO_TIMESTAMP_NOTES.every((n) => n.timestamps.length >= 2 && n.timestamps.length <= 4)).toBe(true);
+  });
+
   it('refuses a roadmap whose links were never checked', () => {
     const cached = fakeRoadmap();
     cached.linkChecks = cached.linkChecks.slice(1);
@@ -159,7 +176,7 @@ describe('seeding the demo database', () => {
       roadmap: { topics: 3, resources: 5, resourcesDone: 4, topicsDone: 2 },
       recommendations: { kept: 1 },
       progress: { completed: 7, partlyWatched: 8 },
-      notes: 3, timestampNotes: 9,
+      notes: 3, timestampNotes: 33,
     });
     expect(summary.readingsDropped).toHaveLength(30);
     expect(summary.roadmap.linksDropped).toHaveLength(1);

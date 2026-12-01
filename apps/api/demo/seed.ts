@@ -13,7 +13,7 @@ import 'dotenv/config';
  * Then run both apps with DEMO_MODE=true. See CLAUDE.md, "Demo mode".
  */
 import { DEMO_CATEGORIES, DEMO_MODEL, DEMO_VIDEO_IDS } from './content';
-import { loadDemoRecommendations, loadDemoRoadmap, loadDemoVideos } from './build';
+import { checkDemoTimestampNotes, loadDemoRecommendations, loadDemoRoadmap, loadDemoVideos } from './build';
 
 function databaseLabel(url: string | undefined): string {
   if (!url) throw new Error('DATABASE_URL is not set');
@@ -29,6 +29,8 @@ async function main() {
 
   // Check the cache before touching the database: every generated part must be there.
   const sources = loadDemoVideos();
+  const misplaced = checkDemoTimestampNotes(sources);
+  if (misplaced.length > 0) throw new Error(`Timestamp notes in demo/content.ts don't fit the videos:\n  ${misplaced.join('\n  ')}`);
   const generated = { roadmap: loadDemoRoadmap(), recommendations: loadDemoRecommendations() };
   console.log(`Eval cache: all ${DEMO_VIDEO_IDS.length} videos have every ${DEMO_MODEL} step; the roadmap and recommendations are there, links checked.`);
   console.log(`Writing to ${databaseLabel(process.env.DATABASE_URL)}`);

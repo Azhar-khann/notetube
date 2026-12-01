@@ -11,7 +11,9 @@ import {
 } from '../db/schema';
 import { createRoadmap } from '../routes/roadmap/db';
 import { checkAndSendDeadlineReminders, checkAndSendGoalCompletionNotifications } from '../routes/notifications/db';
-import { DEMO_CATEGORIES, DEMO_GOALS, DEMO_NOTES, DEMO_PROGRESS, DEMO_QUIZ_RESULTS, DEMO_USER, DEMO_USER_ID, DEMO_VIDEO_IDS } from './content';
+import {
+  DEMO_CATEGORIES, DEMO_GOALS, DEMO_NOTES, DEMO_PROGRESS, DEMO_QUIZ_RESULTS, DEMO_TIMESTAMP_NOTES, DEMO_USER, DEMO_USER_ID, DEMO_VIDEO_IDS,
+} from './content';
 import { buildDemoRecommendations, buildDemoRoadmap, buildDemoVideoRows, buildNote, takeQuiz, type DemoVideoSource } from './build';
 import type { CachedRecommendations, CachedRoadmap } from './generated';
 
@@ -262,6 +264,16 @@ export async function seedDemoDatabase(
     );
     summary.notes++;
     summary.timestampNotes += note.timestamps.length;
+  }
+
+  // Timestamp notes left on other videos while watching them
+  for (const { videoId, timestamps } of DEMO_TIMESTAMP_NOTES) {
+    const owner = { videoId: videoIds.get(videoId)!, userId: DEMO_USER_ID };
+    const writtenAt = lastTouched.get(videoId)!;
+    await db.insert(timestampNotes).values(
+      timestamps.map(([timestamp, text]) => ({ ...owner, timestamp, note: text, createdAt: writtenAt, updatedAt: writtenAt }))
+    );
+    summary.timestampNotes += timestamps.length;
   }
 
   // Goals, as the user typed them

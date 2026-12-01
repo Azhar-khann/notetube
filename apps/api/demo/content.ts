@@ -351,3 +351,70 @@ export const DEMO_NOTES: { videoId: string; blocks: NoteBlock[]; timestamps: Arr
     ],
   },
 ];
+
+/**
+ * Timestamp notes the demo user left on seven more videos while watching, in their own words,
+ * from the videos' breakdowns (chapter titles and summaries), never the transcripts. Each sits
+ * inside the chapter it's about, within the part of the video they've watched (the seed checks).
+ */
+export const DEMO_TIMESTAMP_NOTES: { videoId: string; timestamps: Array<[number, string]> }[] = [
+  {
+    videoId: 'Uj3_KqkI9Zo', // The Infinite Hotel Paradox
+    timestamps: [
+      [40, 'One new guest: everyone moves from room n to room n+1, which frees room 1.'],
+      [95, 'An infinite bus: guests move from n to 2n, so every odd room opens up.'],
+      [180, 'Infinitely many buses: old guests get powers of 2, the first bus powers of 3, the next powers of 5. There are always more primes.'],
+      [275, 'It only works because the rooms are countable (aleph-zero). The real numbers are a bigger, uncountable infinity.'],
+    ],
+  },
+  {
+    videoId: 'zQGOcOUBi6s', // The Immune System Explained I
+    timestamps: [
+      [120, 'After the cut: macrophages eat the bacteria and cause the swelling, then neutrophils arrive from the blood.'],
+      [190, 'Dendritic cells carry pieces of the bacteria to a lymph node to find a matching helper T cell.'],
+      [300, 'Antibodies tag the bacteria so macrophages can eat them. Memory cells stay behind for next time.'],
+    ],
+  },
+  {
+    videoId: 'arj7oStGLkU', // Inside the Mind of a Master Procrastinator
+    timestamps: [
+      [190, 'Rational Decision-Maker vs the Instant Gratification Monkey: the Monkey takes the wheel when the work is hard.'],
+      [450, 'The Panic Monster only wakes up when a deadline or public embarrassment gets close.'],
+      [620, 'The real problem is things with no deadline (health, relationships, side projects): panic never shows up.'],
+      [740, 'Life Calendar: one box per week of a 90-year life. Count how many are gone.'],
+    ],
+  },
+  {
+    videoId: 'Th8JoIan4dg', // How to Get and Evaluate Startup Ideas
+    timestamps: [
+      [60, 'Most common mistake: a solution in search of a problem. Start from the problem.'],
+      [200, 'Tar pit ideas look easy and everyone has the problem, but something keeps breaking them. Talk to people who tried.'],
+      [900, 'Schlep blindness: Stripe. Payments were painful, but nobody wanted to deal with the banks.'],
+      [1215, 'At least 70% of the top YC companies found their idea organically. Become an expert or build things first.'],
+    ],
+  },
+  {
+    videoId: 'HtSuA80QTyo', // MIT 6.006 Lecture 1 (60% watched)
+    timestamps: [
+      [935, 'Peak: an element at least as big as its neighbors (an end only needs to beat one).'],
+      [1330, 'Scanning from the left is Θ(n) in the worst case, e.g. an increasing array.'],
+      [1690, 'Divide and conquer: check the middle, go toward the bigger neighbor. If neither is bigger, the middle is a peak.'],
+    ],
+  },
+  {
+    videoId: 'PHe0bXAIuk0', // How The Economic Machine Works (50% watched)
+    timestamps: [
+      [220, 'Credit is a promise to pay back. The debt is an asset for the lender and a liability for the borrower.'],
+      [610, 'Borrowing for a tractor (more output) is good credit; borrowing for things you can\'t pay back isn\'t.'],
+      [725, 'Short-term cycle: spending outruns production, prices rise, rates go up, recession, rates come down again.'],
+    ],
+  },
+  {
+    videoId: 'kCc8FmEb1nY', // Let's build GPT (30% watched)
+    timestamps: [
+      [480, 'Character-level tokenizer: only 65 tokens, but long sequences. GPT-2 uses byte-pair encoding instead.'],
+      [880, 'Train on random fixed-length chunks. Targets are the inputs shifted by one, so every position is its own example.'],
+      [1340, 'Bigram baseline: each character just looks up the next one\'s logits. Starting loss should be about ln(65) ≈ 4.17.'],
+    ],
+  },
+];
