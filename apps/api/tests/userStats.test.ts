@@ -3,8 +3,9 @@ import express from 'express';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { db } from '../db';
-import { categories, collections, goalVideos, goals, videos } from '../db/schema';
-import { getUserStats } from '../routes/user/db';
+import { categories, collections, goalVideos, goals, quiz, videos } from '../db/schema';
+import { getCurrentCollection, getUserStats } from '../routes/user/db';
+import { getCollectionById } from '../routes/collections/db';
 import { attachLocalUser, getLocalUser } from '../middleware/auth';
 import userRouter from '../routes/user/route';
 
@@ -14,7 +15,7 @@ vi.mock('../db', async () => {
 });
 
 beforeEach(async () => {
-  for (const table of [goalVideos, goals, videos, collections, categories]) await db.delete(table);
+  for (const table of [goalVideos, goals, quiz, videos, collections, categories]) await db.delete(table);
 });
 
 describe('getUserStats', () => {
@@ -96,3 +97,19 @@ describe('GET /user/weekly-activity', () => {
   });
 });
 
+describe('collection quiz scores', () => {
+  it('divide correct answers by questions, not by topics', async () => {
+    const user = await getLocalUser();
+    const collection = await collectionFor(user.id);
+    const video = await videoIn(user.id, collection.id, 1);
+    const question = (id: number) => ({ id, question: 'Q', choices: [], correctAnswer: 0, userAnswer: 0 });
+    // 2 topics of 4 questions, 6 right: 75% (dividing by the 2 topics gave 300%)
+    await db.insert(quiz).values({
+      videoId: video.id, userId: user.id, title: 'Quiz', isSubmitted: true, score: 6,
+      topics: [{ name: 'A', questions: [1, 2, 3, 4].map(question) }, { name: 'B', questions: [5, 6, 7, 8].map(question) }],
+    });
+
+    expect((await getCollectionById(collection.id, user.id))?.overallQuizScore).toBe(75);
+    expect((await getCurrentCollection(user.id))?.overallQuizScore).toBe(75);
+  });
+});

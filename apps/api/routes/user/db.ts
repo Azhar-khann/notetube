@@ -93,7 +93,7 @@ export async function getCurrentCollection(userId: string): Promise<Collection |
         WHEN COUNT(DISTINCT CASE WHEN ${quiz.isSubmitted} = true THEN ${quiz.videoId} END) > 0
         THEN (
           SUM(CASE WHEN ${quiz.isSubmitted} = true THEN ${quiz.score} ELSE 0 END)::float /
-          SUM(CASE WHEN ${quiz.isSubmitted} = true THEN jsonb_array_length(${quiz.topics}::jsonb) ELSE 0 END)::float * 100
+          SUM(CASE WHEN ${quiz.isSubmitted} = true THEN (SELECT SUM(jsonb_array_length(t->'questions')) FROM jsonb_array_elements(${quiz.topics}::jsonb) AS t) ELSE 0 END)::float * 100
         )::integer
         ELSE 0
       END`,
