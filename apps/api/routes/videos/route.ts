@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import logger from '../../lib/logger';
+import { isDemoMode } from '../../lib/demoMode';
 
 import { createVideoSchema, createPlaylistSchema, updateVideoProgressSchema } from './types';
 import {
@@ -39,8 +40,8 @@ router.get('/:id', tryCatchWrapper(async (req: AuthRequest, res) => {
     });
   }
 
-  // If unprocessed, trigger async processing and return immediately
-  if (videoMetadata.status === 'unprocessed') {
+  // If unprocessed, trigger async processing and return immediately (never in the read-only demo)
+  if (videoMetadata.status === 'unprocessed' && !isDemoMode()) {
     logger.info(`Video ${id} is unprocessed, triggering async processing...`);
 
     // Update status to 'processing'

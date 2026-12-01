@@ -20,6 +20,7 @@ import type { BaseMessageLike } from '@langchain/core/messages';
 import { z } from 'zod';
 import logger from './logger';
 import { toStrictJsonSchema } from './strictJsonSchema';
+import { isDemoMode } from './demoMode';
 import { repairLatexInObject, escapeLatexForJson } from '../shared/utils/fixLatexBackslashes';
 
 export const LLM_TASKS = [
@@ -116,6 +117,8 @@ function reasoningEffort(task: LLMTask): ReasoningEffort {
 }
 
 export function getChatModel(task: LLMTask, opts: { streaming?: boolean } = {}): ChatOpenAI {
+  // Every model call starts here, so a request that got past the demo guard still can't spend money.
+  if (isDemoMode()) throw new Error('Model calls are disabled in demo mode (DEMO_MODE=true)');
   const model = modelFor(task);
   const temperature = TEMPERATURE[task];
   return new ChatOpenAI({

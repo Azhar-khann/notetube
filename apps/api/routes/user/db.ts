@@ -233,6 +233,18 @@ export async function getTodaysRecommendations(userId: string) {
   return row?.recommendations || null;
 }
 
+/** The most recently saved recommendations, whatever their date (used by the read-only demo). */
+export async function getLatestRecommendations(userId: string) {
+  const [row] = await db
+    .select({ recommendations: userRecommendations.recommendations })
+    .from(userRecommendations)
+    .where(eq(userRecommendations.userId, userId))
+    .orderBy(desc(userRecommendations.createdAt))
+    .limit(1);
+
+  return row?.recommendations || null;
+}
+
 /**
  * Save new recommendations and delete old ones for this user
  */

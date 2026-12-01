@@ -3,6 +3,7 @@ import { asc, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { users } from '../db/schema';
 import logger from '../lib/logger';
+import { isDemoMode } from '../lib/demoMode';
 
 /**
  * Notetube is a single-user, self-hosted app: there are no accounts and no
@@ -23,8 +24,8 @@ export interface AuthRequest extends Request {
 
 /**
  * Return the local user: the oldest row in users, created on first run when
- * the table is empty. Warns if more than one user exists (e.g. a database
- * carried over from the multi-user version).
+ * the table is empty (except in demo mode, which never writes). Warns if more
+ * than one user exists (e.g. a database carried over from the multi-user version).
  */
 export async function loadLocalUser(): Promise<LocalUser> {
   const columns = {
@@ -37,6 +38,8 @@ export async function loadLocalUser(): Promise<LocalUser> {
   const [oldest] = await db.select(columns).from(users).orderBy(asc(users.createdAt), asc(users.id)).limit(1);
 
   if (!oldest) {
+    // The demo is read-only: its user comes from the seed, never from a request.
+    if (isDemoMode()) throw new Error('The database has no user. In demo mode, fill it first with pnpm demo:seed');
     const [created] = await db
       .insert(users)
       .values({ firstName: 'Local', lastName: 'user', email: null })

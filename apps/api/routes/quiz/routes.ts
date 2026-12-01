@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { AuthRequest } from '../../middleware/auth';
 import { tryCatchWrapper } from '../../lib/utils';
 import logger from '../../lib/logger';
+import { isDemoMode } from '../../lib/demoMode';
 import { getVideoBreakdownData, getQuiz, saveQuiz, updateQuizSubmission } from './db';
 import { generateQuiz } from './services/generateQuiz';
 import { submitQuizSchema } from './types';
@@ -180,7 +181,10 @@ router.post(
       score: correctCount
     };
 
-    await updateQuizSubmission(videoId, req.user!.id, submittedQuiz);
+    // The read-only demo grades the quiz but doesn't save it, so every visitor gets a fresh one.
+    if (!isDemoMode()) {
+      await updateQuizSubmission(videoId, req.user!.id, submittedQuiz);
+    }
 
     logger.info(
       `[POST /quiz/submit] User scored ${correctCount} out of ${updatedTopics.reduce((sum, t) => sum + t.questions.length, 0)} questions`

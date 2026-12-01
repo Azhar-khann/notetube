@@ -9,6 +9,8 @@ import logger from './lib/logger';
 
 import cors from 'cors';
 import { attachLocalUser, getLocalUser } from './middleware/auth';
+import { demoModeGuard } from './middleware/demoMode';
+import { isDemoMode } from './lib/demoMode';
 import userRouter from './routes/user/route';
 import categoriesRouter from './routes/categories/routes';
 import CollectionsRouter from './routes/collections/route';
@@ -33,6 +35,9 @@ app.use(cors({
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true
 }));
+
+// Read-only demo (DEMO_MODE=true): refuse every write and model call with a 403.
+app.use(demoModeGuard);
 
 
 app.get('/home', async (req, res) => {
@@ -80,10 +85,13 @@ const host = process.env.HOST || '127.0.0.1';
 async function start() {
     const user = await getLocalUser();
     logger.info(`Local user: ${user.id}`);
+    if (isDemoMode()) logger.info('Demo mode: read-only, model calls disabled');
 
     app.listen(port, host, async () => {
-        const cleaned = await cleanupOrphanedTasks();
-        if (cleaned > 0) logger.info(`Cleaned up ${cleaned} orphaned processing tasks`);
+        if (!isDemoMode()) {
+            const cleaned = await cleanupOrphanedTasks();
+            if (cleaned > 0) logger.info(`Cleaned up ${cleaned} orphaned processing tasks`);
+        }
         logger.info(`Server is running on http://${host}:${port}`);
     });
 }

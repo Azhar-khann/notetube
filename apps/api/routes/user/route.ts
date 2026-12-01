@@ -8,6 +8,7 @@ import {
   getKnowledgeStructure,
   getCollectionsWithVideosForRecommendations,
   getTodaysRecommendations,
+  getLatestRecommendations,
   saveRecommendations,
   getUser,
   getMonthlyLearningHours
@@ -15,6 +16,7 @@ import {
 from './db';
 import type {Stats,WeeklyVideoData,KnowledgeItem,RecommendedContent} from './types';
 import { generateRecommendations } from './services/generateRecommendations';
+import { isDemoMode } from '../../lib/demoMode';
 
 const router = Router();
 
@@ -136,6 +138,9 @@ router.get('/knowledge-structure', tryCatchWrapper(async (req: AuthRequest, res)
  * Uses daily caching - generates new recommendations once per day
  */
 router.get('/recommendations', tryCatchWrapper(async (req: AuthRequest, res) => {
+  // The read-only demo serves the recommendations it was seeded with, whatever their date.
+  if (isDemoMode()) return res.json((await getLatestRecommendations(req.user!.id)) ?? []);
+
   // Check if we have today's recommendations cached
   const cachedRecommendations = await getTodaysRecommendations(req.user!.id);
 

@@ -9,6 +9,7 @@ import {
   checkAndSendDeadlineReminders,
   checkAndSendGoalCompletionNotifications
 } from './db';
+import { isDemoMode } from '../../lib/demoMode';
 
 const router = Router();
 
@@ -18,6 +19,9 @@ const router = Router();
  * Also checks for approaching goal deadlines and creates reminders
  */
 router.get('/', tryCatchWrapper(async (req: AuthRequest, res) => {
+  // The read-only demo shows the notifications it was seeded with and creates none.
+  if (isDemoMode()) return res.json(await getNotificationsByUserId(req.user!.id));
+
   // Check for approaching deadlines and create reminder notifications
   try {
     await checkAndSendDeadlineReminders(req.user!.id);
