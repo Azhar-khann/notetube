@@ -15,6 +15,7 @@ machine with their own OpenAI key in their own `.env`.
 apps/api   Express + Drizzle (Postgres) + LangChain/OpenAI backend   (@notetube/api)
   index.ts            entry; `import 'dotenv/config'` must stay the first import
   middleware/auth.ts  attaches the single local user to every request (see "Single-user model")
+  middleware/demoMode.ts  read-only demo guard: DEMO_ROUTES allowlist, 403 for the rest (see "Demo mode")
   db/                 schema.ts, migrations/ (drizzle-kit), index.ts (Neon HTTP for *.neon.tech, node-postgres otherwise)
   lib/llm.ts          the only place model clients are built (see "LLM layer")
   lib/llmSchemas.ts   every Zod schema used for structured output
@@ -24,6 +25,8 @@ apps/api   Express + Drizzle (Postgres) + LangChain/OpenAI backend   (@notetube/
   tests/              offline vitest tests (fake OpenAI endpoint, PGlite in-process Postgres; no network, no Docker)
   scripts/smoke.ts    real-API smoke test
   evals/              eval harness (`pnpm eval`): videos.json, judge/ prompts, RESULTS.md; .cache/ is gitignored
+  demo/               demo seed (`pnpm demo:seed`): content.ts (layout and hand-written data), build.ts (cache -> rows),
+                      database.ts, generate.ts (`demo:generate`: the cached roadmap and recommendations)
 apps/web   Next.js 14 (App Router) frontend, TanStack Query  (@notetube/web)
 docker-compose.yml    local Postgres 16 (notetube/notetube@localhost:5432/notetube)
 ```
@@ -46,6 +49,8 @@ pnpm --filter @notetube/api smoke [videoId]   # REAL OpenAI + Scrape Creators ca
 pnpm eval --validate              # fetch and check the eval videos' transcripts (cached)
 pnpm eval --dry-run               # estimated cost of an eval run; spends nothing
 pnpm eval [--videos 1,4] [--budget 5]   # REAL OpenAI calls (cached); writes apps/api/evals/RESULTS.md
+pnpm demo:seed [--reset]          # fill an EMPTY database with the read-only demo, from the eval cache; no API calls
+pnpm --filter @notetube/api demo:generate [--run]  # cost estimate; --run makes the demo roadmap and recommendations (REAL calls, cached)
 ```
 
 `GET http://localhost:3001/home` returns "Hello World" when the API is up.
@@ -78,6 +83,52 @@ run there.
   `HOST` (default `127.0.0.1`), the web app via `-H 127.0.0.1` in its `dev`/`start`
   scripts (its server-rendered pages include the user's data). Only bind to `0.0.0.0`
   on a network you trust.
+
+## Demo mode
+
+A read-only demo that costs nothing to run: `DEMO_MODE=true` in both apps. It looks exactly like
+the app: every page, tab and button is there, and anything that would write or call a model does
+nothing (with a tooltip) and is refused by the API.
+
+- Data: `pnpm demo:seed` writes the 15 eval videos (5 categories, 10 collections) and a demo
+  user's week: progress and a streak, 5 goals (one achieved), a few taken quizzes, notes and
+  timestamp notes, a roadmap with some of it done, notifications and recommendations.
+  - Every generated part comes from `gpt-6.1-terra`. The videos come from the cached eval run.
+    The roadmap and recommendations come from `evals/.cache/demo/`, which
+    `demo:generate --run` makes once with the app's own generators, checking each YouTube link
+    with oEmbed.
+  - What a user would type or do (goals, notes, two roadmap resources, quiz scores, progress) is
+    hand-written in `demo/content.ts`.
+  - Notifications are made by the app's own goal checks, run once by the seed.
+  - The seed needs `evals/.cache/` locally and checks everything is there before connecting. It
+    prints the database it writes to, and refuses any database that isn't empty, or that holds
+    the demo data unless `--reset` is passed.
+  - It stores no transcript text (chapter `transcript` fields are empty).
+  - It drops readings whose link check was a 404 or DNS error, and roadmap and recommendation
+    links that don't resolve. Hand-checked exceptions live in `KNOWN_BROKEN_LINKS` and
+    `MISLABELLED_ROADMAP_LINKS`.
+  - Dates are relative to when it runs (re-seed at deploy).
+  - The demo user's id is fixed (`DEMO_USER_ID`).
+- API: `middleware/demoMode.ts` serves only `DEMO_ROUTES`, the reads the demo pages make, and
+  answers everything else with a 403 pointing to the repo. It is an allowlist because some GETs
+  write or call a model. Add a route there only if it neither writes nor calls a model. Also
+  in demo mode:
+  - `getChatModel` throws, so the API runs without `OPENAI_API_KEY`.
+  - Startup neither creates a user nor cleans up tasks.
+  - `POST /quiz/submit` grades without saving.
+  - `GET /notifications` lists without creating reminders, and `GET /user/recommendations`
+    serves the saved ones without generating.
+- Web: `DEMO_MODE` is inlined at build time (`next.config.mjs`), so build with it set.
+  - `lib/demo.ts` holds the flag and the tooltip texts.
+  - `DemoBanner` sits on every page. Fixed and full-height elements subtract `--demo-banner-h`,
+    which is 0 outside demo mode.
+  - `DemoDisabled` wraps controls that write or call AI. They keep their look; an `inert`
+    wrapper takes the clicks and shows a tooltip. Background writes (watch progress, notes
+    autosave) don't fire.
+- Locally: create an empty database and run migrations against it, then the seed:
+  `DATABASE_URL=postgres://notetube:notetube@localhost:5432/notetube_demo pnpm demo:seed`.
+  Then run the API with `DEMO_MODE=true OPENAI_API_KEY=` and the same `DATABASE_URL`, and the
+  web app with `DEMO_MODE=true`.
 
 ## Environment
 
