@@ -6,7 +6,9 @@ import Link from "next/link";
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '';
 
 export default async function StartLearningCard() {
+  // Fetched on the server too: never from Next's data cache (see app/(protected)/layout.tsx).
   const response = await fetch(`${baseUrl}/user/collections/current`, {
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
     },

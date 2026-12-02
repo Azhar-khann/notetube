@@ -21,8 +21,10 @@ export async function fetchUser(): Promise<User> {
 
 // Fetch all categories
 export async function fetchCategories(): Promise<Category[]> {
+  // Fetched on the server too: never from Next's data cache (see app/(protected)/layout.tsx).
   const res = await fetch(`${baseUrl}/categories`, {
     method: "GET",
+    cache: 'no-store',
     headers: {
       "Content-Type": "application/json",
     },

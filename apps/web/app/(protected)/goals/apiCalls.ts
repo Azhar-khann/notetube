@@ -4,8 +4,10 @@ const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 // Fetch all goals
 export async function fetchGoals(): Promise<Goal[]> {
+  // Fetched on the server too: never from Next's data cache (see app/(protected)/layout.tsx).
   const res = await fetch(`${baseUrl}/goals`, {
     method: "GET",
+    cache: 'no-store',
     headers: {
       "Content-Type": "application/json",
     },

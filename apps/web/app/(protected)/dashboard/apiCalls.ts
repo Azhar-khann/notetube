@@ -4,8 +4,10 @@ const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 // Update functions to accept token parameter
 export async function fetchUserStats(): Promise<StatsCardType[]> {
+  // Fetched on the server too: never from Next's data cache (see app/(protected)/layout.tsx).
   const res = await fetch(`${baseUrl}/user/stats`, {
     method: "GET",
+    cache: 'no-store',
     headers: {
       "Content-Type": "application/json",
     },
