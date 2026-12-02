@@ -155,27 +155,35 @@ nothing (with a tooltip) and is refused by the API.
 
 ## Deploying the demo
 
-Live at https://notetube-demo.vercel.app (API: https://notetube-demo-api.vercel.app), on Vercel
-Hobby and Neon's free tier, with no model calls: it costs nothing.
+Live at https://www.notetubeai.com and https://notetube-demo.vercel.app (API:
+https://notetube-demo-api.vercel.app), on Vercel Hobby and Neon's free tier, with no model calls:
+it costs nothing.
 
 - Two Vercel projects, Git-connected to this repo (production branch `main`). Each skips deploys
   when its root directory didn't change. Both use region `cle1` (next to Neon's us-east-2) and Node 22.x.
   - `notetube-demo-api`: root `apps/api`, Express preset. `index.ts`'s default export runs as one
     function; it only listens itself when `VERCEL` is unset. Env: `DEMO_MODE=true`, `DATABASE_URL`
-    (Neon, pooled), `FRONTEND_URL` (the site, for CORS), and `CRON_SECRET` (Production only).
-  - `notetube-demo`: root `apps/web`, Next.js. Env: `DEMO_MODE=true`, `NEXT_PUBLIC_BACKEND_URL`,
-    `NEXT_PUBLIC_APP_URL`, all inlined at build time (redeploy after changing them).
+    (Neon, pooled), `FRONTEND_URL`, and `CRON_SECRET` (Production only). `FRONTEND_URL` lists
+    every origin the site is served from, comma-separated, for CORS:
+    `https://www.notetubeai.com,https://notetube-demo.vercel.app`. Add a domain there when the site
+    gets a new one, or its pages can't read the API.
+  - `notetube-demo`: root `apps/web`, Next.js. Domains: `www.notetubeai.com`, `notetubeai.com`
+    (redirects to www) and `notetube-demo.vercel.app`. Env: `DEMO_MODE=true`,
+    `NEXT_PUBLIC_BACKEND_URL`, `NEXT_PUBLIC_APP_URL` (`https://www.notetubeai.com`, for the
+    canonical link, robots and sitemap), all inlined at build time (redeploy after changing them).
   - The demo settings apply to Production and Preview, so no deployment runs outside demo mode.
     Previews can't load data in the browser: CORS allows only the production site.
   - No OpenAI, Scrape Creators or LangSmith keys in either project.
-- Never connect this repo to the old `notetube-backend` / `notetube-frontend` projects, which run
-  notetubeai.com. The Vercel GitHub app must keep those two repos selected alongside this one.
+- Never connect this repo to the old `notetube-backend` / `notetube-frontend` projects. They still
+  deploy from `../backend` and `../experiment`, so the Vercel GitHub app must keep those two repos
+  selected alongside this one.
 - The demo database is `DEMO_DATABASE_URL` in `apps/api/.env`; never print or commit it. Deploys never
   touch it. Migrate it with `DATABASE_URL` set to it with `-pooler` removed from the host
   (`pnpm db:migrate`), then seed it from a machine with the eval cache (`pnpm demo:seed`).
   The nightly refresh keeps the dates current; re-seed (`pnpm demo:seed --reset`, which replaces
   only the demo user's rows) only after changing the demo content.
-- After a deploy: `pnpm demo:check https://notetube-demo-api.vercel.app https://notetube-demo.vercel.app`.
+- After a deploy, check both sites: `pnpm demo:check https://notetube-demo-api.vercel.app <site>`, with
+  `https://www.notetubeai.com` and `https://notetube-demo.vercel.app`.
   `--refresh` also runs the date refresh, with `CRON_SECRET` from `apps/api/.env` (it must match
   the project's).
 - Quirks: the cron fires between 00:00 and 00:59 UTC, so until then the site shows yesterday's
@@ -223,8 +231,8 @@ Hobby and Neon's free tier, with no model calls: it costs nothing.
 
 ## Hard rules
 
-- ../backend and ../experiment are the original repos and still deploy the live site at notetubeai.com. Read them if useful, but never modify them.
-- Never use the DATABASE_URL from ../backend/.env. It's the production database, and migrations 0003 and 0004 drop columns the live site still reads. Only use a local database.
+- ../backend and ../experiment are the original repos. They still deploy the old Vercel projects (`notetube-backend`, `notetube-frontend`); www.notetubeai.com now serves the read-only demo from `notetube-demo` instead. Read them if useful, but never modify them, their Vercel projects or their settings.
+- Never use the DATABASE_URL from ../backend/.env. It's the old production database, it still holds real users' data, and migrations 0003 and 0004 drop columns the old app reads. Only use a local database (and, for the demo, the Neon database in `DEMO_DATABASE_URL`).
 - Ask me before every commit. If I say yes, commit and push to the `notetube` repo on GitHub. Don't create anything else on GitHub. Never force-push, never rewrite history that's already been pushed, and never change the GitHub repo's visibility or settings.
 - Never print secret values (API keys, tokens) in your output, and never commit them.
 - If something in this prompt doesn't match what you find in the code, stop and tell me instead of guessing.
