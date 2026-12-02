@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Send, Lightbulb, Notebook } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { IconBulb, IconRobot, IconFolders } from '@tabler/icons-react';
@@ -19,6 +19,15 @@ export default function AILearningPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [inputValue, setInputValue] = useState('');
+
+  // The greeting depends on the visitor's time of day, which the server (UTC on Vercel) doesn't
+  // know. Work it out once the page has loaded, so the server's HTML and the browser's first
+  // render match; until then the heading keeps its space but stays hidden.
+  const [greeting, setGreeting] = useState<string | null>(null);
+  useEffect(() => {
+    const hour = new Date().getHours();
+    setGreeting(hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening');
+  }, []);
 
   // Get user data (shares cache with Sidebar)
   const { data: userData } = useQuery<User>({
@@ -64,8 +73,8 @@ export default function AILearningPage() {
         {/* Header */}
         <div className="text-center mt-4 sm:mt-8 md:mt-16 mb-8 sm:mb-10 md:mb-12">
           <div className="flex items-center justify-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-            <h1 className="text-2xl sm:text-4xl md:text-5xl  font-light text-gray-600 mb-2 sm:mb-3 md:mb-4">
-              {new Date().getHours() < 12 ? 'Good Morning' : new Date().getHours() < 18 ? 'Good Afternoon' : 'Good Evening'}{userData?.firstName ? `, ${userData.firstName}` : ''} <span className="text-yellow-600 font-bold">!</span>
+            <h1 className={`text-2xl sm:text-4xl md:text-5xl  font-light text-gray-600 mb-2 sm:mb-3 md:mb-4 ${greeting ? '' : 'invisible'}`}>
+              {greeting ?? 'Good Morning'}{userData?.firstName ? `, ${userData.firstName}` : ''} <span className="text-yellow-600 font-bold">!</span>
             </h1>
           </div>
           <p className="text-sm sm:text-base md:text-md text-gray-500 max-w-sm sm:max-w-xl md:max-w-2xl mx-auto px-4">
