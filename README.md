@@ -36,32 +36,23 @@ Every model call goes through one file, [`apps/api/lib/llm.ts`](apps/api/lib/llm
 ### The pipeline
 
 ```mermaid
-flowchart TD
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 40}}}%%
+flowchart LR
     subgraph onAdd["When a video is added"]
-        link["YouTube link"] --> captions["Free YouTube captions<br/>+ oEmbed for the title"]
-        captions -- "no captions, key set" --> sc["Scrape Creators<br/>(optional; needed for playlists)"]
-        captions --> transcript["Timed transcript"]
-        sc --> transcript
-        transcript --> long{"Longer than<br/>2 hours?"}
-        long -- no --> breakdown["Breakdown: topics and timed chapters"]
-        long -- yes --> parts["2-hour parts, in order: each gets its<br/>time range and the previous part's summary"]
-        parts --> breakdown
-        breakdown --> chapters["Simplified chapters"] --> description["Description"]
+        direction TB
+        transcript["Transcript<br/>YouTube captions,<br/>else Scrape Creators"] --> long{"Over<br/>2 hours?"}
+        long -- no --> breakdown["Breakdown<br/>topics and<br/>timed chapters"]
+        long -- yes --> parts["2-hour parts,<br/>in order"] --> breakdown
+        breakdown --> rest["Simplified chapters<br/>and description"]
     end
-    description --> db[("Postgres")]
-    subgraph onOpen["When a tab is first opened (saved for next time)"]
-        title["Title and overview"] --> enhance["Topic enhancement<br/>one call per topic, in parallel"] --> extras["Key takeaways and mind map<br/>in parallel"]
-        quiz["Quiz questions<br/>one call per topic, in parallel"]
-        readings["Readings with OpenAI web search<br/>one call per topic, in parallel"]
-        routing["Chat: topic routing picks<br/>the topics that answer it"] --> answer["Answer from those topics'<br/>transcript, streamed"]
-    end
-    db -. "Breakdown" .-> title
-    db -. "Quiz" .-> quiz
-    db -. "Readings" .-> readings
-    db -. "Chat" .-> routing
+    onAdd --> db[("Postgres")]
+    db -. "Breakdown tab" .-> enhance["Title and overview, then<br/>topic enhancement<br/>per topic, in parallel"] --> extras["Key takeaways and<br/>mind map, in parallel"]
+    db -. "Quiz tab" .-> quiz["Questions<br/>per topic, in parallel"]
+    db -. "Readings tab" .-> readings["Web search<br/>per topic, in parallel"]
+    db -. "Chat" .-> routing["Topic routing<br/>picks the topics"] --> answer["Answer from their<br/>transcript, streamed"]
 ```
 
-The breakdown is the step every other feature builds on. Videos over 2 hours are broken down in 2-hour parts, one call per part, and each part is repaired to cover exactly its own range (see [the bug the evals found](#bugs-the-evals-caught)).
+The steps on the left run when a video is added. The breakdown is the step every other feature builds on. Videos over 2 hours are broken down in 2-hour parts, one call per part, in order: each part gets its own time range and the previous part's summary, and is repaired to cover exactly that range (see [the bug the evals found](#bugs-the-evals-caught)). The rest runs the first time you open a tab, and the result is saved. Readings use OpenAI's web search, and chat answers stream as they're written.
 
 ### Structured output
 
