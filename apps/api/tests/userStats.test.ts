@@ -97,6 +97,34 @@ describe('GET /user/weekly-activity', () => {
   });
 });
 
+describe('GET /user/monthly-learning-hours', () => {
+  it('counts the last 30 days, today included, whatever the calendar month', async () => {
+    const user = await getLocalUser();
+    const collection = await collectionFor(user.id);
+    const watched = (daysAgo: number, seconds: number) =>
+      db.insert(videos).values({
+        userId: user.id, collectionId: collection.id, youtubeVideoId: 'v', title: 'Video', duration: 7200,
+        watchProgress: seconds, updatedAt: new Date(Date.now() - daysAgo * 86_400_000),
+      });
+    await watched(0, 3600); // today
+    await watched(29, 1800); // the window's first day
+    await watched(30, 7200); // just outside it
+    await watched(45, 7200);
+
+    const app = express();
+    app.use(attachLocalUser as any);
+    app.use('/user', userRouter);
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/user/monthly-learning-hours`);
+    const hours = (await res.json()) as { totalHours: number; collections: { collectionName: string; hours: number; videoCount: number }[] };
+    server.close();
+
+    expect(hours.totalHours).toBe(1.5);
+    expect(hours.collections).toMatchObject([{ collectionName: 'Linear Algebra', hours: 1.5, videoCount: 2 }]);
+  });
+});
+
 describe('collection quiz scores', () => {
   it('divide correct answers by questions, not by topics', async () => {
     const user = await getLocalUser();

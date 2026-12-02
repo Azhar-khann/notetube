@@ -208,7 +208,7 @@ export default function LearningHoursCard() {
     return (
       <div className="background rounded-2xl 2xl:p-6">
         <h3 className="text-lg font-semibold text-gray-900">
-          Learning Hours This Month
+          Learning Hours in the last 30 days
         </h3>
         <div className="flex items-center justify-center">
           <ResponsiveContainer width="100%" height={350}>
@@ -262,7 +262,7 @@ export default function LearningHoursCard() {
     <div className="background rounded-2xl 2xl:p-6 relative">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900">
-          Learning Hours This Month
+          Learning Hours in the last 30 days
         </h3>
         <div className="text-gray-700 ">
           <Hourglass className="w-6 h-6" />

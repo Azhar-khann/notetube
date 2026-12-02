@@ -371,8 +371,9 @@ export async function getUser(userId: string): Promise<User | null> {
 }
 
 /**
- * Get monthly learning hours by collection
- * Returns total hours and breakdown by collection for current month
+ * Learning hours in the last 30 days, today included, by collection: the watch progress of the
+ * videos last watched in that window. A rolling window like the weekly chart's (not the calendar
+ * month, which is nearly empty in its first days), with days as the database's dates.
  */
 export async function getMonthlyLearningHours(userId: string): Promise<MonthlyLearningHours> {
   const rows = await db
@@ -388,7 +389,8 @@ export async function getMonthlyLearningHours(userId: string): Promise<MonthlyLe
     .where(
       and(
         eq(collections.userId, userId),
-        sql`${videos.updatedAt} >= date_trunc('month', CURRENT_DATE)`,
+        sql`${videos.updatedAt} >= CURRENT_DATE - interval '29 days'`,
+        sql`${videos.updatedAt} < CURRENT_DATE + interval '1 day'`,
         sql`${videos.watchProgress} > 0`
       )
     )

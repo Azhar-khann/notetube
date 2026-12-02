@@ -163,7 +163,7 @@ router.get('/recommendations', tryCatchWrapper(async (req: AuthRequest, res) => 
 
 /**
  * GET /api/user/monthly-learning-hours
- * Returns total learning hours this month and breakdown by collection
+ * Returns learning hours in the last 30 days (today included) and their breakdown by collection
  */
 router.get('/monthly-learning-hours', tryCatchWrapper(async (req: AuthRequest, res) => {
   const monthlyHours = await getMonthlyLearningHours(req.user!.id);

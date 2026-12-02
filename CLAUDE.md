@@ -186,9 +186,8 @@ it costs nothing.
   `https://www.notetubeai.com` and `https://notetube-demo.vercel.app`.
   `--refresh` also runs the date refresh, with `CRON_SECRET` from `apps/api/.env` (it must match
   the project's).
-- Quirks: the cron fires between 00:00 and 00:59 UTC, so until then the site shows yesterday's
-  state (the chart's last bar empty, goals a day closer). Monthly learning hours count only the
-  current calendar month, so they dip in a month's first days.
+- Quirk: the cron fires between 00:00 and 00:59 UTC, so until then the site shows yesterday's
+  state (the chart's last bar empty, goals a day closer).
 
 ## Environment
 

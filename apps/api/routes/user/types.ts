@@ -106,7 +106,7 @@ export interface LearningHourItem {
 }
 
 export interface MonthlyLearningHours {
-  totalHours: number;        // Total learning hours this month
+  totalHours: number;        // Total learning hours in the last 30 days, today included
   collections: LearningHourItem[];
 }
 
