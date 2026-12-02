@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { COLORS } from "./constants";
+import { PRIMARY_CTA_LABEL, REPO_URL } from "@/lib/demo";
 
 // Navigation
 export function Navigation() {
@@ -44,12 +45,20 @@ export function Navigation() {
           </div>
 
           <div className="hidden md:flex items-center gap-3">
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-stone-600 hover:text-stone-900 transition-colors text-sm px-2"
+            >
+              GitHub
+            </a>
             <Link
               href="/dashboard"
               className="text-white px-4 py-2 rounded-3xl text-sm transition-colors hover:opacity-90"
               style={{ backgroundColor: COLORS.button }}
             >
-              Open Notetube
+              {PRIMARY_CTA_LABEL}
             </Link>
           </div>
 
@@ -64,9 +73,10 @@ export function Navigation() {
           {["Features", "How it works"].map((item) => (
             <a key={item} href={`#${item.toLowerCase().replace(/\s/g, "-")}`} className="block text-stone-700 py-2 text-sm">{item}</a>
           ))}
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="block text-stone-700 py-2 text-sm">GitHub</a>
           <div className="pt-3 border-t border-stone-200 space-y-2">
             <Link href="/dashboard" className="block w-full text-center text-white py-2.5 rounded-lg text-sm" style={{ backgroundColor: COLORS.button }}>
-              Open Notetube
+              {PRIMARY_CTA_LABEL}
             </Link>
           </div>
         </div>

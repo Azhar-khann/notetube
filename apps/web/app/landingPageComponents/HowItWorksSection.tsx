@@ -4,13 +4,14 @@ import { Link2, FolderOpen, TrendingUp, ArrowRight, Brain } from "lucide-react";
 import Link from "next/link";
 import { COLORS } from "./constants";
 import { AnimatedSection } from "./AnimatedSection";
+import { DEMO_MODE, PRIMARY_CTA_LABEL } from "@/lib/demo";
 
 export function HowItWorksSection() {
   const steps = [
     {
       icon: Link2,
       title: "Paste a YouTube link",
-      desc: "Drop any educational video and we'll do the rest.",
+      desc: "Drop in a video or playlist and it becomes a lesson.",
     },
     {
       icon: FolderOpen,
@@ -130,14 +131,16 @@ export function HowItWorksSection() {
         {/* Optional CTA */}
         <div className="mt-10 sm:mt-12 lg:mt-16 text-center">
           <p className="text-sm text-stone-500 mb-4">
-            Ready to transform how you learn from YouTube?
+            {DEMO_MODE
+              ? "Browse real lessons in the read-only demo, or run your own copy."
+              : "Paste a YouTube link to make your first lesson."}
           </p>
           <Link
             href="/dashboard"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-white text-sm font-medium transition-all duration-300 hover:shadow-lg hover:scale-105"
             style={{ backgroundColor: COLORS.button }}
           >
-            Open Notetube
+            {PRIMARY_CTA_LABEL}
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

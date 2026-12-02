@@ -8,6 +8,9 @@ export const DEMO_MODE = process.env.DEMO_MODE === 'true';
 
 export const REPO_URL = 'https://github.com/Azhar-khann/notetube';
 
+/** The landing page's main button, to /dashboard: the demo on the demo build, your own data on a self-hosted copy. */
+export const PRIMARY_CTA_LABEL = DEMO_MODE ? 'Try the demo' : 'Open Notetube';
+
 /** The model every step of the demo content was generated with (apps/api/demo). */
 export const DEMO_MODEL = 'gpt-6.1-terra';
 

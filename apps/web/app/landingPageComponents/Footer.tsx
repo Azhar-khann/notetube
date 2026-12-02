@@ -1,5 +1,6 @@
 
 import { COLORS } from "./constants";
+import { REPO_URL } from "@/lib/demo";
 
 export function Footer() {
   return (
@@ -14,8 +15,9 @@ export function Footer() {
             {["Features", "How it works"].map((link) => (
               <a key={link} href={`#${link.toLowerCase().replace(/\s/g, "-")}`} className="text-sm text-stone-500 hover:text-stone-900 transition-colors">{link}</a>
             ))}
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-sm text-stone-500 hover:text-stone-900 transition-colors">GitHub</a>
           </div>
-          <p className="text-sm text-stone-400">© 2024 Notetube</p>
+          <p className="text-sm text-stone-400">Notetube · MIT License</p>
         </div>
       </div>
     </footer>

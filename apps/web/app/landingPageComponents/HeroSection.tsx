@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { COLORS } from "./constants";
+import { PRIMARY_CTA_LABEL, REPO_URL } from "@/lib/demo";
 import { DashboardPreview } from "./DashboardPreview";
 
 // Marker underline component with hand-drawn SVG
@@ -91,8 +92,9 @@ export function HeroSection() {
               active learning
               <HighlighterMark delay={0.8} />
             </span>
-            . Notetube reimagines YouTube as your personal learning hub,
-            built for real growth, not just passive consumption.
+            . Notetube turns a YouTube video or playlist into a lesson: chapters, an AI
+            breakdown, quizzes, readings and a tutor chat grounded in the transcript. Free,
+            open source, and it runs on your machine with your own OpenAI key.
           </motion.p>
 
           <motion.div
@@ -106,14 +108,16 @@ export function HeroSection() {
               className="inline-flex items-center justify-center gap-2 text-white px-6 py-3 rounded-3xl text-sm transition-all duration-300 hover:shadow-lg hover:scale-105"
               style={{ backgroundColor: COLORS.button }}
             >
-              Open Notetube
+              {PRIMARY_CTA_LABEL}
               <ArrowRight className="w-4 h-4" />
             </Link>
             <a
-              href="#how-it-works"
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 text-stone-700 px-6 py-3 rounded-lg text-sm border border-stone-300 hover:border-stone-400 transition-colors"
             >
-              See how it works
+              View on GitHub
             </a>
           </motion.div>
 
@@ -125,7 +129,11 @@ export function HeroSection() {
             >
             <div className="flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-green-600" />
-              <span>Free and open source</span>
+              <span>Free and open source (MIT)</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-green-600" />
+              <span>No account needed</span>
             </div>
             </motion.div>
         </div>

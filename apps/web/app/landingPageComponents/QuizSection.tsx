@@ -130,7 +130,6 @@ export function QuizSection() {
                 "Questions organized by video topics",
                 "Visual charts showing question distribution",
                 "Track score and performance over time",
-                "Difficulty indicators for each quiz",
               ].map((item, i) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-stone-600">
                   <Check className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: COLORS.button }} />
